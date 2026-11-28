@@ -792,13 +792,13 @@ local strings = {
 		en = "Use Reverb",
 	},
 	use_reverb_tooltip = {
-		en = "Plays the songs of the situations on this profile through the reverb, which makes them sound as if they played in a place such as a large hall.",
+		en = "Plays the songs of every situation whose Effects picks this profile through the reverb, which makes them sound as if they played in a place such as a large hall.",
 	},
 	use_eq = {
 		en = "Use EQ",
 	},
 	use_eq_tooltip = {
-		en = "Plays the songs of the situations on this profile through the EQ, which raises or lowers their bass, middle, and treble.",
+		en = "Plays the songs of every situation whose Effects picks this profile through the EQ, which raises or lowers their bass, middle, and treble.",
 	},
 	reverb_room = {
 		en = "Reverb Room",
@@ -871,7 +871,7 @@ local strings = {
 		en = "Use Echo",
 	},
 	use_echo_tooltip = {
-		en = "Plays the songs of the situations on this profile through the echo, which repeats them a moment later, each repeat quieter than the last.",
+		en = "Plays the songs of every situation whose Effects picks this profile through the echo, which repeats them a moment later, each repeat quieter than the last.",
 	},
 	echo_mix = {
 		en = "Echo Mix",
@@ -897,7 +897,7 @@ local strings = {
 		en = "Use Playback Speed",
 	},
 	use_speed_tooltip = {
-		en = "Plays the songs of the situations on this profile at Playback Speed below.",
+		en = "Plays the songs of every situation whose Effects picks this profile at Playback Speed below.",
 	},
 	playback_speed = {
 		en = "Playback Speed",

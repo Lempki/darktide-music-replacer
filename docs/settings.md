@@ -54,23 +54,23 @@ Effects that your songs play through: a reverb that makes them sound as if they 
 |---|---|---|
 | Profile | Global | The profile whose settings show below it: Global, Profile 1, Profile 2, or Profile 3. Every profile has each of the settings below, and keeps its own values whichever profile is shown. A situation plays Global unless its own Effects picks another. |
 | Reset Profile | (button) | Puts every setting of the profile shown back to that profile's own default, and a message says so. |
-| Use Reverb | Off | Plays the songs of the situations on this profile through the reverb. A change applies at once to the song playing now. |
+| Use Reverb | Off | Plays the songs of every situation whose Effects picks this profile through the reverb. A change applies at once to the song playing now. |
 | Reverb Room | Large Hall | The place the reverb makes your songs sound as if they played in: 29 places, from a padded cell and small rooms through halls, an arena, and a hangar, to a cave, a sewer pipe, underwater, and outdoor places such as a forest or mountains. Plate Reverb is the bright reverb of a vibrating metal plate, as studios use. |
 | Reverb Mix | 30% | How much of the reverb you hear in place of the plain song, from 0% to 100%. 0% plays your songs without reverb, and 100% plays only the reverb. A change applies at once. |
 | Reverb Strength | 0 dB | Makes the reverb louder or quieter than the room itself has it, from -20 to +20 dB, while the plain song stays as loud as Reverb Mix sets. 0 dB plays the room as it is. Large rooms, such as Large Hall, have a soft reverb of their own, and small ones, such as Bathroom, a loud one. A change applies at once. |
 | Reverb Decay | 100% | How long the reverb takes to fade out, from 25% to 400% of the room's own. 100% plays the room as it is, and 200% makes its reverb last twice as long. A change applies at once. |
 | Reverb Pre-Delay | 0 ms | How much longer the reverb's first echo waits after the song, from 0 to 200 ms, on top of the room's own wait, up to 300 ms in all. 0 ms plays the room as it is. A longer wait keeps the song clearer in front of its reverb. A change applies at once. |
 | Reverb Damping | 0 dB | Makes the high notes in the reverb fade faster than the room has them, from 0 to 8 dB more, so the reverb sounds softer and darker. Down to -8 dB, it makes them fade more slowly, as far as the rest of the reverb. 0 dB plays the room as it is. A change applies at once. |
-| Use EQ | Off | Plays the songs of the situations on this profile through the EQ. A change applies at once to the song playing now. |
+| Use EQ | Off | Plays the songs of every situation whose Effects picks this profile through the EQ. A change applies at once to the song playing now. |
 | EQ Bass | 0 dB | Raises or lowers the bass of your songs, around 100 Hz, from -18 to +18 dB. 0 dB leaves it as it is. A change applies at once. |
 | EQ Low Mids | 0 dB | Raises or lowers the low middle of your songs, around 800 Hz, from -18 to +18 dB. 0 dB leaves it as it is. A change applies at once. |
 | EQ High Mids | 0 dB | Raises or lowers the high middle of your songs, around 2,000 Hz, from -18 to +18 dB. 0 dB leaves it as it is. A change applies at once. |
 | EQ Treble | 0 dB | Raises or lowers the treble of your songs, around 10,000 Hz, from -18 to +18 dB. 0 dB leaves it as it is. A change applies at once. |
-| Use Echo | Off | Plays the songs of the situations on this profile through the echo. A change applies at once to the song playing now. |
+| Use Echo | Off | Plays the songs of every situation whose Effects picks this profile through the echo. A change applies at once to the song playing now. |
 | Echo Mix | 30% | How much of the echo you hear in place of the plain song, from 0% to 100%. 0% plays your songs without echo, and 100% plays only the echo. A change applies at once. |
 | Echo Feedback | 30% | How much of each repeat comes back as the next one, from 0% to 90%, so a higher value repeats the song for longer. 0% plays a single repeat. A change applies at once. |
 | Echo Delay | 500 ms | How long the echo waits between repeats, from 1 to 2,000 ms. A change applies at once. Moving it while a song plays can crackle for a moment, since the echo jumps straight to its new delay. |
-| Use Playback Speed | Off | Plays the songs of the situations on this profile at Playback Speed. A change applies at once to the song playing now. |
+| Use Playback Speed | Off | Plays the songs of every situation whose Effects picks this profile at Playback Speed. A change applies at once to the song playing now. |
 | Playback Speed | 100% | How fast your songs play, from 50% to 200% of their own speed. The pitch moves with it, as on a tape: 200% plays a song twice as fast and an octave higher, and 50% half as fast and an octave lower. A song still ends and continues where its file says, and its fades take as long as they always do. A change applies at once. |
 
 The Default column gives Global's defaults, which start with every effect off. Each numbered profile starts from its own, so a situation that picks one sounds different at once:
