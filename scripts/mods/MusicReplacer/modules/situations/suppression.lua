@@ -30,8 +30,9 @@ local real_states = {} -- State group name -> the last value the game set, fed b
 local forced_groups = {} -- State group name -> true while that group is forced to "None" and not yet restored.
 
 local events_suppressed = false
+-- True while the levers are on, even with no context to serve, as while Menu plays over no situation.
 local is_engaged = false
-local engaged_context = nil -- The context whose custom song or silence the levers serve now, else nil.
+local engaged_context = nil -- The context whose custom song or silence the levers serve now, or nil.
 
 -- Cutscene music events that started in this level, each { world, playing_id, name }, to stop once a custom song plays.
 local cutscene_events = {}

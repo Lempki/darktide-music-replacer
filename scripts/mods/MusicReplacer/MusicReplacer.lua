@@ -108,13 +108,15 @@ local SILENCE_PICK_STATUS = "Silence, marker"
 
 local borrows_folders -- Set below, once the folder lookup it needs exists.
 
--- The situation whose game music a song or silence for `context_name` replaces.
--- Menu plays over the situation underneath, so it silences that one's music, and only the music every situation silences without one.
-local function silenced_context(context_name)
+-- Silences the game's music for a song or silence that `context_name` plays.
+-- Menu plays over another situation, so it silences that one's music.
+-- With no situation underneath, it silences only the combat and event music, which every situation silences.
+local function silence_game_music(context_name)
 	if Contexts.is_on_top(context_name) then
-		return Context.under_menu()
+		Suppression.engage(Context.under_menu())
+		return
 	end
-	return context_name
+	Suppression.engage(context_name)
 end
 
 -- What a context plays, from its setting: "custom", "game", or "silence".
@@ -349,7 +351,7 @@ local function remember_playing_track(next_context_name)
 	elseif AudioClient.is_playing() then
 		stopped_at = AudioClient.position()
 	elseif marker_pick() then
-		-- The game's music has no position the mod knows, so only the pick is kept, and the situation plays the game's music again.
+		-- A marker's pick has no position, so only the pick is kept, and the situation plays it again.
 		stopped_at = 0
 	else
 		return
@@ -458,7 +460,7 @@ local function play_marker_pick(context_name, file_path, is_only_file)
 	if marker == "silence" then
 		log(string.format("[playback] %s: %s is the pick, playing silence", context_name, file_path))
 		AudioClient.stop()
-		Suppression.engage(silenced_context(context_name))
+		silence_game_music(context_name)
 		context_status = SILENCE_PICK_STATUS
 		return
 	end
@@ -627,7 +629,7 @@ play_context = function(context_name, is_new_context)
 
 	if source == "silence" then
 		AudioClient.stop()
-		Suppression.engage(silenced_context(context_name))
+		silence_game_music(context_name)
 		log(string.format("[playback] %s: set to silence", context_name))
 		return
 	end
@@ -658,7 +660,7 @@ play_context = function(context_name, is_new_context)
 		local kept_path, kept_duration, kept_only = Library.find_file(playing_folder, playing_track.file_path)
 		local kept = { file_path = kept_path, duration = kept_duration, is_only_file = kept_only }
 		if kept_path and AudioClient.retarget(kept_path, track_opts(context_name, playing_folder, kept)) then
-			Suppression.engage(silenced_context(context_name))
+			silence_game_music(context_name)
 			current_folder = playing_folder
 			playing_track = { context_name = context_name, file_path = kept_path, duration = kept_duration, is_only_file = kept_only }
 			log(string.format("[playback] %s: continuing %s from the %s folder", context_name, kept_path, playing_folder))
@@ -725,7 +727,7 @@ play_context = function(context_name, is_new_context)
 		return
 	end
 
-	Suppression.engage(silenced_context(context_name))
+	silence_game_music(context_name)
 
 	local track = { file_path = file_path, duration = duration, is_only_file = is_only_file, start_position = start_position, fade_in = is_new_context }
 
@@ -953,7 +955,7 @@ local function play_manual_pick(file_path, duration, is_only_file, start_positio
 	else
 		-- The game's music played for a Vanilla marker, so it is silenced again for the song.
 		if marker_pick() == "vanilla" then
-			Suppression.engage(silenced_context(current_context))
+			silence_game_music(current_context)
 		end
 		context_status = SOURCE_NAMES.custom
 		play_track(current_context, current_folder, { file_path = file_path, duration = duration, is_only_file = is_only_file,
@@ -1036,7 +1038,7 @@ mod.next_song = function()
 	notify_control("control_next_song", pick_name(file_path))
 end
 
--- The game's music for a Vanilla marker is not the mod's to start over or pause, so those keys say no song plays.
+-- A marker's pick is no song of the mod's to start over or pause, so those keys say no song plays.
 mod.restart_song = function()
 	if not has_song_to_control() or marker_pick() then
 		say_no_song("restart song")
@@ -1497,7 +1499,7 @@ Context.set_has_songs(has_songs)
 -- Menu silences the game's music of the situation underneath, so a change there while Menu plays silences the new one's.
 Context.on_under_menu_change(function()
 	if current_context == "menu" and Suppression.engaged() then
-		Suppression.engage(silenced_context(current_context))
+		silence_game_music(current_context)
 	end
 end)
 
@@ -1781,14 +1783,14 @@ mod.update = function(dt)
 		playback_lost = false
 		if paused then
 			-- A paused situation stays quiet until the song resumes, so the game's music is silenced again.
-			Suppression.engage(silenced_context(current_context))
+			silence_game_music(current_context)
 			context_status = PAUSED_STATUS
 		elseif marker_pick() == "vanilla" then
 			-- The game's music went on playing for the marker's pick, so only the tag changes back.
 			context_status = VANILLA_PICK_STATUS
 		elseif marker_pick() == "silence" then
 			-- The game's music played while there was no audio output, so it is silenced again for the marker's pick.
-			Suppression.engage(silenced_context(current_context))
+			silence_game_music(current_context)
 			context_status = SILENCE_PICK_STATUS
 		elseif enabled then
 			replay_current_context()

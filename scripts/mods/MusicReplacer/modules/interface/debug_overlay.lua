@@ -161,7 +161,7 @@ function DebugOverlay.view(snapshot)
 
 	-- The override names the context looks for, best first, so a player can see which folder to make.
 	-- Each keeps whether it plays now, has a folder, or has none, which the element colors.
-	if snapshot.context and snapshot.overrides and #snapshot.overrides > 0 then
+	if snapshot.context and snapshot.overrides then
 		view.looks_for = {}
 		for index, override in ipairs(snapshot.overrides) do
 			view.looks_for[index] = { name = plain(override.name), state = override.state }

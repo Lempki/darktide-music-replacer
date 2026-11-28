@@ -289,8 +289,8 @@ local MOMENT_GRACE_SECONDS = 2
 -- Its template has no wwise_state, so music_zone reads "None" there.
 local MEAT_GRINDER_MISSION = "tg_shooting_range"
 
--- The situations Meat Grinder's One Situation can play: every context but those with a settings group of their own.
--- Meat Grinder's One Situation offers every situation but its own and Menu, which plays over Meat Grinder like over any other.
+-- The situations Meat Grinder's One Situation can play: every context but those with a settings group of their own, and Menu.
+-- Menu plays over Meat Grinder as over any other situation, so it is no situation to play instead.
 local MEAT_GRINDER_SITUATIONS = {}
 for _, context in ipairs(Contexts.list) do
 	MEAT_GRINDER_SITUATIONS[context.id] = not (context.own_settings or context.on_top) or nil
@@ -429,7 +429,7 @@ end
 local function menu_views()
 	local names = {}
 	local ui = Managers and Managers.ui
-	if not is_menu_open() or not ui or not ui.active_views then
+	if not ui or not ui.active_views then
 		return names
 	end
 
@@ -893,10 +893,12 @@ function Context.override_keys(mod, context_name)
 
 	-- Menu's folders are named after the open views, the menu's state, and the situation underneath, in that order.
 	if Contexts.is_on_top(context_name) then
-		for _, view_name in ipairs(menu_views()) do
-			keys[#keys + 1] = view_name
+		if is_menu_open() then
+			for _, view_name in ipairs(menu_views()) do
+				keys[#keys + 1] = view_name
+			end
+			keys[#keys + 1] = menu_state
 		end
-		keys[#keys + 1] = is_menu_open() and menu_state or nil
 		keys[#keys + 1] = under_menu
 		return keys
 	end
@@ -1275,7 +1277,8 @@ function Context.update(mod, dt)
 
 	-- Moving between views of one kind of menu, such as from the Esc menu to the inventory, changes no state.
 	-- So the view is read on every update, and a new one resolves again, since its override folder decides whether Menu has songs.
-	local views = table.concat(menu_views(), " ")
+	-- With no menu open, there is nothing to read.
+	local views = is_menu_open() and table.concat(menu_views(), " ") or ""
 	if views ~= named_menu_views then
 		named_menu_views = views
 		recompute(mod)
@@ -1366,9 +1369,9 @@ function Context.set_borrowing(borrows)
 	borrows_folders = borrows
 end
 
--- `songs(context_name)` returns true while one of that context's folders has songs to play, which decides whether Menu takes over.
-function Context.set_has_songs(songs)
-	has_songs = songs
+-- `songs_to_play(context_name)` returns true while one of that context's folders has songs to play, which decides whether Menu takes over.
+function Context.set_has_songs(songs_to_play)
+	has_songs = songs_to_play
 end
 
 -- Call from the main mod file's mod.on_unload.

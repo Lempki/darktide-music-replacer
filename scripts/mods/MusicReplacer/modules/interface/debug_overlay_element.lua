@@ -359,6 +359,9 @@ return function(DebugOverlay, Fonts)
 		Fonts.prepare(content.folder)
 		Fonts.prepare(content.song)
 		Fonts.prepare(content.fade_out_song)
+		for _, override in ipairs(view.looks_for or {}) do
+			Fonts.prepare(override.name)
+		end
 
 		local tag_colors = TAG_COLORS[view.kind] or TAG_COLORS.game
 		style.tag_background.color = tag_colors.background
@@ -415,7 +418,6 @@ return function(DebugOverlay, Fonts)
 		local looks_for_lines = view.looks_for and self:_looks_for_lines(ui_renderer, view.looks_for, inner - label_width) or {}
 		for line, looks_for in ipairs(looks_for_lines) do
 			content["looks_for_" .. line] = looks_for.markup
-			Fonts.prepare(looks_for.text)
 		end
 		local underneath_tag_width = view.underneath and self:_text_width(ui_renderer, "underneath_tag", content.underneath_tag) + 10 * s or 0
 		local underneath_width = view.underneath and self:_text_width(ui_renderer, "underneath", content.underneath) or 0
