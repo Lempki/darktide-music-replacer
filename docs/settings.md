@@ -48,7 +48,7 @@ Keys that control the song playing now, and the setting that goes with them. Eve
 
 ## Effects
 
-Effects that your songs play through: a reverb that makes them sound as if they played in a place such as a large hall, an EQ that raises or lowers their bass, middle, and treble, an echo that repeats them, and a speed that plays them faster or slower. The group holds four effect profiles. Global plays for every situation, so an effect turned on there plays on all your songs. A situation that should sound different picks Profile 1, 2, or 3, or None, with its own [Effects](#music-per-situation), so the hub can play through a hall while boss fights play faster and with an echo, or only the hub plays with reverb. The game's own music always plays without effects.
+Effects that your songs play through: a reverb that makes them sound as if they played in a place such as a large hall, an EQ that raises or lowers their bass, middle, and treble, an echo that repeats them, and a speed that plays them faster or slower. The group holds four effect profiles. Global plays for every situation, so an effect turned on there plays on all your songs. A situation that should sound different picks Profile 1, 2, or 3, or None, with its own [Effects](#music-per-situation), so the hub can play through a hall while boss fights play faster and with an echo, or only the hub plays with reverb. Profiles 1 to 3 start as examples, a hall, a cave with an echo, and a faster speed, and are yours to change. The game's own music always plays without effects.
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -75,9 +75,9 @@ Effects that your songs play through: a reverb that makes them sound as if they 
 
 The Default column gives Global's defaults, which start with every effect off. Each numbered profile starts from its own, so a situation that picks one sounds different at once:
 
-* Profile 1 is a hall: Use Reverb is on, with Concert Hall as its Reverb Room.
-* Profile 2 is a cave with an echo: Use Reverb is on, with Cave as its Reverb Room, and Use Echo is on, with an Echo Mix of 25%, an Echo Feedback of 35%, and an Echo Delay of 350 ms.
-* Profile 3 plays faster: Use Playback Speed is on, with a Playback Speed of 150%.
+* Profile 1 starts as a hall: Use Reverb is on, with Concert Hall as its Reverb Room.
+* Profile 2 starts as a cave with an echo: Use Reverb is on, with Cave as its Reverb Room, and Use Echo is on, with an Echo Mix of 25%, an Echo Feedback of 35%, and an Echo Delay of 350 ms.
+* Profile 3 starts faster: Use Playback Speed is on, with a Playback Speed of 150%.
 
 The effects play in this order: the EQ, then the echo, then the reverb. So the echo repeats the song as the EQ shapes it, and the reverb places the song and its echoes in the room.
 

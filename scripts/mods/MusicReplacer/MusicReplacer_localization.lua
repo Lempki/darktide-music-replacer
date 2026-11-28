@@ -763,7 +763,8 @@ local strings = {
 			highlight("Global") .. " plays for every situation, so turning on one of its effects puts it on all your songs. " ..
 			"A situation that should sound different picks another profile, or None, with its own " .. highlight("Effects") ..
 			" under Music per Situation.\n\n" ..
-			"The game's own music always plays without effects.",
+			highlight("Profile 1") .. " to " .. highlight("Profile 3") .. " start as examples, a hall, a cave with an echo, and a faster speed, " ..
+			"and are yours to change. The game's own music always plays without effects.",
 	},
 	profile_global = {
 		en = "Global",
