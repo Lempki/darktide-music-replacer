@@ -15,6 +15,7 @@ What changes for players in each release of Music Replacer. The format follows [
 
 ### Changes
 
+* Meat Grinder's settings moved to the top of Music per Situation, as Meat Grinder Music and Meat Grinder Situation, above the Situation dropdown, so trying out a situation's songs there needs no switching between groups. Your choices stay as they were.
 * Menu Volume no longer lowers the music on the score screen after a mission, which the game reports as a menu, and leaves the Menu situation's own songs at full volume.
 * The debug overlay keeps one width, so long names no longer stretch it, and cuts a long song or folder name short to fit. Its Folder row is labeled, a Looks for row lists the override names the moment looks for and shows which have folders, and an Underneath row names the situation under a menu. These rows always show, and a line sets them apart from the song's rows. The Menu marker beside the meter is now Ducked, which lights only while the music is lowered.
 * Under Music per Situation, each situation's Shuffle and Repeat Song offer Global in place of Default, which follows the Playback group's setting as before. Your choices stay as they were.

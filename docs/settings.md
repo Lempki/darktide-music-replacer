@@ -113,7 +113,7 @@ A message that names a song, such as `Now playing: Song.mp3`, draws its own word
 
 ## Music per Situation
 
-The group shows one Situation dropdown, Explore by default, which lists every situation but Meat Grinder, which has a group of its own below. Below it show only the chosen situation's settings. Every situation keeps its own settings, whichever one is shown. [Where your music plays](../README.md#where-your-music-plays) lists the situations from the most urgent down.
+The group starts with Meat Grinder's own settings, then one Situation dropdown, Explore by default, which lists every situation but Meat Grinder. Below it show only the chosen situation's settings. Every situation keeps its own settings, whichever one is shown. [Where your music plays](../README.md#where-your-music-plays) lists the situations from the most urgent down.
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -126,12 +126,14 @@ The group shows one Situation dropdown, Explore by default, which lists every si
 | Effects | Global | The [effect profile](#effects) this situation's songs play through. Global plays the profile every situation shares, Profile 1, 2, and 3 play those, and None plays the songs without effects. A song that plays on into another situation, such as from Boss Near into Boss, takes that situation's effects. |
 | Restore Removed Songs | (button) | Puts the songs that Remove from Rotation took out of this situation's folder and its override folders back into their rotation, and a message says how many came back, such as `Restored 3 songs in Boss`. |
 
-## Meat Grinder
+### Meat Grinder
+
+These two come first in the group, above the Situation dropdown.
 
 | Setting | Default | What it does |
 |---|---|---|
-| Music | Silence | What plays in the Meat Grinder training area: Silence, Meat Grinder Folder, One Situation, or Like a Mission. [Meat Grinder](../README.md#meat-grinder) in the README explains each one. |
-| Situation | Explore | The situation One Situation plays, shown while One Situation is chosen. Every situation but Meat Grinder itself and Menu is offered. |
+| Meat Grinder Music | Silence | What plays in the Meat Grinder training area: Silence, Meat Grinder Folder, One Situation, or Like a Mission. [Meat Grinder](../README.md#meat-grinder) in the README explains each one. |
+| Meat Grinder Situation | Explore | The situation One Situation plays, shown while One Situation is chosen. Every situation but Meat Grinder itself and Menu is offered. Its settings are right below, under the Situation dropdown. |
 
 ## Boss Music
 

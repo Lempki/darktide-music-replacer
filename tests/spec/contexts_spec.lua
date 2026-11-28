@@ -50,7 +50,8 @@ describe("contexts.lua", function()
 		end
 
 		-- Each choice of the Situation dropdown shows that situation's own settings, and only those.
-		local situation_dropdown = groups.music_per_situation.sub_widgets[1]
+		local meat_grinder_dropdown = groups.music_per_situation.sub_widgets[1]
+		local situation_dropdown = groups.music_per_situation.sub_widgets[2]
 		local shown = {}
 		for _, option in ipairs(situation_dropdown.options) do
 			local ids = {}
@@ -60,7 +61,7 @@ describe("contexts.lua", function()
 			shown[option.value] = ids
 		end
 		local situations = {}
-		for _, option in ipairs(groups.meat_grinder.sub_widgets[1].sub_widgets[1].options) do
+		for _, option in ipairs(meat_grinder_dropdown.sub_widgets[1].options) do
 			situations[#situations + 1] = option.value
 		end
 
@@ -80,8 +81,9 @@ describe("contexts.lua", function()
 			end
 		end
 
-		assert_equal(groups.meat_grinder.sub_widgets[1].setting_id, "source_meat_grinder")
-		assert_equal(#groups.music_per_situation.sub_widgets, 1)
+		assert_equal(groups.meat_grinder, nil)
+		assert_equal(meat_grinder_dropdown.setting_id, "source_meat_grinder")
+		assert_equal(#groups.music_per_situation.sub_widgets, 2)
 		assert_equal(situation_dropdown.setting_id, "shown_situation")
 		assert_deep_equal(shown, expected_shown)
 		assert_equal(#situation_dropdown.sub_widgets, 7 * expected_situation_count)

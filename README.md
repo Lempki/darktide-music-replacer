@@ -40,7 +40,7 @@ Everything below is optional detail.
 | …hear my own music in cutscenes. | Put songs into `cutscene` and set Cutscene to Custom under Music per Situation, since cutscenes keep the game's music by default. |
 | …hear my own music in menus, or at one vendor. | Put songs into `menu` for every menu, or into a folder named after the menu inside it, such as `menu\vendor_menu\` for every vendor or `menu\crafting_view\` for the Shrine of the Omnissiah alone. [Menus](docs/override-folders.md#menus) lists the names. |
 | …find out which folder plays right now. | Turn on Debug Overlay in the mod options, or bind Toggle Debug Overlay to show it with a key. It shows the folder that plays, and the override names the moment looks for. |
-| …try out my songs without starting a mission. | In Meat Grinder, set its Music to One Situation and pick the situation. |
+| …try out my songs without starting a mission. | Under Music per Situation, set Meat Grinder Music to One Situation and pick the situation in Meat Grinder Situation. |
 | …share my songs with a friend. | Zip your `audio` folder, as [Share your setup](#share-your-setup) explains. |
 | …hear one song through a whole mission without it starting over. | Put a copy of that one file, and nothing else, into each folder you want it in, such as `explore`, `combat`, `horde`, and `boss`. |
 | …give one kind of boss its own music. | Make a folder named after the boss inside `boss`, such as `boss\chaos_spawn\`. [Override folders](docs/override-folders.md#folder-names) lists every name. |
@@ -168,18 +168,18 @@ While silence plays as the pick among songs, Next Song and Previous Song move on
 
 ## Meat Grinder
 
-Meat Grinder is a good place to try out your songs, so it has a settings group of its own. Its Music setting offers four choices:
+Meat Grinder is a good place to try out your songs, so Music per Situation starts with a Meat Grinder Music setting of its own, above the Situation dropdown. It offers four choices:
 
 | Choice | What plays |
 |---|---|
 | Silence | Nothing, as in the game. This is the default. |
 | Meat Grinder Folder | Your songs from the `meat_grinder` folder, through every fight with the dummies, so trying out loadouts does not switch the song. With an empty folder, the game's music plays, which is none there. |
-| One Situation | The situation you pick under Situation, as if it were happening, to try out its songs. It plays by its own choice in Music per Situation, and with Boss, a boss dummy plays the `boss` override folder named after its boss type. |
+| One Situation | The situation you pick under Meat Grinder Situation, as if it were happening, to try out its songs. It plays by its own choice in Music per Situation, and with Boss, a boss dummy plays the `boss` override folder named after its boss type. |
 | Like a Mission | The mission situations, as the game reports them: Explore, Combat while you hit the dummies, and Boss while a boss dummy is alive. Since Darktide 1.13.0, the boss dummies stand in Meat Grinder from the start, so Boss plays for as long as one of them is still alive. It works best with a mod that gives you control over the dummies. |
 
 ## Settings
 
-The settings are in the in-game mod options under Music Replacer, in eleven groups: Your Songs, Playback, Playback Controls, Volume, Effects, On-Screen Messages, Music per Situation, Meat Grinder, Boss Music, Music Holds, and Debug. Every setting and its default is explained in [docs/settings.md](docs/settings.md).
+The settings are in the in-game mod options under Music Replacer, in ten groups: Your Songs, Playback, Playback Controls, Volume, Effects, On-Screen Messages, Music per Situation, Boss Music, Music Holds, and Debug. Every setting and its default is explained in [docs/settings.md](docs/settings.md).
 
 ## Override folders
 

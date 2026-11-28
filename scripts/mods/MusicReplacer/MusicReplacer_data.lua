@@ -670,21 +670,8 @@ return {
 				setting_id = "music_per_situation",
 				type = "group",
 				sub_widgets = {
-					{
-						setting_id = "shown_situation",
-						title = "situation_title",
-						type = "dropdown",
-						tooltip = "shown_situation_tooltip",
-						default_value = "explore",
-						options = situation_options,
-						sub_widgets = situation_widgets,
-					},
-				},
-			},
-			{
-				setting_id = "meat_grinder",
-				type = "group",
-				sub_widgets = {
+					-- Meat Grinder is no situation to pick in the dropdown below, so it has a dropdown of its own, first.
+					-- Players who try out One Situation pick the situation here, and adjust that situation's settings right below.
 					{
 						-- Its id fits source_of() in MusicReplacer.lua, which reads "silence" and "custom" as for any context.
 						setting_id = "source_meat_grinder",
@@ -708,6 +695,15 @@ return {
 								options = meat_grinder_situations,
 							},
 						},
+					},
+					{
+						setting_id = "shown_situation",
+						title = "situation_title",
+						type = "dropdown",
+						tooltip = "shown_situation_tooltip",
+						default_value = "explore",
+						options = situation_options,
+						sub_widgets = situation_widgets,
 					},
 				},
 			},

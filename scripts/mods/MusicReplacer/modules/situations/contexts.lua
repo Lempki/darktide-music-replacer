@@ -4,7 +4,7 @@
 --
 -- Fields:
 --	* id: the context's name, which is also its audio folder's name and its setting's "source_" suffix.
---	* own_settings: true when its choice lives in a settings group of its own, not in Music per Situation.
+--	* own_settings: true when its choice is a dropdown of its own, not one of the situations the Situation dropdown offers.
 --	* silences: the game's state group that plays this context's own music, forced to "None" while a custom song plays.
 --	  Combat music and the exploration music events are silenced for every context, so they are not listed.
 --	* priority: its rank among the mission contexts, lowest first, matching the order context.lua resolves them in.
@@ -51,7 +51,7 @@ Contexts.list = {
 	{ id = "expedition_combat", priority = 2, resume = "always" },
 	{ id = "expedition_safe_room", priority = 1, resume = "always" },
 	{ id = "expedition_extraction", priority = 6 },
-	-- Meat Grinder is where players try out loadouts and songs, so it has a settings group of its own.
+	-- Meat Grinder is where players try out loadouts and songs, so its choice has a dropdown of its own.
 	{ id = "meat_grinder", own_settings = true },
 }
 

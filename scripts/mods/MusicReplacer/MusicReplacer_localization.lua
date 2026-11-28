@@ -683,15 +683,13 @@ local strings = {
 			"whatever is less urgent, such as Expedition Combat or Explore, plays through the extraction"),
 	},
 
-	meat_grinder = {
-		en = "Meat Grinder",
-	},
 	-- The situation's name, which the debug overlay shows.
 	source_meat_grinder = {
 		en = "Meat Grinder",
 	},
+	-- It shares Music per Situation with the situations' own settings, so its title names Meat Grinder.
 	meat_grinder_music = {
-		en = "Music",
+		en = "Meat Grinder Music",
 	},
 	source_meat_grinder_tooltip = {
 		en = "What plays in the Meat Grinder training area.\n\n" ..
@@ -712,7 +710,7 @@ local strings = {
 		en = "Like a Mission",
 	},
 	meat_grinder_situation = {
-		en = "Situation",
+		en = "Meat Grinder Situation",
 	},
 	meat_grinder_situation_tooltip = {
 		en = "The situation that " .. highlight("One Situation") .. " plays in Meat Grinder, as if it were happening.\n\n" ..
