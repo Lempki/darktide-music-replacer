@@ -110,7 +110,7 @@ int32_t MusicReplacer_CreateFX(const MusicReplacer_GUID *clsid, void **effect, c
 ]]
 
 -- The effects voices' format. XAudio2's reverb takes 20,000 to 48,000 Hz, XAPOFX's EQ 22,000 to 48,000 Hz, and all of them stereo.
--- Every song with effects plays through the effects voice of its setup, which converts its rate and channels.
+-- Every song with effects plays through the effects voice of its profile and setup, which converts its rate and channels.
 local EFFECTS_CHANNELS = 2
 local EFFECTS_SAMPLE_RATE = 48000
 

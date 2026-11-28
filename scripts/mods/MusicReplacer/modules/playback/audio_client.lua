@@ -46,8 +46,10 @@ local level_of = function() return 1 end
 local is_measured = function() return true end
 local log = function() end
 
-local current = nil -- Fields: stream, file_path, loop, level, measured, duration, on_finished, elapsed, end_fading.
-local outgoing = {} -- { stream, file_path, loop, level, parked_elapsed } for songs fading out or parked, after a switch or a stop.
+-- The current song, or nil.
+-- Fields: stream, file_path, loop, effects, speed, level, share, end_fade_seconds, measured, duration, on_finished, elapsed, end_fading.
+local current = nil
+local outgoing = {} -- { stream, file_path, loop, level, share, parked_elapsed } for songs fading out or parked, after a switch or a stop.
 local finished_elapsed = 0 -- The last finished track's elapsed time, which on_finished reads through elapsed().
 local finished_duration = nil -- The last finished track's length, which on_finished reads through duration().
 local gain = 1

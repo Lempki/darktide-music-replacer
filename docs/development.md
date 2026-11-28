@@ -156,7 +156,7 @@ darktide-music-replacer/
 │       │   ├── native_ffi.lua           # Shared ffi plumbing for Windows APIs: GUIDs, COM calls and setup, UTF-16 strings, heap memory, files.
 │       │   ├── audio_folders.lua        # Lists, checks, and creates the audio folders through Windows, and measures durations.
 │       │   ├── media_decoder.lua        # Decodes audio files to PCM with Windows Media Foundation.
-│       │   └── xaudio.lua               # Plays PCM through XAudio2 voices with live volume control, and through the effects voice.
+│       │   └── xaudio.lua               # Plays PCM through XAudio2 voices with live volume control, and through one effects voice per profile and setup.
 │       ├── interface/
 │       │   ├── constant_element_slot.lua # Adds one of the mod's elements to the game's always-visible UI, and removes it.
 │       │   ├── on_screen_message.lua    # Times the on-screen message, such as a playback key's, and keeps its element on screen.
