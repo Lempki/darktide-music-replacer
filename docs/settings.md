@@ -44,7 +44,7 @@ Keys that control the song playing now, and the setting that goes with them. Eve
 |---|---|---|
 | Even Out Loudness | On | Plays every song at about the same loudness, without changing your files. Each song is measured once in the background and remembered, starting with the folder that plays. A song not measured yet plays at its own level, and a song measured while it plays changes level at its next start. Loud songs are turned down. A quiet song is only raised as far as it can go without distorting, and a very quiet one only partway, since raising it further mostly raises its hiss. |
 | Custom Music Volume | 100% | How loud your songs play, on top of the game's master and music volume sliders. At 100%, they play as loud as the files themselves. The game's music is not affected. |
-| Menu Volume | 50% | How loud your songs play while a menu is open, as a share of the Custom Music Volume. The menus are the ones the game reports to its audio: the Esc menu and its settings, the inventory, the mission board, vendors, crafting, penances, the Havoc menu, the store, character appearance, and the score screen after a mission. The music fades down over half a second. It fades back up once no menu has been open for half a second, so moving between menus does not raise it. 100% keeps the music at full volume in menus. |
+| Menu Volume | 50% | How loud your songs play while a menu is open, as a share of the Custom Music Volume. The menus are the ones the game reports to its audio: the Esc menu and its settings, the Operative menu, the Mission Terminal, the vendors, such as the Shrine of the Omnissiah, the Shrine Penitentax, Dukane's Havoc Terminal, the Commissary, and the Barber-Chirurgeon's appearance editor. The score screen after a mission counts as no menu. It lowers the songs of the situation under the menu, and the Menu situation's own songs play at full volume. The music fades down over half a second. It fades back up once no menu has been open for half a second, so moving between menus does not raise it. 100% keeps the music at full volume in menus. |
 
 ## Effects
 
@@ -131,7 +131,7 @@ The group shows one Situation dropdown, Explore by default, which lists every si
 | Setting | Default | What it does |
 |---|---|---|
 | Music | Silence | What plays in the Meat Grinder training area: Silence, Meat Grinder Folder, One Situation, or Like a Mission. [Meat Grinder](../README.md#meat-grinder) in the README explains each one. |
-| Situation | Explore | The situation One Situation plays, shown while One Situation is chosen. Every situation but Meat Grinder itself is offered. |
+| Situation | Explore | The situation One Situation plays, shown while One Situation is chosen. Every situation but Meat Grinder itself and Menu is offered. |
 
 ## Boss Music
 
@@ -165,14 +165,17 @@ A hold is there for a signal that the game turns off and on again within what is
 | Backdrop Opacity | 70% | How dark the backdrop behind the debug overlay is, from 0% to 100%, shown while the overlay is on. The text always stays fully visible, and 0% leaves out the backdrop. |
 | Toggle Debug Overlay | Unbound | Shows or hides the debug overlay, the same as turning Debug Overlay on or off, so the overlay can be checked in a mission without opening the mod options. The mod options keep the new choice. |
 
-The debug overlay shows, from the top:
+The debug overlay keeps one width, and a name too long for its row is cut short with `...`. It shows, from the top:
 
 ![The debug overlay on a loading screen: Loading with a green Custom tag, the loading folder, the song with its bar and time, the Level meter with the Loudness marker and +0.9 dB, Fade in and Fade out during a crossfade, a greyed-out Waiting row, and Measuring at 10 / 44.](images/debug-overlay.png)
 
 * **The situation,** by its name in the mod options, with a tag for what plays there. The tag is green for Custom, gold for Vanilla, and red for Silence. When the game's music plays for a reason, the tag says so, for example `Vanilla, no songs` or `Vanilla, its songs would not play`. It also names a skipped situation that is going on, such as `Custom, boss skipped`. While no situation applies, it names the reason instead. Unknown Music State means the game reports a music state the mod does not know, and No situation covers everything else.
-* **The folder** that plays, and the override names the moment looks for.
+* **Folder,** the folder that plays.
+* **Looks for,** the [override folder](override-folders.md) names the moment looks for, best first. The names of the folder that plays are bright, names with a folder of songs are plain, and names with no folder are dimmed. They wrap onto a second and third line when they do not fit on one.
+* **Underneath,** the situation under the menu while Menu plays, with a tag for what that situation is set to.
+* These three rows always show, so the overlay keeps its height. While one does not apply, as while the game's music plays, it is greyed out and says `none`. A line sets them apart from the rows about the song below.
 * **The song,** with a bar that shows how far it has played, and its time and length. While no song of yours plays, this line says what plays instead.
-* **Level,** a meter that moves with the music as you hear it, so it also follows the volume sliders, fades, and the menu lowering. Beside it, the Menu marker lights up while a menu is open, and the Loudness marker while Even Out Loudness is on. With Even Out Loudness on, the song's level shows after them, such as `-6.1 dB`. A song not yet measured when it started shows `not measured` there instead. The row only shows while one of your songs plays.
+* **Level,** a meter that moves with the music as you hear it, so it also follows the volume sliders, fades, and the menu lowering. Beside it, the Ducked marker lights up while the music is lowered, as Menu Volume lowers it in a menu, and the Loudness marker while Even Out Loudness is on. With Even Out Loudness on, the song's level shows after them, such as `-6.1 dB`. A song not yet measured when it started shows `not measured` there instead. The row only shows while one of your songs plays.
 * **Fade in** and **Fade out,** a bar and the level of each fade under way, with its seconds left. Fade in is the song playing now as it comes in, and Fade out names the song going out, with how many more fade out with it, such as `(+2 more)` after quick key presses. Both rows always show, and while nothing fades they are greyed out and say `none`. A crossfade fills both, a song's own end fade and a pause fill only Fade out, and a song starting from silence fills only Fade in. They follow whichever fade applies: Fade Length, Key Fade Length, or the short fade of a stop.
 * **Waiting,** a bar and the seconds left of a hold, such as `combat hold 5.2s`, or of the short wait before the next situation's music starts, such as `explore in 0.4s`. With Let Songs Finish on, it also names the situation that waits for the song to end, such as `explore after this song`, and the bar shows how much of the song is left. While none of them counts down, it is greyed out and says `none`.
 * **Measuring,** a bar and the count of songs Even Out Loudness has measured, such as `12 / 40`. While no songs are left to measure, it is greyed out and says `all measured`, or `off` while Even Out Loudness is off. It counts only the songs that need measuring, not those measured before.

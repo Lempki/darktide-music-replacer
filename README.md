@@ -38,7 +38,8 @@ Everything below is optional detail.
 | …hear boss music sooner or later as a boss comes near. | Change Boss Distance in the Boss Music group, 80 m by default. |
 | …hear no boss music, only what plays around it. | Set Boss to Skip under Music per Situation. Skip works for the other mission situations too, as [Choosing what plays](#choosing-what-plays) lists. |
 | …hear my own music in cutscenes. | Put songs into `cutscene` and set Cutscene to Custom under Music per Situation, since cutscenes keep the game's music by default. |
-| …find out which folder plays right now. | Turn on Debug Overlay in the mod options, or bind Toggle Debug Overlay to show it with a key. It shows the folder that plays and the override names the moment looks for. |
+| …hear my own music in menus, or at one vendor. | Put songs into `menu` for every menu, or into a folder named after the menu inside it, such as `menu\vendor_menu\` for every vendor or `menu\crafting_view\` for the Shrine of the Omnissiah alone. [Menus](docs/override-folders.md#menus) lists the names. |
+| …find out which folder plays right now. | Turn on Debug Overlay in the mod options, or bind Toggle Debug Overlay to show it with a key. It shows the folder that plays, and the override names the moment looks for. |
 | …try out my songs without starting a mission. | In Meat Grinder, set its Music to One Situation and pick the situation. |
 | …share my songs with a friend. | Zip your `audio` folder, as [Share your setup](#share-your-setup) explains. |
 | …hear one song through a whole mission without it starting over. | Put a copy of that one file, and nothing else, into each folder you want it in, such as `explore`, `combat`, `horde`, and `boss`. |
@@ -50,6 +51,7 @@ Everything below is optional detail.
 ## What it does
 
 * Plays your songs by situation: the title screen, character select, the hub, loading screens, the screens and intro before a mission, exploring, combat, hordes, bosses, events, last stands, victory, defeat, cutscenes, Mortis Trials, Expeditions, and Meat Grinder.
+* Plays your songs in menus and at vendors too, over any situation, with a folder for each kind of menu or each vendor if you like.
 * Starts your boss music as a boss comes near, as the game's own boss music does, and plays it on through the fight.
 * Plays a folder's songs in a random order, each once before any song repeats, or in name order with Shuffle off.
 * Loops a folder's only song with no gap, and any song with Repeat Song on.
@@ -66,7 +68,7 @@ Everything below is optional detail.
 * Names each new song and what each key did, and says when something went wrong, in short messages in a corner of the screen, on every screen, loading screens included.
 * Evens out the loudness of your songs, without changing your files.
 * Can play your songs through a reverb, an EQ, and an echo, or faster or slower, in all situations or only the ones you choose.
-* Lowers your music while a menu is open.
+* Lowers the music of the situation underneath while a menu is open.
 * Has a debug overlay that shows which situation the mod sees and what it plays.
 * Picks up added, removed, and replaced files while the game runs.
 
@@ -101,8 +103,11 @@ In a mission, the most urgent situation going on plays. From the most urgent dow
 
 Victory and Defeat take over from all of them.
 
+Menu plays over every situation, in or out of a mission, while a menu is open. Once the menu closes, the situation underneath plays again.
+
 | Folder | When it plays |
 |---|---|
+| `menu` | While a menu or a vendor is open, such as the Esc menu, the Operative menu, the Shrine of the Omnissiah, or the Barber-Chirurgeon, over whatever situation plays, in the hub, at character select, or in a mission. With its folder and its [override folders](docs/override-folders.md#menus) empty, the situation underneath plays on as if no menu were open. With Resume Songs on, the song of the situation underneath continues where it stopped once the menu closes. The score screen after a mission counts as no menu here. |
 | `title_screen` | On the title screen, before character select. |
 | `character_select` | On the character select screen, also while you create a character, and while you pick a mission or wait for one from there, as some mods allow. |
 | **`hub`** | In the Mourningstar. |
@@ -136,7 +141,7 @@ The Music per Situation group has a Situation dropdown that lists every folder a
 
 | Choice | What plays |
 |---|---|
-| Custom | Your songs from the situation's folder. With an empty folder, the game's music plays. This is the default for every situation but Cutscene. |
+| Custom | Your songs from the situation's folder. With an empty folder, the game's music plays, and for Menu the situation underneath plays on. This is the default for every situation but Cutscene. |
 | Vanilla | Always the game's music, even with songs in the folder, so you can turn one situation off without moving files. |
 | Silence | Nothing. The game's music is silenced too. |
 | Skip | The next less urgent situation, as if this one were not going on, such as Explore through fights with Combat skipped. While your songs or silence play instead, the skipped situation's own game music stays silenced. With that situation set to Vanilla, the game's music plays as the game picks it. Skip is offered for Combat, Horde, Boss Near, Boss, Event, Last Stand, Mortis Trials Wave, Expedition Combat, and Expedition Extraction. |

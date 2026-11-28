@@ -20,7 +20,7 @@ The mod does not create these folders, so make the ones you want. Their names ar
 
 ## Folder names
 
-Every folder except `title_screen`, `character_select`, `hub`, and `loading` can hold these. Those four belong to no one mission, so the mod never looks for a mission's code or a game mode in them, even while the game already or still names a mission:
+Every folder except `menu`, `title_screen`, `character_select`, `hub`, and `loading` can hold these. Those five belong to no one mission, so the mod never looks for a mission's code or a game mode in them, even while the game already or still names a mission:
 
 * The mission's code, such as `spillway` or `km_enforcer_twins`. [Missions](#missions) lists every mission with its in-game name and folder name.
 * The mission's circumstance, by the name the game's music uses for it, which [Circumstances](#circumstances) lists. A circumstance applies once the mission has loaded.
@@ -54,7 +54,7 @@ A mission's circumstance gets the name the game's music uses for it. Several cir
 | `nurgle_manifestation_01` | Heretical Disruption |
 | `assault_01` | Assault |
 
-Every other circumstance, such as Shock Troop Gauntlet, Engagement Zone, or Stolen Rations, sets no name for the game's music, so no folder applies to it. With Debug Overlay on, the Folder line names the circumstance a mission has.
+Every other circumstance, such as Shock Troop Gauntlet, Engagement Zone, or Stolen Rations, sets no name for the game's music, so no folder applies to it. With Debug Overlay on, the Looks for row names the circumstance a mission has.
 
 ## Combining names
 
@@ -63,6 +63,37 @@ A folder's name can join several of the names above with `+`, such as `boss\chao
 * `explore\spillway+darkness_01\` plays while you explore Spillway with Power Supply Interruption.
 * `event\kill_event+high_intensity\` plays while a kill event runs at high intensity.
 * `horde\havoc+hunting_grounds_01\` plays during a horde in a Havoc run with Hunting Grounds.
+
+## Menus
+
+The `menu` folder plays while a menu or a vendor is open, over whatever situation plays. The folders inside it are named after three things, which rank in this order:
+
+1. The open screens of the menu, which the game calls views, such as `crafting_view` for the Shrine of the Omnissiah. A screen opened from another, such as the Operative menu from the Esc menu, leaves the other one open, so both name the moment, and the one on top ranks first.
+2. The kind of menu, by the game's name for it: `ingame_menu`, `vendor_menu`, `appearance_menu`, or `credit_store_menu`.
+3. The situation underneath, such as `hub` or `explore`.
+
+Each name works alone or joined with others by `+`. So `menu\hub\` plays in any menu opened while Hub plays, and `menu\ingame_menu+hub\` only in the menus of the Esc menu's kind there. With only such folders filled, the other menus leave the situation underneath playing.
+
+| Folder name | Kind | Menu |
+|---|---|---|
+| `system_view` | `ingame_menu` | The Esc menu, which stays open under the menus opened from it |
+| `inventory_background_view`, `inventory_view` | `ingame_menu` | The Operative menu, your inventory |
+| `social_menu_view` | `ingame_menu` | The Social menu |
+| `group_finder_view` | `ingame_menu` | The Party Finder |
+| `mission_board_view` | `ingame_menu` | The Mission Terminal |
+| `expedition_view` | `ingame_menu` | The Expeditions menu |
+| `crafting_view` | `vendor_menu` | The Shrine of the Omnissiah, through all its tabs |
+| `credits_vendor_background_view` | `vendor_menu` | The Armoury Exchange, through all its tabs |
+| `contracts_background_view` | `vendor_menu` | Sire Melk's Requisitorium, with its contracts and events |
+| `cosmetics_vendor_background_view` | `vendor_menu` | The Commodore's Vestures |
+| `barber_vendor_background_view` | `vendor_menu` | The Barber-Chirurgeon |
+| `character_appearance_view` | `appearance_menu` | The Barber-Chirurgeon's appearance editor, which opens over it |
+| `penance_overview_view` | `vendor_menu` | The Shrine Penitentax |
+| `havoc_background_view` | `vendor_menu` | Dukane's Havoc Terminal |
+| `training_grounds_view` | `vendor_menu` | The Psykhanium |
+| `store_view` | `credit_store_menu` | The Commissary |
+
+Some vendors open their tabs as screens of their own, such as `credits_goods_vendor_view` in the Armoury Exchange, so those tabs name the moment too, ranked first. With Debug Overlay on, the Looks for row lists the names of the menu open now, and the Underneath row names the situation underneath. The score screen after a mission counts as no menu, so it keeps the `victory` and `defeat` folders.
 
 ## Missions
 
@@ -116,6 +147,6 @@ Both Operations end with an `escape_event`, the same kind every mission's escape
 
 On the way into a mission, the mission's code and its game mode apply on the preparation screen and in the briefing. So `mission_briefing\mortis_trials\` plays during the Mortis Trials briefing. Havoc applies only once the mission has loaded, so a `havoc` folder does not apply on the preparation screen or during most of the briefing.
 
-The music switches within half a second once another override applies, for example when the first boss to come near is gone while another is still near, or when an event moves on to its escape. When the situation switches back to a folder it already played, its song continues where it stopped, as long as Resume Songs is on. Rolling Steel goes back and forth between its first two stages, so each stage's folder keeps its own song going. A new situation starts every folder with a fresh song. A moment the game names by its screen, such as matchmaking, character creation, or the score screen, keeps its folder for 2 seconds after it ends, since the game passes through another state on the way out. With Debug Overlay on, its Folder line shows the folder that plays and the override names the moment looks for.
+The music switches within half a second once another override applies, for example when the first boss to come near is gone while another is still near, or when an event moves on to its escape. When the situation switches back to a folder it already played, its song continues where it stopped, as long as Resume Songs is on. Rolling Steel goes back and forth between its first two stages, so each stage's folder keeps its own song going. A new situation starts every folder with a fresh song. A moment the game names by its screen, such as matchmaking, character creation, or the score screen, keeps its folder for 2 seconds after it ends, since the game passes through another state on the way out. With Debug Overlay on, its Folder row shows the folder that plays, and its Looks for row the override names the moment looks for.
 
 To try out a boss override folder, set Meat Grinder's Music to One Situation and pick Boss. While a boss dummy is alive, the folder named after its breed plays, such as `boss\chaos_spawn\`. Meat Grinder runs no events, waves, or score screens, and belongs to no game mode, so the override folders for those never play there. A folder named after Meat Grinder's own mission code, `tg_shooting_range`, does.

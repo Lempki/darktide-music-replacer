@@ -749,8 +749,9 @@ local strings = {
 		en = "Menu Volume",
 	},
 	menu_volume_tooltip = {
-		en = "How loud your songs play while a menu is open, such as the Esc menu, the inventory, the mission board, or a vendor.\n\n" ..
-			"It is a share of the Custom Music Volume. " .. highlight("100%%") .. " keeps the music at full volume in menus.",
+		en = "How loud your songs play while a menu is open, such as the Esc menu, the Operative menu, the Mission Terminal, or a vendor.\n\n" ..
+			"It is a share of the Custom Music Volume. Songs from the Menu situation's own folders play at full volume. " ..
+			highlight("100%%") .. " keeps the music at full volume in menus.",
 	},
 
 	audio_effects = {
