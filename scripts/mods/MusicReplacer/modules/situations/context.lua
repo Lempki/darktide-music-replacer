@@ -290,10 +290,15 @@ local MOMENT_GRACE_SECONDS = 2
 local MEAT_GRINDER_MISSION = "tg_shooting_range"
 
 -- The situations Meat Grinder's One Situation can play: every context but those with a settings group of their own.
+-- Meat Grinder's One Situation offers every situation but its own and Menu, which plays over Meat Grinder like over any other.
 local MEAT_GRINDER_SITUATIONS = {}
 for _, context in ipairs(Contexts.list) do
-	MEAT_GRINDER_SITUATIONS[context.id] = not context.own_settings or nil
+	MEAT_GRINDER_SITUATIONS[context.id] = not (context.own_settings or context.on_top) or nil
 end
+
+-- The score screen's view reports a menu to the game's audio, but no player opens or closes the score screen.
+-- So it counts as no menu, and Victory and Defeat keep it.
+local SCORE_SCREEN_GAME_STATES = { game_score_win = true, game_score_lose = true }
 
 -- The music_zone value the game sets for Mortis Trials.
 local MORTIS_TRIALS_ZONE = "horde_mode"
@@ -402,6 +407,27 @@ end
 
 -- Whether a context borrows its fallback's folders, as MusicReplacer.lua tells from the files, through Context.set_borrowing().
 local borrows_folders = function() return false end
+
+-- Whether one of a context's folders has songs to play, as MusicReplacer.lua tells from the files, through Context.set_has_songs().
+local has_songs = function() return false end
+
+local under_menu = nil -- The situation Menu plays over while it has taken over, or nil.
+local under_menu_listeners = {}
+
+local function is_menu_open()
+	return menu_state ~= nil and menu_state ~= "None" and not SCORE_SCREEN_GAME_STATES[music_game_state]
+end
+
+-- True while a menu is open and Menu plays something of its own: its songs, the game's music, or silence.
+-- Set to Custom with no songs, it leaves the situation underneath playing, as if no menu were open.
+local function menu_takes_over(mod)
+	if not is_menu_open() then
+		return false
+	end
+
+	local source = mod:get("source_menu")
+	return source == "game" or source == "silence" or has_songs("menu")
+end
 
 -- True when the context is set to Skip, so resolve() passes it over for the one ranked below.
 -- A context that borrows its fallback's folders follows its fallback's choice, so it is passed over while its fallback is skipped.
@@ -695,6 +721,23 @@ end
 local function recompute(mod)
 	local new_context = resolve(mod)
 
+	-- The situation underneath still resolves while Menu plays over it, so its holds and states keep up, and Menu knows what it silences.
+	local previous_under_menu = under_menu
+	if menu_takes_over(mod) then
+		under_menu = new_context
+		new_context = "menu"
+	else
+		under_menu = nil
+	end
+	if new_context == "menu" and resolved_context == "menu" and under_menu ~= previous_under_menu then
+		for _, listener in ipairs(under_menu_listeners) do
+			local ok, err = pcall(listener, under_menu)
+			if not ok then
+				listener_failed("could not follow a change under the menu", err)
+			end
+		end
+	end
+
 	-- An event's kind lasts until the event and its hold are over, so a cutscene in the middle of it keeps it for its return.
 	-- The game does not set music_objective again after such an interruption, so the kind would not come back on its own.
 	if not is_event_active() and hold_named.event.remaining == 0 then
@@ -839,8 +882,19 @@ function Context.override_keys(mod, context_name)
 end
 
 -- True while the game shows a menu, such as the Esc menu, the inventory, the mission board, or a vendor.
+-- The score screen counts as none, since no player opens or closes it.
 function Context.menu_open()
-	return menu_state ~= nil and menu_state ~= "None"
+	return is_menu_open()
+end
+
+-- The situation Menu plays over while it has taken over, or nil.
+function Context.under_menu()
+	return under_menu
+end
+
+-- `listener(context_name)` is called when the situation under Menu changes while Menu stays.
+function Context.on_under_menu_change(listener)
+	under_menu_listeners[#under_menu_listeners + 1] = listener
 end
 
 -- Resolves again after a setting change.
@@ -965,7 +1019,6 @@ local function track_transition(mod, group_name, current, new_state)
 	elseif group_name == "options" then
 		log_detail(describe_transition(group_name, current, new_state))
 		menu_state = new_state
-		return
 	else
 		local expedition_only = group_name == "expeditions_intensity"
 			and (EXPEDITION_ONLY_COMBAT_STATES[new_state] or EXPEDITION_ONLY_COMBAT_STATES[current])
@@ -1260,6 +1313,11 @@ end
 -- Its choice then follows its fallback's, Skip included, which this module resolves.
 function Context.set_borrowing(borrows)
 	borrows_folders = borrows
+end
+
+-- `songs(context_name)` returns true while one of that context's folders has songs to play, which decides whether Menu takes over.
+function Context.set_has_songs(songs)
+	has_songs = songs
 end
 
 -- Call from the main mod file's mod.on_unload.

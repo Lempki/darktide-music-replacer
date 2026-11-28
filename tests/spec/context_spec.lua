@@ -208,4 +208,75 @@ describe("context.lua menus", function()
 		})
 		assert_equal(changes, 0)
 	end)
+
+	-- Returns a context in the hub, with `songs` telling whether a context's folders have songs.
+	local function in_hub(settings, songs)
+		local engine, Context = load_context(settings)
+		Context.set_has_songs(songs or function() return false end)
+		engine:set_state("music_game_state", "loading")
+		engine:set_state("music_zone", "hub")
+		engine:set_state("music_game_state", "mission")
+		return engine, Context
+	end
+
+	local function menu_has_songs(context_name)
+		return context_name == "menu"
+	end
+
+	it("plays Menu over the situation while a menu is open and Menu has songs, and names the situation underneath", function()
+		local engine, Context = in_hub(nil, menu_has_songs)
+
+		engine:set_state("options", "vendor_menu")
+		assert_equal((Context.current()), "menu")
+		assert_equal(Context.under_menu(), "hub")
+
+		engine:set_state("options", "None")
+		assert_equal((Context.current()), "hub")
+		assert_equal(Context.under_menu(), nil)
+	end)
+
+	it("leaves the situation playing in a menu while Menu is set to Custom with no songs", function()
+		local engine, Context = in_hub()
+
+		engine:set_state("options", "ingame_menu")
+
+		assert_equal((Context.current()), "hub")
+		assert_equal(Context.under_menu(), nil)
+	end)
+
+	it("plays Menu set to Vanilla or Silence in a menu even with no songs", function()
+		for _, source in ipairs({ "game", "silence" }) do
+			local engine, Context = in_hub({ source_menu = source })
+
+			engine:set_state("options", "ingame_menu")
+
+			assert_equal((Context.current()), "menu")
+		end
+	end)
+
+	it("counts the score screen as no menu, though the game reports one there", function()
+		local engine, Context = in_hub(nil, menu_has_songs)
+		engine:set_state("music_zone", "None")
+		engine:set_state("music_game_state", "game_score_win")
+
+		engine:set_state("options", "ingame_menu")
+
+		assert_equal(Context.menu_open(), false)
+		assert_equal(Context.current() ~= "menu", true)
+	end)
+
+	it("tells its listeners when the situation under Menu changes while Menu stays", function()
+		local engine, Context = load_context()
+		Context.set_has_songs(menu_has_songs)
+		local unders = {}
+		Context.on_under_menu_change(function(context_name) unders[#unders + 1] = tostring(context_name) end)
+		engine:set_state("music_game_state", "main_menu")
+		engine:set_state("options", "vendor_menu")
+		assert_equal(Context.under_menu(), "character_select")
+
+		engine:set_state("music_game_state", "title")
+
+		assert_equal((Context.current()), "menu")
+		assert_deep_equal(unders, { "title_screen" })
+	end)
 end)

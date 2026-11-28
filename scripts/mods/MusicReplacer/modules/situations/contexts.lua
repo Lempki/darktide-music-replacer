@@ -17,10 +17,13 @@
 --	* default_source: its choice before the player sets one, "custom" when not given, as the source_ settings name it.
 --	* mission_overrides: false for a context that belongs to no one mission, so no mission code or game mode names its override folders.
 --	  Without it, such a folder would apply only when the game happens to name a mission early or late, which no player could rely on.
+--	* on_top: true for a context that plays over another one, which context.lua names, so it silences the game's music as that one does.
 
 local Contexts = {}
 
 Contexts.list = {
+	-- A menu opens on top of any situation, so Menu ranks above them all, and the game names what plays once it closes.
+	{ id = "menu", resume = "always", mission_overrides = false, on_top = true },
 	{ id = "title_screen", silences = "music_game_state", mission_overrides = false },
 	{ id = "character_select", silences = "music_game_state", mission_overrides = false },
 	{ id = "hub", silences = "music_zone", mission_overrides = false },
@@ -60,6 +63,12 @@ end
 -- The entry for `id`, or nil for a context the catalog does not know.
 function Contexts.get(id)
 	return id and by_id[id]
+end
+
+-- True for a context that plays over another one, as Menu does.
+function Contexts.is_on_top(id)
+	local context = by_id[id]
+	return context ~= nil and context.on_top == true
 end
 
 -- The context whose choice and folders `id` follows while its own folders are empty, or nil.

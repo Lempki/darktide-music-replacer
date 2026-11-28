@@ -180,6 +180,25 @@ describe("resume_points.lua", function()
 		assert_deep_equal({ ResumePoints.take("explore") }, { "explore/a.mp3", 30 })
 	end)
 
+	it("keeps the songs of the folders a situation switched between through a menu, which is no new situation", function()
+		local ResumePoints = load_resume_points()
+		ResumePoints.enter("event")
+		ResumePoints.remember_folder("event/operation_stage_1", "event/operation_stage_1/a.mp3", 50, 200, false)
+
+		ResumePoints.enter("menu")
+		ResumePoints.enter("event")
+
+		assert_deep_equal({ ResumePoints.take_folder("event/operation_stage_1") }, { "event/operation_stage_1/a.mp3", 50 })
+	end)
+
+	it("keeps the song a menu interrupts, even in a situation that starts a fresh song on its other returns", function()
+		local ResumePoints = load_resume_points()
+
+		assert_equal(ResumePoints.remember("hub", "hub/a.mp3", 30, 200, false, "menu"), 30)
+
+		assert_deep_equal({ ResumePoints.take("hub") }, { "hub/a.mp3", 30 })
+	end)
+
 	it("forgets everything on request, as when the setting is turned off", function()
 		local ResumePoints = load_resume_points()
 		ResumePoints.remember("explore", "explore/a.mp3", 30, 200, false)

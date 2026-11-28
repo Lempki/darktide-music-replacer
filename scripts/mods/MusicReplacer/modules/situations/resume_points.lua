@@ -20,10 +20,14 @@ local PRIORITY = {}
 -- A new horde, fight, or event then gets a new pick, so a folder with several songs still varies.
 local SEQUENCES = {}
 
+-- A menu opens on top of a situation and closes back into it, so the song it interrupts continues, whatever that situation's own rule.
+local ON_TOP = {}
+
 for _, context in ipairs(Contexts.list) do
 	RESUMABLE_CONTEXTS[context.id] = context.resume ~= nil or nil
 	PRIORITY[context.id] = context.priority
 	SEQUENCES[context.id] = context.resume == "sequence" or nil
+	ON_TOP[context.id] = context.on_top or nil
 end
 
 local function ends_sequence(context_name, next_context_name)
@@ -67,9 +71,12 @@ end
 
 -- Call on every context change, before take(), to forget the sequences that the new context ends.
 -- A new situation also forgets the songs of the folders the one before switched between.
+-- A menu is no new situation, so the folders' songs last through it.
 function ResumePoints.enter(context_name)
 	if context_name ~= entered_context then
-		folder_points = {}
+		if not ON_TOP[context_name] and not ON_TOP[entered_context] then
+			folder_points = {}
+		end
 		entered_context = context_name
 	end
 
@@ -112,7 +119,7 @@ function ResumePoints.remember(context_name, file_path, position, duration, is_l
 
 	-- The debounced context change into a loading screen can come after the loading state itself.
 	-- So nothing is kept from a loading screen until the next level's first context.
-	if is_loading or not RESUMABLE_CONTEXTS[context_name] then
+	if is_loading or not (RESUMABLE_CONTEXTS[context_name] or ON_TOP[next_context_name]) then
 		return nil
 	end
 

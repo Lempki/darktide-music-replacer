@@ -334,7 +334,9 @@ for _, context in ipairs(Contexts.list) do
 			shown[#shown + 1] = #situation_widgets
 		end
 		situation_options[#situation_options + 1] = { text = "source_" .. context.id, value = context.id, show_widgets = shown }
-		meat_grinder_situations[#meat_grinder_situations + 1] = { text = "source_" .. context.id, value = context.id }
+		if not context.on_top then
+			meat_grinder_situations[#meat_grinder_situations + 1] = { text = "source_" .. context.id, value = context.id }
+		end
 	end
 end
 

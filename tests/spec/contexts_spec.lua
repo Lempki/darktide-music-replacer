@@ -40,7 +40,7 @@ describe("contexts.lua", function()
 		assert_equal(Contexts.get(nil), nil)
 	end)
 
-	it("shows every situation but Meat Grinder under one Situation dropdown, and offers each to Meat Grinder's One Situation", function()
+	it("shows every situation but Meat Grinder under one Situation dropdown, and offers each but Menu to Meat Grinder's One Situation", function()
 		local engine = FakeEngine.new()
 		local Contexts = engine:load("modules/situations/contexts")
 		local data = engine:load("MusicReplacer_data")
@@ -66,13 +66,17 @@ describe("contexts.lua", function()
 
 		local expected_shown = {}
 		local expected_situations = {}
+		local expected_situation_count = 0
 		for _, context in ipairs(Contexts.list) do
 			if context.id ~= "meat_grinder" then
 				expected_shown[context.id] = {
 					"source_" .. context.id, "volume_" .. context.id, "own_fade_" .. context.id, "shuffle_" .. context.id, "repeat_" .. context.id,
 					"effects_" .. context.id, "restore_removed_" .. context.id,
 				}
-				expected_situations[#expected_situations + 1] = context.id
+				expected_situation_count = expected_situation_count + 1
+				if not context.on_top then
+					expected_situations[#expected_situations + 1] = context.id
+				end
 			end
 		end
 
@@ -80,13 +84,13 @@ describe("contexts.lua", function()
 		assert_equal(#groups.music_per_situation.sub_widgets, 1)
 		assert_equal(situation_dropdown.setting_id, "shown_situation")
 		assert_deep_equal(shown, expected_shown)
-		assert_equal(#situation_dropdown.sub_widgets, 7 * #expected_situations)
+		assert_equal(#situation_dropdown.sub_widgets, 7 * expected_situation_count)
 		assert_deep_equal(situations, expected_situations)
 	end)
 
-	it("ranks every context that resumes, since the resume rules compare ranks", function()
+	it("ranks every context that resumes, but Menu, which plays over the ranked ones, since the resume rules compare ranks", function()
 		for _, context in ipairs(load_contexts().list) do
-			if context.resume then
+			if context.resume and not context.on_top then
 				assert_equal(type(context.priority), "number", "no priority for " .. context.id)
 			end
 		end

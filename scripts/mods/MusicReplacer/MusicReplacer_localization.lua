@@ -535,6 +535,12 @@ local strings = {
 	source_skip = {
 		en = "Skip",
 	},
+	source_menu = {
+		en = "Menu",
+	},
+	source_menu_tooltip = {
+		en = source_tooltip("while a menu or a vendor is open, over any situation", nil, nil, "the situation underneath, as if no menu were open"),
+	},
 	source_title_screen = {
 		en = "Title Screen",
 	},

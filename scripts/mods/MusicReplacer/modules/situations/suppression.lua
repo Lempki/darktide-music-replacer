@@ -30,6 +30,7 @@ local real_states = {} -- State group name -> the last value the game set, fed b
 local forced_groups = {} -- State group name -> true while that group is forced to "None" and not yet restored.
 
 local events_suppressed = false
+local is_engaged = false
 local engaged_context = nil -- The context whose custom song or silence the levers serve now, else nil.
 
 -- Cutscene music events that started in this level, each { world, playing_id, name }, to stop once a custom song plays.
@@ -228,6 +229,7 @@ function Suppression.engage(context_name)
 	local context = Contexts.get(context_name)
 	local silences = context and context.silences
 	engaged_context = context_name
+	is_engaged = true
 
 	set_combat(true)
 	set_events(true)
@@ -242,11 +244,17 @@ end
 -- Turns every lever off, for no context or a context with no custom track.
 function Suppression.release()
 	engaged_context = nil
+	is_engaged = false
 	set_combat(false)
 	set_zone(false)
 	set_game_state(false)
 	set_objective(false)
 	set_events(false)
+end
+
+-- True while the levers are on for a custom song or silence.
+function Suppression.engaged()
+	return is_engaged
 end
 
 return Suppression

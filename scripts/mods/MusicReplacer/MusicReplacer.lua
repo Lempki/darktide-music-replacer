@@ -108,6 +108,15 @@ local SILENCE_PICK_STATUS = "Silence, marker"
 
 local borrows_folders -- Set below, once the folder lookup it needs exists.
 
+-- The situation whose game music a song or silence for `context_name` replaces.
+-- Menu plays over the situation underneath, so it silences that one's music, and only the music every situation silences without one.
+local function silenced_context(context_name)
+	if Contexts.is_on_top(context_name) then
+		return Context.under_menu()
+	end
+	return context_name
+end
+
 -- What a context plays, from its setting: "custom", "game", or "silence".
 -- Any other stored value plays as "custom", so a value from an option the dropdown does not offer still plays custom songs.
 -- A context that borrows its fallback's folders plays what its fallback is set to.
@@ -208,8 +217,9 @@ local MENU_CLOSED_SECONDS = 0.5
 
 local menu_closed_elapsed = MENU_CLOSED_SECONDS
 
+-- Menu's own songs are chosen for the menu, so only the situation underneath plays lowered.
 local function menu_volume(dt)
-	if Context.menu_open() then
+	if Context.menu_open() and Context.current() ~= "menu" and current_context ~= "menu" then
 		menu_closed_elapsed = 0
 	else
 		menu_closed_elapsed = menu_closed_elapsed + dt
@@ -406,6 +416,16 @@ local function folder_for(context_name)
 	return folders_for(context_name)[1]
 end
 
+-- True when one of the folders `context_name` plays from has songs to play.
+local function has_songs(context_name)
+	for _, folder in ipairs(folders_for(context_name)) do
+		if not gave_up[folder] and Library.has_files(folder) then
+			return true
+		end
+	end
+	return false
+end
+
 -- The remembered song if `folder` still has that file, else the next song from Playlist.next().
 -- Returns file_path, duration, is_only_file, and the start position of a resumed song.
 -- A song is resumed only from the folder it played from, so a resume point from another folder gives way to a new pick.
@@ -438,7 +458,7 @@ local function play_marker_pick(context_name, file_path, is_only_file)
 	if marker == "silence" then
 		log(string.format("[playback] %s: %s is the pick, playing silence", context_name, file_path))
 		AudioClient.stop()
-		Suppression.engage(context_name)
+		Suppression.engage(silenced_context(context_name))
 		context_status = SILENCE_PICK_STATUS
 		return
 	end
@@ -518,7 +538,8 @@ local function track_opts(context_name, folder, track)
 					gave_up[folder] = true
 
 					-- An override folder, one inside a situation's folder, gives way to the next folder, which play_context picks below.
-					if folder:find("/", 1, true) then
+					-- Menu's own folder gives way to the situation underneath, which play_context hands over to below.
+					if folder:find("/", 1, true) or Contexts.is_on_top(context_name) then
 						log(string.format("[playback] %s: %d tracks in a row from the %s folder ended within %ds, trying the next folder until the folders are rescanned",
 							context_name, MAX_QUICK_ENDS, folder, QUICK_END_SECONDS))
 					else
@@ -606,7 +627,7 @@ play_context = function(context_name, is_new_context)
 
 	if source == "silence" then
 		AudioClient.stop()
-		Suppression.engage(context_name)
+		Suppression.engage(silenced_context(context_name))
 		log(string.format("[playback] %s: set to silence", context_name))
 		return
 	end
@@ -637,7 +658,7 @@ play_context = function(context_name, is_new_context)
 		local kept_path, kept_duration, kept_only = Library.find_file(playing_folder, playing_track.file_path)
 		local kept = { file_path = kept_path, duration = kept_duration, is_only_file = kept_only }
 		if kept_path and AudioClient.retarget(kept_path, track_opts(context_name, playing_folder, kept)) then
-			Suppression.engage(context_name)
+			Suppression.engage(silenced_context(context_name))
 			current_folder = playing_folder
 			playing_track = { context_name = context_name, file_path = kept_path, duration = kept_duration, is_only_file = kept_only }
 			log(string.format("[playback] %s: continuing %s from the %s folder", context_name, kept_path, playing_folder))
@@ -674,6 +695,13 @@ play_context = function(context_name, is_new_context)
 	end
 	current_folder = folder
 
+	-- Menu with no songs left to play leaves the situation underneath playing, as if no menu were open.
+	if Contexts.is_on_top(context_name) and (gave_up[folder] or not file_path) then
+		log(string.format("[playback] %s: no songs left to play, so the situation underneath plays", context_name))
+		Context.refresh(mod)
+		return
+	end
+
 	-- Only the context's own folder gets here, since an override folder that gave up is left out.
 	if gave_up[folder] then
 		hand_back("Vanilla, its songs would not play")
@@ -697,7 +725,7 @@ play_context = function(context_name, is_new_context)
 		return
 	end
 
-	Suppression.engage(context_name)
+	Suppression.engage(silenced_context(context_name))
 
 	local track = { file_path = file_path, duration = duration, is_only_file = is_only_file, start_position = start_position, fade_in = is_new_context }
 
@@ -925,7 +953,7 @@ local function play_manual_pick(file_path, duration, is_only_file, start_positio
 	else
 		-- The game's music played for a Vanilla marker, so it is silenced again for the song.
 		if marker_pick() == "vanilla" then
-			Suppression.engage(current_context)
+			Suppression.engage(silenced_context(current_context))
 		end
 		context_status = SOURCE_NAMES.custom
 		play_track(current_context, current_folder, { file_path = file_path, duration = duration, is_only_file = is_only_file,
@@ -1423,6 +1451,14 @@ Context.on_state_change(ResumePoints.on_state_change)
 Context.on_failure(function() Messages.show_error("error_game_change") end)
 Context.init(mod, log_detail, log)
 Context.set_borrowing(borrows_folders)
+Context.set_has_songs(has_songs)
+
+-- Menu silences the game's music of the situation underneath, so a change there while Menu plays silences the new one's.
+Context.on_under_menu_change(function()
+	if current_context == "menu" and Suppression.engaged() then
+		Suppression.engage(silenced_context(current_context))
+	end
+end)
 
 -- A level can end without a loading screen, as a story mission does when its debrief cutscene leads into the hub.
 -- The game stops every mission sound there and destroys the level's Wwise world, so the cutscene music is forgotten too.
@@ -1556,6 +1592,8 @@ local RESOLVING_SETTINGS = {
 	weakened_boss_music = true,
 	source_meat_grinder = true,
 	meat_grinder_situation = true,
+	-- Menu takes over or leaves the situation underneath playing by its choice and its songs.
+	source_menu = true,
 }
 
 mod.on_setting_changed = function(setting_id)
@@ -1702,14 +1740,14 @@ mod.update = function(dt)
 		playback_lost = false
 		if paused then
 			-- A paused situation stays quiet until the song resumes, so the game's music is silenced again.
-			Suppression.engage(current_context)
+			Suppression.engage(silenced_context(current_context))
 			context_status = PAUSED_STATUS
 		elseif marker_pick() == "vanilla" then
 			-- The game's music went on playing for the marker's pick, so only the tag changes back.
 			context_status = VANILLA_PICK_STATUS
 		elseif marker_pick() == "silence" then
 			-- The game's music played while there was no audio output, so it is silenced again for the marker's pick.
-			Suppression.engage(current_context)
+			Suppression.engage(silenced_context(current_context))
 			context_status = SILENCE_PICK_STATUS
 		elseif enabled then
 			replay_current_context()

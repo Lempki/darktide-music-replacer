@@ -619,6 +619,118 @@ describe("MusicReplacer.lua volume", function()
 	end)
 end)
 
+describe("MusicReplacer.lua the Menu situation", function()
+	local HUB_AND_MENU = { hub = TWO_HUB_SONGS.hub, menu = { { name = "m.mp3", duration = 240 } } }
+
+	it("plays Menu's songs over the hub while a menu is open, and continues the hub's song where it stopped once it closes", function()
+		local harness = in_hub(HUB_AND_MENU)
+		local hub_song = harness:playing()
+		harness.client.position = 42
+
+		harness:state("options", "ingame_menu")
+		harness:settle()
+		assert_equal(harness:playing(), "menu/m.mp3")
+
+		harness:state("options", "None")
+		harness:settle()
+
+		assert_equal(harness:playing(), hub_song)
+		assert_equal(harness:logged("[resume] hub: remembering " .. hub_song .. " at 42.0s"), true)
+	end)
+
+	it("silences the game's music of the situation underneath, such as character select's, while Menu's song plays", function()
+		local harness = MainHarness.new({ files = { menu = { { name = "m.mp3", duration = 240 } } } })
+		harness:state("music_game_state", "title")
+		harness:state("music_game_state", "main_menu")
+		harness:settle()
+		assert_equal(harness:playing(), nil)
+
+		harness:state("options", "vendor_menu")
+		harness:settle()
+
+		assert_equal(harness:playing(), "menu/m.mp3")
+		assert_equal(harness:logged("[suppress] forcing music_game_state main_menu -> None"), true)
+	end)
+
+	it("gives way to the hub once Remove from Rotation takes Menu's last song out", function()
+		local harness = in_hub(HUB_AND_MENU)
+		harness:state("options", "ingame_menu")
+		harness:settle()
+		assert_equal(harness:playing(), "menu/m.mp3")
+
+		harness.mod.remove_song()
+		harness.mod.remove_song()
+		harness:settle()
+
+		assert_equal(harness:playing():match("^hub/") ~= nil, true)
+		assert_equal(harness:logged("[playback] menu: no songs left to play, so the situation underneath plays"), true)
+	end)
+
+	it("gives way to the hub once Menu's songs end at once three times in a row", function()
+		local harness = in_hub(HUB_AND_MENU)
+		harness:state("options", "ingame_menu")
+		harness:settle()
+
+		for _ = 1, 3 do
+			harness:finish_song(0.1, true)
+		end
+		harness:settle()
+
+		assert_equal(harness:playing():match("^hub/") ~= nil, true)
+	end)
+
+	it("leaves the hub's song playing in a menu while Menu's folder is empty", function()
+		local harness = in_hub()
+		local plays = #harness.client.plays
+
+		harness:state("options", "ingame_menu")
+		harness:settle()
+
+		assert_equal(#harness.client.plays, plays)
+	end)
+
+	it("plays the game's music in a menu with Menu set to Vanilla, even with no songs of its own", function()
+		local harness = in_hub(nil, { settings = { source_menu = "game" } })
+
+		harness:state("options", "ingame_menu")
+		harness:settle()
+
+		assert_equal(harness:playing(), nil)
+	end)
+
+	it("plays Menu's own songs at full volume, and lowers only the situation's songs to the Menu Volume", function()
+		local harness = in_hub(HUB_AND_MENU, { settings = { menu_volume = 40 } })
+
+		harness:state("options", "ingame_menu")
+		harness:settle()
+
+		assert_equal(harness:playing(), "menu/m.mp3")
+		assert_equal(harness.client.menu_volume, 1)
+	end)
+
+	it("keeps the score screen's songs at full volume, since the score screen is no menu", function()
+		local harness = MainHarness.new({ settings = { menu_volume = 40 }, files = {
+			explore = { { name = "x.mp3", duration = 300 } },
+			victory = { { name = "v.mp3", duration = 300 } },
+			menu = { { name = "m.mp3", duration = 240 } },
+		} })
+		harness:cold_start_to_hub()
+		harness:leave_hub()
+		harness:enter_mission("lm_cooling", "zone_3")
+		harness:settle()
+
+		harness:state("music_game_state", "victory")
+		harness:wait(8)
+		harness:state("music_game_state", "mission")
+		harness:state("music_game_state", "game_score_win")
+		harness:state("options", "ingame_menu")
+		harness:settle()
+
+		assert_equal(harness:playing(), "victory/v.mp3")
+		assert_equal(harness.client.menu_volume, 1)
+	end)
+end)
+
 describe("MusicReplacer.lua evening out loudness", function()
 	it("measures in the background only while the mod is on, starting with the song playing now", function()
 		local harness = in_hub()

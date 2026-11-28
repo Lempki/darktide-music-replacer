@@ -98,9 +98,9 @@ describe("library.lua listing", function()
 		local _, folders = listed_library({})
 
 		assert_equal(folders.created[1], ROOT)
-		assert_equal(folders.created[2], ROOT .. "/title_screen")
-		assert_equal(folders.created[24], ROOT .. "/meat_grinder")
-		assert_equal(#folders.created, 24)
+		assert_equal(folders.created[2], ROOT .. "/menu")
+		assert_equal(folders.created[25], ROOT .. "/meat_grinder")
+		assert_equal(#folders.created, 25)
 	end)
 
 	it("creates the folders again when Rescan Audio Folders is pressed, so one deleted while the game runs comes back", function()
@@ -110,8 +110,8 @@ describe("library.lua listing", function()
 		Library.request_rescan()
 
 		assert_equal(folders.created[1], ROOT)
-		assert_equal(folders.created[3], ROOT .. "/character_select")
-		assert_equal(#folders.created, 24)
+		assert_equal(folders.created[4], ROOT .. "/character_select")
+		assert_equal(#folders.created, 25)
 	end)
 
 	it("leaves the folders alone on a listing the watcher asks for", function()
@@ -129,7 +129,7 @@ describe("library.lua listing", function()
 		local Library, _, lines = listed_library({ hub = { "a.mp3" }, boss = { "b.mp3", "c.mp3" } })
 
 		assert_equal(first_file(Library, "hub"), "hub/a.mp3")
-		assert_equal(lines[1]:find("[library] listed the audio folders: title_screen=0 character_select=0 hub=1 ", 1, true) ~= nil, true, lines[1])
+		assert_equal(lines[1]:find("[library] listed the audio folders: menu=0 title_screen=0 character_select=0 hub=1 ", 1, true) ~= nil, true, lines[1])
 		assert_equal(lines[1]:find("boss=2", 1, true) ~= nil, true, lines[1])
 	end)
 
