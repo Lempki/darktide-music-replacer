@@ -622,6 +622,44 @@ end)
 describe("MusicReplacer.lua the Menu situation", function()
 	local HUB_AND_MENU = { hub = TWO_HUB_SONGS.hub, menu = { { name = "m.mp3", duration = 240 } } }
 
+	-- Opens `view_names` in the game's UI, lowest first, each declaring the menu state given for it.
+	local function open_views(views)
+		local settings = {}
+		local view_names = {}
+		for _, view in ipairs(views) do
+			settings[view[1]] = { wwise_states = { options = view[2] } }
+			view_names[#view_names + 1] = view[1]
+		end
+		package.loaded["scripts/ui/views/views"] = settings
+		rawset(Managers, "ui", { active_views = function() return view_names end })
+	end
+
+	it("plays a vendor's own folder inside menu, while the other menus leave the hub's song playing", function()
+		local harness = in_hub({ hub = TWO_HUB_SONGS.hub, ["menu/crafting_view"] = { { name = "hadron.mp3", duration = 240 } } })
+		local hub_song = harness:playing()
+
+		open_views({ { "system_view", "ingame_menu" } })
+		harness:state("options", "ingame_menu")
+		harness:settle()
+		assert_equal(harness:playing(), hub_song)
+
+		open_views({ { "crafting_view", "vendor_menu" } })
+		harness:state("options", "vendor_menu")
+		harness:settle()
+		assert_equal(harness:playing(), "menu/crafting_view/hadron.mp3")
+		assert_equal(harness.overlay.options.snapshot().folder, "menu/crafting_view")
+	end)
+
+	it("plays a folder named after the situation underneath, such as menu\\hub", function()
+		local harness = in_hub({ hub = TWO_HUB_SONGS.hub, ["menu/hub"] = { { name = "h.mp3", duration = 240 } } })
+
+		open_views({ { "system_view", "ingame_menu" } })
+		harness:state("options", "ingame_menu")
+		harness:settle()
+
+		assert_equal(harness:playing(), "menu/hub/h.mp3")
+	end)
+
 	it("plays Menu's songs over the hub while a menu is open, and continues the hub's song where it stopped once it closes", function()
 		local harness = in_hub(HUB_AND_MENU)
 		local hub_song = harness:playing()

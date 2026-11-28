@@ -2,6 +2,21 @@
 
 local FakeEngine = require("tests.helpers.fake_engine")
 
+-- The game's view settings for the views the menu specs open, each with the menu state it declares, as scripts/ui/views/views.lua has them.
+local MENU_VIEWS = {
+	system_view = { wwise_states = { options = "ingame_menu" } },
+	inventory_background_view = { wwise_states = { options = "ingame_menu" } },
+	crafting_view = { wwise_states = { options = "vendor_menu" } },
+	crafting_mechanicus_modify_view = {},
+	penance_overview_view = { wwise_states = { options = "vendor_menu" } },
+}
+
+-- Opens `view_names` in the game's UI, lowest first, with the game's view settings from MENU_VIEWS.
+local function open_views(view_names)
+	package.loaded["scripts/ui/views/views"] = MENU_VIEWS
+	rawset(Managers, "ui", { active_views = function() return view_names end })
+end
+
 -- Returns a fake engine and a freshly loaded and initialized context.lua.
 local function load_context(settings)
 	local engine = FakeEngine.new({ settings = settings })
@@ -263,6 +278,37 @@ describe("context.lua menus", function()
 
 		assert_equal(Context.menu_open(), false)
 		assert_equal(Context.current() ~= "menu", true)
+	end)
+
+	it("names Menu's folders after the open views of the menu's kind, topmost first, the menu's state, and the situation underneath", function()
+		local engine, Context = in_hub(nil, menu_has_songs)
+
+		open_views({ "crafting_view", "crafting_mechanicus_modify_view" })
+		engine:set_state("options", "vendor_menu")
+		assert_deep_equal(Context.override_keys(engine.mod, "menu"), { "crafting_view", "vendor_menu", "hub" })
+
+		open_views({ "system_view", "penance_overview_view" })
+		Context.update(engine.mod, 0.016)
+		assert_deep_equal(Context.override_keys(engine.mod, "menu"), { "penance_overview_view", "vendor_menu", "hub" })
+
+		open_views({ "system_view", "inventory_background_view" })
+		engine:set_state("options", "ingame_menu")
+		assert_deep_equal(Context.override_keys(engine.mod, "menu"), { "inventory_background_view", "system_view", "ingame_menu", "hub" })
+	end)
+
+	it("takes over once a view of the same kind of menu opens whose folder has songs, though the game's state stays", function()
+		local engine, Context
+		engine, Context = in_hub(nil, function(context_name)
+			return context_name == "menu" and Context.override_keys(engine.mod, "menu")[1] == "inventory_background_view"
+		end)
+		open_views({ "system_view" })
+		engine:set_state("options", "ingame_menu")
+		assert_equal((Context.current()), "hub")
+
+		open_views({ "system_view", "inventory_background_view" })
+		Context.update(engine.mod, 0.016)
+
+		assert_equal((Context.current()), "menu")
 	end)
 
 	it("tells its listeners when the situation under Menu changes while Menu stays", function()

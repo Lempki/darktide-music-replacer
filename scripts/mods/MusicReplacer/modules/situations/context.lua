@@ -413,9 +413,40 @@ local has_songs = function() return false end
 
 local under_menu = nil -- The situation Menu plays over while it has taken over, or nil.
 local under_menu_listeners = {}
+local named_menu_views = "" -- The views that named the open menu at the last update, joined into one text.
+
+local VIEWS_PATH = "scripts/ui/views/views"
 
 local function is_menu_open()
 	return menu_state ~= nil and menu_state ~= "None" and not SCORE_SCREEN_GAME_STATES[music_game_state]
+end
+
+-- The views that name the open menu for Menu's override folders, topmost first.
+-- They are the open views that declare the menu's state, as the game's own view settings list them.
+-- A vendor's tabs open as views of their own above its background view, so the background view names the vendor through all its tabs.
+-- The Esc menu stays open under the menus opened from it, such as the inventory, so each of those names its menu too.
+-- A view a game update adds names its menu too, since the game's own list says which state each view declares.
+local function menu_views()
+	local names = {}
+	local ui = Managers and Managers.ui
+	if not is_menu_open() or not ui or not ui.active_views then
+		return names
+	end
+
+	local loaded, views = pcall(require, VIEWS_PATH)
+	if not loaded or type(views) ~= "table" then
+		return names
+	end
+
+	local open_views = ui:active_views() or {}
+	for index = #open_views, 1, -1 do
+		local settings = views[open_views[index]]
+		local states = settings and settings.wwise_states
+		if states and states.options == menu_state then
+			names[#names + 1] = open_views[index]
+		end
+	end
+	return names
 end
 
 -- True while a menu is open and Menu plays something of its own: its songs, the game's music, or silence.
@@ -722,9 +753,10 @@ local function recompute(mod)
 	local new_context = resolve(mod)
 
 	-- The situation underneath still resolves while Menu plays over it, so its holds and states keep up, and Menu knows what it silences.
+	-- It is set before Menu decides, since Menu's override folders that name it decide whether Menu has songs.
 	local previous_under_menu = under_menu
+	under_menu = new_context
 	if menu_takes_over(mod) then
-		under_menu = new_context
 		new_context = "menu"
 	else
 		under_menu = nil
@@ -854,9 +886,20 @@ end
 -- The conditions that hold for `context_name`'s override folders right now, most specific first.
 -- They are the moment's kind, the event's intensity during an event, the mission's code, its circumstance, and the game mode.
 -- A context the catalog marks as belonging to no one mission gets only the moment's kind.
+-- Menu gets the open views that declare the menu's state, topmost first, the menu's state, and the situation underneath.
 -- MusicReplacer.lua ranks the folders by them, through override_folders.lua.
 function Context.override_keys(mod, context_name)
 	local keys = {}
+
+	-- Menu's folders are named after the open views, the menu's state, and the situation underneath, in that order.
+	if Contexts.is_on_top(context_name) then
+		for _, view_name in ipairs(menu_views()) do
+			keys[#keys + 1] = view_name
+		end
+		keys[#keys + 1] = is_menu_open() and menu_state or nil
+		keys[#keys + 1] = under_menu
+		return keys
+	end
 
 	keys[#keys + 1] = moment_kind(mod, context_name)
 
@@ -1227,6 +1270,14 @@ function Context.update(mod, dt)
 		mission_name = current_mission_name
 		mission_is_hub = current_mission_is_hub
 		mission_is_operation = current_mission_is_operation
+		recompute(mod)
+	end
+
+	-- Moving between views of one kind of menu, such as from the Esc menu to the inventory, changes no state.
+	-- So the view is read on every update, and a new one resolves again, since its override folder decides whether Menu has songs.
+	local views = table.concat(menu_views(), " ")
+	if views ~= named_menu_views then
+		named_menu_views = views
 		recompute(mod)
 	end
 
