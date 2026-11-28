@@ -1,7 +1,9 @@
 -- The constant UI element that draws the debug overlay in the top left corner of the screen.
 -- debug_overlay.lua adds and removes it, and gives it a view to draw.
 -- The overlay is a stack of rows of fixed heights. Everything in a row is centered on the row's middle, so it all lines up.
--- The backdrop covers the rows and fades out to the right, past the widest row.
+-- The rows about the situation come first, and a divider sets them apart from the rows about the song playing.
+-- The overlay keeps the width of its widest fixed row, so it does not jump as names change, and longer text is cut or wrapped to fit.
+-- The backdrop covers the rows and fades out to the right.
 
 require("scripts/ui/constant_elements/constant_element_base")
 
@@ -18,8 +20,13 @@ local GAP = 10
 local ROW_GAP = 4
 local MIN_WIDTH = 380
 local FADE_WIDTH = 120
--- Wide enough for the longest row label, Measuring, with room before the bar after it.
+-- The narrowest the label column gets. It widens to the longest label, with room before the bar after it.
 local LABEL_WIDTH = 78
+local LABEL_ROOM = 8
+-- The Looks for row wraps its names onto up to this many lines.
+local LOOKS_FOR_LINES = 3
+-- The room above and below the divider between the situation's rows and the song's.
+local DIVIDER_ROOM = 6
 local WAITING_BAR_WIDTH = 90
 
 -- The game measures text a little narrower than it draws it, so measured widths get this much extra.
@@ -59,7 +66,7 @@ local METER_ON_COLOR = { 255, 169, 217, 140 }
 local METER_HOT_COLOR = { 255, 217, 165, 74 }
 local WAITING_TRACK_COLOR = { 255, 70, 56, 32 }
 
--- The markers beside the meter, greyed out until a menu is open or Even Out Loudness is on, when they light up.
+-- The markers beside the meter, greyed out until the music is lowered or Even Out Loudness is on, when they light up.
 local MARKER_OFF = { background = { 255, 40, 42, 38 }, text = { 255, 110, 110, 105 } }
 local MARKER_ON = { background = { 255, 78, 64, 30 }, text = { 255, 230, 196, 120 } }
 
@@ -69,6 +76,9 @@ local FADE_ROW = { label = DIM_COLOR, track = TRACK_COLOR, text = SOFT_COLOR }
 local PROGRESS_ROW = { label = TITLE_COLOR, track = WAITING_TRACK_COLOR, text = TITLE_COLOR }
 local IDLE_ROW = { label = MARKER_OFF.text, track = MARKER_OFF.background, text = MARKER_OFF.text }
 local IDLE_TEXT = "none"
+
+-- The colors of the Looks for row's names: the one playing now, one with a folder of songs, and one with no folder.
+local LOOKS_FOR_COLORS = { playing = TEXT_COLOR, folder = SOFT_COLOR, none = MARKER_OFF.text }
 
 -- Each choice's tag: green for your songs, gold for the game's music, and red for silence.
 local TAG_COLORS = {
@@ -134,14 +144,27 @@ local passes = {
 	text_pass("situation", "machine_medium", 22, TEXT_COLOR),
 	rect_pass("tag_background", TAG_COLORS.custom.background, 1),
 	text_pass("tag", "proxima_nova_bold", 12, TAG_COLORS.custom.text, "center"),
-	text_pass("folder", "proxima_nova_medium", 13, DIM_COLOR),
+	-- The situation underneath is drawn like the situation playing, only smaller.
+	text_pass("underneath_label", "proxima_nova_medium", 13, DIM_COLOR),
+	text_pass("underneath", "machine_medium", 15, SOFT_COLOR),
+	text_pass("underneath_none", "proxima_nova_medium", 13, MARKER_OFF.text),
+	rect_pass("underneath_tag_background", TAG_COLORS.custom.background, 1),
+	text_pass("underneath_tag", "proxima_nova_bold", 11, TAG_COLORS.custom.text, "center"),
+	-- Folder names are paths, so they are drawn in the game's monospaced font, which sets them apart from the labels.
+	-- They are a size smaller than the other rows' text, so more of them fits before a name is cut or the names wrap.
+	text_pass("folder_label", "proxima_nova_medium", 13, DIM_COLOR),
+	text_pass("folder", "mono_tide_medium", 11, SOFT_COLOR),
+	text_pass("folder_none", "proxima_nova_medium", 13, MARKER_OFF.text),
+	text_pass("looks_for_label", "proxima_nova_medium", 13, DIM_COLOR),
+	text_pass("looks_for_none", "proxima_nova_medium", 13, MARKER_OFF.text),
+	rect_pass("divider", TRACK_COLOR, 1),
 	text_pass("song", "proxima_nova_bold", 15, TEXT_COLOR),
 	rect_pass("progress_track", TRACK_COLOR, 1),
 	rect_pass("progress", TEXT_COLOR, 2),
 	text_pass("time", "proxima_nova_medium", 13, SOFT_COLOR),
 	text_pass("level_label", "proxima_nova_medium", 13, DIM_COLOR),
-	rect_pass("menu_background", MARKER_OFF.background, 1),
-	text_pass("menu", "proxima_nova_bold", 11, MARKER_OFF.text, "center"),
+	rect_pass("ducked_background", MARKER_OFF.background, 1),
+	text_pass("ducked", "proxima_nova_bold", 11, MARKER_OFF.text, "center"),
 	rect_pass("evening_background", MARKER_OFF.background, 1),
 	text_pass("evening", "proxima_nova_bold", 11, MARKER_OFF.text, "center"),
 	text_pass("loudness", "proxima_nova_medium", 13, SOFT_COLOR),
@@ -163,10 +186,14 @@ local passes = {
 	rect_pass("fade_out_bar", TEXT_COLOR, 2),
 	text_pass("fade_out_level", "proxima_nova_medium", 13, SOFT_COLOR),
 	text_pass("fade_out_seconds", "proxima_nova_medium", 13, SOFT_COLOR),
-	text_pass("fade_out_song", "proxima_nova_medium", 13, SOFT_COLOR),
+	-- The song fading out gets what room is left after the fade's numbers, so it is a size smaller, as the folder names are.
+	text_pass("fade_out_song", "proxima_nova_medium", 11, SOFT_COLOR),
 }
 for index = 1, METER_SEGMENTS do
 	passes[#passes + 1] = rect_pass("segment_" .. index, TRACK_COLOR, 1)
+end
+for line = 1, LOOKS_FOR_LINES do
+	passes[#passes + 1] = text_pass("looks_for_" .. line, "mono_tide_medium", 11, SOFT_COLOR)
 end
 
 local FONT_SIZES = {}
@@ -251,6 +278,39 @@ return function(DebugOverlay, Fonts)
 		style.size[2] = height
 	end
 
+	-- The game's markup for `text` drawn in `color`, an { alpha, red, green, blue } color.
+	local function colored(text, color)
+		return string.format("{#color(%d,%d,%d)}%s{#reset()}", color[2], color[3], color[4], text)
+	end
+
+	-- `text` cut with "..." to fit `max_width` in the pass `id`, or whole when it fits.
+	function Element:_fit(ui_renderer, id, text, max_width)
+		return DebugOverlay.fit(text, function(candidate)
+			return self:_text_width(ui_renderer, id, candidate) <= max_width
+		end)
+	end
+
+	-- Breaks the Looks for row's names into lines about `max_width` wide, as markup that colors each name.
+	-- The names are measured without their markup, which draws no characters of its own.
+	function Element:_looks_for_lines(ui_renderer, names, max_width)
+		local lines = {}
+		local line_text, line_markup = "", ""
+		for index, override in ipairs(names) do
+			local separator = index < #names and ", " or ""
+			local piece = override.name .. separator
+			local markup = colored(override.name, LOOKS_FOR_COLORS[override.state] or SOFT_COLOR) .. colored(separator, DIM_COLOR)
+			local too_wide = line_text ~= "" and self:_text_width(ui_renderer, "looks_for_1", line_text .. piece) > max_width
+			if too_wide and #lines < LOOKS_FOR_LINES - 1 then
+				lines[#lines + 1] = { text = line_text, markup = line_markup }
+				line_text, line_markup = "", ""
+			end
+			line_text = line_text .. piece
+			line_markup = line_markup .. markup
+		end
+		lines[#lines + 1] = { text = line_text, markup = line_markup }
+		return lines
+	end
+
 	-- Fills in the view's text and stacks the rows the view shows.
 	function Element:_lay_out(ui_renderer, view)
 		local widget = self._widgets_by_name.overlay
@@ -269,11 +329,19 @@ return function(DebugOverlay, Fonts)
 		content.title = view.title or ""
 		content.situation = view.situation or ""
 		content.tag = view.tag or ""
+		content.folder_label = "Folder"
 		content.folder = view.folder or ""
+		content.underneath_label = "Underneath"
+		content.underneath = view.underneath or ""
+		content.underneath_tag = view.underneath_tag or ""
+		content.looks_for_label = "Looks for"
+		content.folder_none = IDLE_TEXT
+		content.looks_for_none = IDLE_TEXT
+		content.underneath_none = IDLE_TEXT
 		content.song = view.song or view.idle or ""
 		content.time = view.time or ""
 		content.level_label = "Level"
-		content.menu = "Menu"
+		content.ducked = "Ducked"
 		content.evening = "Loudness"
 		content.loudness = view.loudness or ""
 		content.waiting_label = "Waiting"
@@ -296,24 +364,30 @@ return function(DebugOverlay, Fonts)
 		style.tag_background.color = tag_colors.background
 		style.tag.text_color = tag_colors.text
 		style.song.text_color = view.song and TEXT_COLOR or DIM_COLOR
-		local menu_colors = view.menu and MARKER_ON or MARKER_OFF
-		style.menu_background.color = menu_colors.background
-		style.menu.text_color = menu_colors.text
+		local ducked_colors = view.ducked and MARKER_ON or MARKER_OFF
+		style.ducked_background.color = ducked_colors.background
+		style.ducked.text_color = ducked_colors.text
+		local underneath_colors = TAG_COLORS[view.underneath_kind] or TAG_COLORS.custom
+		style.underneath_tag_background.color = underneath_colors.background
+		style.underneath_tag.text_color = underneath_colors.text
 		local evening_colors = view.evening_out and MARKER_ON or MARKER_OFF
 		style.evening_background.color = evening_colors.background
 		style.evening.text_color = evening_colors.text
 
 		local label_width = LABEL_WIDTH * s
+		for _, id in ipairs({ "folder_label", "underneath_label", "looks_for_label", "measuring_label" }) do
+			label_width = math.max(label_width, self:_text_width(ui_renderer, id, content[id]) + LABEL_ROOM * s)
+		end
 		local meter_width = METER_SEGMENTS * (SEGMENT_WIDTH + SEGMENT_GAP) * s - SEGMENT_GAP * s
 		local waiting_bar_width = WAITING_BAR_WIDTH * s
 		local situation_width = self:_text_width(ui_renderer, "situation", content.situation)
 		local tag_width = view.tag and self:_text_width(ui_renderer, "tag", content.tag) + 12 * s or 0
-		local menu_width = self:_text_width(ui_renderer, "menu", content.menu) + 10 * s
+		local ducked_width = self:_text_width(ui_renderer, "ducked", content.ducked) + 10 * s
 		local evening_width = self:_text_width(ui_renderer, "evening", content.evening) + 10 * s
 		local marker_gap = 4 * s
 
 		-- The progress bar ends where the Loudness marker ends, and the time and the level share the column after both.
-		local markers_end = label_width + meter_width + gap + menu_width + marker_gap + evening_width
+		local markers_end = label_width + meter_width + gap + ducked_width + marker_gap + evening_width
 		local column_width = math.max(
 			self:_text_width(ui_renderer, "time", LONGEST_TIME), self:_text_width(ui_renderer, "loudness", LONGEST_LOUDNESS))
 
@@ -323,18 +397,28 @@ return function(DebugOverlay, Fonts)
 		local fade_seconds_x = bar_text_x + fade_level_width + gap
 		local fade_song_x = fade_seconds_x + self:_text_width(ui_renderer, "fade_in_seconds", LONGEST_FADE_SECONDS) + gap
 
+		-- The width comes from the rows whose layout is fixed, the Level row foremost, so names never change it.
 		local inner = math.max(
 			MIN_WIDTH * s - 2 * padding,
 			self:_text_width(ui_renderer, "title", content.title),
 			situation_width + (view.tag and gap + tag_width or 0),
-			view.folder and self:_text_width(ui_renderer, "folder", content.folder) or 0,
-			self:_text_width(ui_renderer, "song", content.song),
-			view.song and markers_end + gap + column_width or 0,
-			view.waiting and bar_text_x + self:_text_width(ui_renderer, "waiting", content.waiting) or 0,
-			view.measuring and bar_text_x + self:_text_width(ui_renderer, "measuring", content.measuring) or 0,
-			view.tag and fade_song_x - gap or 0,
-			view.fade_out_song and fade_song_x + self:_text_width(ui_renderer, "fade_out_song", content.fade_out_song) or 0)
+			markers_end + gap + column_width,
+			fade_song_x - gap)
 		local width = math.ceil(inner + 2 * padding)
+
+		-- The player's names and the waiting changes are cut to the room their row has.
+		content.folder = self:_fit(ui_renderer, "folder", content.folder, inner - label_width)
+		content.song = self:_fit(ui_renderer, "song", content.song, inner)
+		content.waiting = self:_fit(ui_renderer, "waiting", content.waiting, inner - bar_text_x)
+		content.fade_out_song = self:_fit(ui_renderer, "fade_out_song", content.fade_out_song, inner - fade_song_x)
+
+		local looks_for_lines = view.looks_for and self:_looks_for_lines(ui_renderer, view.looks_for, inner - label_width) or {}
+		for line, looks_for in ipairs(looks_for_lines) do
+			content["looks_for_" .. line] = looks_for.markup
+			Fonts.prepare(looks_for.text)
+		end
+		local underneath_tag_width = view.underneath and self:_text_width(ui_renderer, "underneath_tag", content.underneath_tag) + 10 * s or 0
+		local underneath_width = view.underneath and self:_text_width(ui_renderer, "underneath", content.underneath) or 0
 
 		local x = padding
 		local y = padding
@@ -355,14 +439,46 @@ return function(DebugOverlay, Fonts)
 		end
 		next_row(row)
 
+		-- The situation's own rows: where it plays from, what it looks for, and what it plays over.
+		-- They show whenever a situation does, greyed out with "none" while they do not apply, so the overlay keeps its height.
 		row = 16 * s
-		if view.folder then
-			self:_text("folder", x, y, row)
-			next_row(row)
+		local function steady_row(id, applies)
+			style[id .. "_label"].text_color = applies and DIM_COLOR or IDLE_ROW.label
+			self:_text(id .. "_label", x, y, row)
+			if not applies then
+				self:_text(id .. "_none", x + label_width, y, row)
+				next_row(row)
+			end
+			return applies
 		end
 
 		if view.tag then
-			y = y + 4 * s
+			if steady_row("folder", view.folder ~= nil) then
+				self:_text("folder", x + label_width, y, row)
+				next_row(row)
+			end
+
+			if steady_row("looks_for", view.looks_for ~= nil) then
+				for line = 1, #looks_for_lines do
+					self:_text("looks_for_" .. line, x + label_width, y, row)
+					next_row(row)
+				end
+			end
+
+			if steady_row("underneath", view.underneath ~= nil) then
+				self:_text("underneath", x + label_width, y, row)
+				local tag_x = x + label_width + underneath_width + gap
+				self:_box("underneath_tag_background", tag_x, y, row, underneath_tag_width, 15 * s)
+				self:_text("underneath_tag", tag_x, y, row, underneath_tag_width)
+				next_row(row)
+			end
+		end
+
+		-- The rows about the song playing follow the divider.
+		if view.tag then
+			y = y + DIVIDER_ROOM * s
+			self:_box("divider", x, y, 1 * s, inner, math.max(1, math.floor(s + 0.5)))
+			y = y + 1 * s + DIVIDER_ROOM * s
 			row = 18 * s
 			self:_text("song", x, y, row)
 			next_row(row)
@@ -383,10 +499,10 @@ return function(DebugOverlay, Fonts)
 				local segment_x = x + label_width + (index - 1) * (SEGMENT_WIDTH + SEGMENT_GAP) * s
 				self:_box("segment_" .. index, segment_x, y, row, SEGMENT_WIDTH * s, SEGMENT_HEIGHT * s)
 			end
-			local menu_x = x + label_width + meter_width + gap
-			self:_box("menu_background", menu_x, y, row, menu_width, 15 * s)
-			self:_text("menu", menu_x, y, row, menu_width)
-			local evening_x = menu_x + menu_width + marker_gap
+			local ducked_x = x + label_width + meter_width + gap
+			self:_box("ducked_background", ducked_x, y, row, ducked_width, 15 * s)
+			self:_text("ducked", ducked_x, y, row, ducked_width)
+			local evening_x = ducked_x + ducked_width + marker_gap
 			self:_box("evening_background", evening_x, y, row, evening_width, 15 * s)
 			self:_text("evening", evening_x, y, row, evening_width)
 			self:_text("loudness", x + markers_end + gap, y, row)

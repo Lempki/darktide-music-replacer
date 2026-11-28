@@ -121,23 +121,19 @@ describe("debug_overlay.lua view", function()
 		assert_equal(DebugOverlay.view(snapshot).level, "menu lowered, -7.9 dB")
 	end)
 
-	it("lights the menu marker while a menu is open, not while the music fades back, and the loudness marker while evening out", function()
+	it("lights the Ducked marker while anything lowers the music, its fades included, and the loudness marker while evening out", function()
 		local DebugOverlay = load_overlay(new_constant_elements())
 		local snapshot = full_snapshot()
 
 		local view = DebugOverlay.view(snapshot)
-		assert_equal(view.menu, false)
+		assert_equal(view.ducked, false)
 		assert_equal(view.evening_out, true)
 		assert_equal(view.loudness, "-7.9 dB")
 
-		snapshot.menu_open = true
-		assert_equal(DebugOverlay.view(snapshot).menu, true)
-
-		snapshot.menu_open = false
 		snapshot.menu_level = 0.8
 		snapshot.evening_out = false
 		view = DebugOverlay.view(snapshot)
-		assert_equal(view.menu, false)
+		assert_equal(view.ducked, true)
 		assert_equal(view.evening_out, false)
 		assert_equal(view.loudness, nil)
 	end)
@@ -286,7 +282,7 @@ describe("debug_overlay.lua view", function()
 		assert_equal(DebugOverlay.view(snapshot).measuring_share, 0)
 	end)
 
-	it("says what plays while no song of yours does, with no folder or song level, and cuts long names short", function()
+	it("says what plays while no song of yours does, with no folder or song level, and keeps a long name whole for the element to fit", function()
 		local DebugOverlay = load_overlay(new_constant_elements())
 
 		local game = DebugOverlay.view({ context = "event", situation = "Event", status = "Vanilla, no songs", evening_out = true })
@@ -297,19 +293,31 @@ describe("debug_overlay.lua view", function()
 
 		local snapshot = full_snapshot()
 		snapshot.song = string.rep("a", 60) .. ".mp3"
-		assert_equal(DebugOverlay.view(snapshot).song, string.rep("a", 45) .. "...")
+		assert_equal(DebugOverlay.view(snapshot).song, string.rep("a", 60) .. ".mp3")
+	end)
+
+	-- Stands in for the element's measuring: a text fits while it has at most `limit` characters.
+	local function fits_characters(limit)
+		return function(text)
+			local _, characters = text:gsub("[^\128-\191]", "")
+			return characters <= limit
+		end
+	end
+
+	it("fits a long name to its room by cutting it with an ellipsis, and leaves one that fits whole", function()
+		local DebugOverlay = load_overlay(new_constant_elements())
+
+		assert_equal(DebugOverlay.fit(string.rep("a", 60) .. ".mp3", fits_characters(48)), string.rep("a", 45) .. "...")
+		assert_equal(DebugOverlay.fit("short.mp3", fits_characters(48)), "short.mp3")
+		assert_equal(DebugOverlay.fit("abcdef", fits_characters(2)), "...")
 	end)
 
 	it("cuts a long name in another script between its characters, not inside one", function()
 		local DebugOverlay = load_overlay(new_constant_elements())
-		local snapshot = full_snapshot()
 		local kana = "\227\129\130" -- One Japanese character, three bytes in UTF-8.
 
-		snapshot.song = string.rep(kana, 60) .. ".mp3"
-		assert_equal(DebugOverlay.view(snapshot).song, string.rep(kana, 45) .. "...")
-
-		snapshot.song = string.rep(kana, 48)
-		assert_equal(DebugOverlay.view(snapshot).song, string.rep(kana, 48))
+		assert_equal(DebugOverlay.fit(string.rep(kana, 60) .. ".mp3", fits_characters(48)), string.rep(kana, 45) .. "...")
+		assert_equal(DebugOverlay.fit(string.rep(kana, 48), fits_characters(48)), string.rep(kana, 48))
 	end)
 
 	it("shows markup in a song or folder name as plain text", function()
@@ -324,14 +332,36 @@ describe("debug_overlay.lua view", function()
 		assert_equal(view.folder, "combat/{ #reset()}")
 	end)
 
-	it("names the override folders the situation looks for, after the folder it plays from", function()
+	it("lists the override names the situation looks for in a row of their own, saying which plays and which has no folder", function()
 		local DebugOverlay = load_overlay(new_constant_elements())
 		local snapshot = full_snapshot()
 		snapshot.context = "boss"
 		snapshot.folder = "boss/chaos_spawn"
-		snapshot.overrides = "chaos_spawn, fm_cargo, havoc"
+		snapshot.overrides = {
+			{ name = "chaos_spawn", state = "playing" }, { name = "fm_cargo", state = "folder" }, { name = "havoc", state = "none" },
+		}
 
-		assert_equal(DebugOverlay.view(snapshot).folder, "boss/chaos_spawn (looks for chaos_spawn, fm_cargo, havoc)")
+		local view = DebugOverlay.view(snapshot)
+		assert_equal(view.folder, "boss/chaos_spawn")
+		assert_deep_equal(view.looks_for, snapshot.overrides)
+		assert_equal(DebugOverlay.text(snapshot):find("Looks for: chaos_spawn [playing], fm_cargo, havoc [no folder]", 1, true) ~= nil, true)
+	end)
+
+	it("names the situation Menu plays over in a row of its own, with what that situation is set to", function()
+		local DebugOverlay = load_overlay(new_constant_elements())
+		local snapshot = full_snapshot()
+		snapshot.context = "menu"
+		snapshot.underneath = "Hub"
+		snapshot.underneath_source = "game"
+
+		local view = DebugOverlay.view(snapshot)
+		assert_equal(view.underneath, "Hub")
+		assert_equal(view.underneath_tag, "Vanilla")
+		assert_equal(view.underneath_kind, "game")
+		assert_equal(DebugOverlay.text(snapshot):find("Underneath: Hub (Vanilla)", 1, true) ~= nil, true)
+
+		snapshot.underneath = nil
+		assert_equal(DebugOverlay.view(snapshot).underneath, nil)
 	end)
 
 	it("falls back to the context's own name when the dropdown has no text", function()

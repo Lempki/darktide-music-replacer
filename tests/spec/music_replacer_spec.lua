@@ -650,6 +650,26 @@ describe("MusicReplacer.lua the Menu situation", function()
 		assert_equal(harness.overlay.options.snapshot().folder, "menu/crafting_view")
 	end)
 
+	it("tells the overlay the situation underneath, and which of the menu's names plays, has a folder, or has none", function()
+		local harness = in_hub({
+			hub = TWO_HUB_SONGS.hub,
+			["menu/crafting_view"] = { { name = "c.mp3", duration = 240 } },
+			["menu/vendor_menu"] = { { name = "v.mp3", duration = 240 } },
+		})
+
+		open_views({ { "system_view", "ingame_menu" }, { "crafting_view", "vendor_menu" } })
+		harness:state("options", "vendor_menu")
+		harness:settle()
+
+		local snapshot = harness.overlay.options.snapshot()
+		assert_equal(harness:playing(), "menu/crafting_view/c.mp3")
+		assert_equal(snapshot.underneath, "<source_hub>")
+		assert_equal(snapshot.underneath_source, "custom")
+		assert_deep_equal(snapshot.overrides, {
+			{ name = "crafting_view", state = "playing" }, { name = "vendor_menu", state = "folder" }, { name = "hub", state = "none" },
+		})
+	end)
+
 	it("plays a folder named after the situation underneath, such as menu\\hub", function()
 		local harness = in_hub({ hub = TWO_HUB_SONGS.hub, ["menu/hub"] = { { name = "h.mp3", duration = 240 } } })
 
@@ -658,6 +678,21 @@ describe("MusicReplacer.lua the Menu situation", function()
 		harness:settle()
 
 		assert_equal(harness:playing(), "menu/hub/h.mp3")
+	end)
+
+	it("plays a combined folder such as menu\\ingame_menu+hub only in that menu over that situation", function()
+		local harness = in_hub({ hub = TWO_HUB_SONGS.hub, ["menu/ingame_menu+hub"] = { { name = "e.mp3", duration = 240 } } })
+		local hub_song = harness:playing()
+
+		open_views({ { "crafting_view", "vendor_menu" } })
+		harness:state("options", "vendor_menu")
+		harness:settle()
+		assert_equal(harness:playing(), hub_song)
+
+		open_views({ { "system_view", "ingame_menu" } })
+		harness:state("options", "ingame_menu")
+		harness:settle()
+		assert_equal(harness:playing(), "menu/ingame_menu+hub/e.mp3")
 	end)
 
 	it("plays Menu's songs over the hub while a menu is open, and continues the hub's song where it stopped once it closes", function()
@@ -1360,7 +1395,7 @@ describe("MusicReplacer.lua debug overlay", function()
 	-- A mission always offers its code as an override name, but a situation that plays no folder looks for none.
 	it("reports override names only while the situation plays from a folder", function()
 		local harness = in_mission()
-		assert_equal(harness.overlay.options.snapshot().overrides, "lm_cooling")
+		assert_deep_equal(harness.overlay.options.snapshot().overrides, { { name = "lm_cooling", state = "none" } })
 
 		harness:set_setting("source_explore", "game")
 		assert_equal(harness.overlay.options.snapshot().overrides, nil)

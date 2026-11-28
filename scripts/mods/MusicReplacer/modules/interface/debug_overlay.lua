@@ -12,9 +12,6 @@ local DRAW_LAYER = 900
 
 local slot = ConstantElementSlot.new("ConstantElementMusicReplacerOverlay", DRAW_LAYER, { use_hud_scale = true })
 
--- Song names are cut to this many characters, so the overlay keeps its size.
-local MAX_SONG_CHARACTERS = 48
-
 local snapshot_fn = function() return nil end
 local meter_fn = function() return 0 end
 local create_element = nil
@@ -36,23 +33,37 @@ local function percent(share)
 	return math.floor(share * 100 + 0.5)
 end
 
--- Cuts on a character boundary, since a name in another script uses several bytes per character and half a character garbles the text.
-local function shorten(name)
-	local characters = 0
-	local cut = nil
-	for index = 1, #name do
-		-- Each UTF-8 character starts with a byte outside 0x80 to 0xBF.
-		local byte = name:byte(index)
+-- `text` itself when `fits(text)`, else its longest start that fits with "..." after it.
+-- The overlay keeps its width, so the element cuts a long name to the room it has, as it measures it.
+-- It cuts between characters, since a name in another script uses several bytes per character and half a character garbles the text.
+function DebugOverlay.fit(text, fits)
+	if fits(text) then
+		return text
+	end
+
+	-- The byte each character starts after, so text:sub(1, starts[count]) holds the characters before the count-th one.
+	-- Each UTF-8 character starts with a byte outside 0x80 to 0xBF.
+	local starts = {}
+	for index = 1, #text do
+		local byte = text:byte(index)
 		if byte < 0x80 or byte >= 0xC0 then
-			characters = characters + 1
-			if characters == MAX_SONG_CHARACTERS - 2 then
-				cut = index - 1
-			elseif characters > MAX_SONG_CHARACTERS then
-				return name:sub(1, cut) .. "..."
-			end
+			starts[#starts + 1] = index - 1
 		end
 	end
-	return name
+
+	local best = "..."
+	local low, high = 2, #starts
+	while low <= high do
+		local middle = math.floor((low + high) / 2)
+		local candidate = text:sub(1, starts[middle]) .. "..."
+		if fits(candidate) then
+			best = candidate
+			low = middle + 1
+		else
+			high = middle - 1
+		end
+	end
+	return best
 end
 
 -- File and folder names are the player's own text, and "{#" starts a tag in the game's markup, so it is broken up.
@@ -105,9 +116,12 @@ local function level_words(snapshot)
 	return table.concat(words, ", ")
 end
 
+-- The tag text of each choice the situation under Menu can be set to, by the source_ settings' values.
+local SOURCE_TAGS = { custom = "Custom", game = "Vanilla", silence = "Silence" }
+
 -- What the overlay shows for a snapshot from MusicReplacer.lua, as plain fields for the element to draw.
 -- A field of the view is only set when it is shown, and idle says what plays while no song of yours does.
--- The meter itself shows the menu lowering's fade, so the Menu marker follows the menu, not the fade.
+-- The Ducked marker lights while anything lowers the music, its fades included, so it says why the meter reads lower.
 function DebugOverlay.view(snapshot)
 	local view = { title = "Music Replacer" }
 
@@ -134,15 +148,24 @@ function DebugOverlay.view(snapshot)
 		view.tag = view.tag .. ", " .. table.concat(snapshot.skipped, " and ") .. " skipped"
 	end
 
-	-- The override names the context looks for, so a player can see which folder to make.
-	-- With no folder and nothing to look for, as while the game's music plays, the row says nothing and is left out.
-	local overrides = snapshot.overrides ~= "" and snapshot.overrides or nil
-	if snapshot.context and (snapshot.folder or overrides) then
-		local folder = plain(snapshot.folder or "none")
-		if overrides then
-			folder = folder .. " (looks for " .. plain(overrides) .. ")"
+	-- Menu plays over another situation, which names one of its override folders, so it gets a row of its own.
+	if snapshot.underneath then
+		view.underneath = snapshot.underneath
+		view.underneath_tag = SOURCE_TAGS[snapshot.underneath_source] or SOURCE_TAGS.custom
+		view.underneath_kind = kind_of(view.underneath_tag)
+	end
+
+	if snapshot.context and snapshot.folder then
+		view.folder = plain(snapshot.folder)
+	end
+
+	-- The override names the context looks for, best first, so a player can see which folder to make.
+	-- Each keeps whether it plays now, has a folder, or has none, which the element colors.
+	if snapshot.context and snapshot.overrides and #snapshot.overrides > 0 then
+		view.looks_for = {}
+		for index, override in ipairs(snapshot.overrides) do
+			view.looks_for[index] = { name = plain(override.name), state = override.state }
 		end
-		view.folder = folder
 	end
 
 	-- Holds and changes that are still settling explain why the music has not changed yet.
@@ -180,7 +203,7 @@ function DebugOverlay.view(snapshot)
 	if not snapshot.song then
 		view.idle = view.kind == "silence" and "Nothing plays" or view.kind == "game" and "The game's music plays" or "No song playing"
 	else
-		view.song = plain(shorten(snapshot.song))
+		view.song = plain(snapshot.song)
 		view.time = minutes(snapshot.position) .. " / " .. (snapshot.duration and minutes(snapshot.duration) or "?")
 		if snapshot.duration and snapshot.duration > 0 then
 			view.progress = math.max(0, math.min(1, (snapshot.position or 0) / snapshot.duration))
@@ -197,7 +220,7 @@ function DebugOverlay.view(snapshot)
 	end
 	if snapshot.fade_out then
 		local fade_out = snapshot.fade_out
-		local song = plain(shorten(fade_out.song))
+		local song = plain(fade_out.song)
 		if (fade_out.more or 0) > 0 then
 			song = song .. string.format(" (+%d more)", fade_out.more)
 		end
@@ -208,7 +231,7 @@ function DebugOverlay.view(snapshot)
 	end
 
 	view.level = level_words(snapshot)
-	view.menu = snapshot.menu_open == true
+	view.ducked = (snapshot.menu_level or 1) < 1
 	view.evening_out = snapshot.evening_out == true
 	view.loudness = song_loudness(snapshot)
 
@@ -226,6 +249,17 @@ function DebugOverlay.text(snapshot)
 	local rows = { view.situation .. " (" .. view.tag .. ")" }
 	if view.folder then
 		rows[#rows + 1] = "Folder: " .. view.folder
+	end
+	if view.looks_for then
+		local names = {}
+		for _, override in ipairs(view.looks_for) do
+			local marks = { playing = " [playing]", none = " [no folder]" }
+			names[#names + 1] = override.name .. (marks[override.state] or "")
+		end
+		rows[#rows + 1] = "Looks for: " .. table.concat(names, ", ")
+	end
+	if view.underneath then
+		rows[#rows + 1] = "Underneath: " .. view.underneath .. " (" .. view.underneath_tag .. ")"
 	end
 	if view.waiting then
 		rows[#rows + 1] = "Waiting: " .. view.waiting

@@ -1296,6 +1296,46 @@ end
 -- Wiring
 -- ###########################################################################
 
+-- The names the situation's override folders are looked for by, best first, for the debug overlay, or nil with none.
+-- Each says whether a folder playing now has it, another folder with songs has it, or no folder does, so a player sees what else to make.
+-- A situation set to Vanilla or Silence plays no folder, so it looks for no override either.
+local function override_names()
+	if not current_folder then
+		return nil
+	end
+
+	local main_folder = current_folder:match("^[^/]+")
+	local playing = {}
+	for name in (current_folder:match("^[^/]+/(.+)$") or ""):gmatch("[^+]+") do
+		playing[name] = true
+	end
+	local with_folder = {}
+	for _, folder_name in ipairs(Library.override_folder_names(main_folder)) do
+		if Library.has_files(main_folder .. "/" .. folder_name) then
+			for name in folder_name:gmatch("[^+]+") do
+				with_folder[name] = true
+			end
+		end
+	end
+
+	local names = {}
+	local seen = {}
+	for _, key in ipairs(Context.override_keys(mod, current_context)) do
+		local name = key:lower()
+		if not seen[name] then
+			seen[name] = true
+			local state = "none"
+			if playing[name] then
+				state = "playing"
+			elseif with_folder[name] then
+				state = "folder"
+			end
+			names[#names + 1] = { name = name, state = state }
+		end
+	end
+	return #names > 0 and names or nil
+end
+
 -- The state the debug overlay shows. Kept to plain values, so building it never changes what plays.
 local function overlay_snapshot()
 	if not enabled then
@@ -1315,8 +1355,8 @@ local function overlay_snapshot()
 		song_measured = Loudness.is_measured(playing_track.file_path)
 	end
 
-	-- A situation set to Vanilla or Silence plays no folder, so it looks for no override either.
-	local overrides = current_folder and table.concat(Context.override_keys(mod, current_context), ", ") or nil
+	-- The situation Menu plays over, with what it is set to, so the overlay can name it apart from the menu's own names.
+	local underneath = current_context and Contexts.is_on_top(current_context) and Context.under_menu() or nil
 
 	local measuring_done, measuring_total = Loudness.progress()
 	local fading_in, fading_out = AudioClient.fades()
@@ -1339,14 +1379,15 @@ local function overlay_snapshot()
 		pending_length = has_pending_change and debounce_seconds() or nil,
 		after_song = context_after_song,
 		folder = current_folder,
-		overrides = overrides,
+		overrides = override_names(),
+		underneath = underneath and mod:localize("source_" .. underneath) or nil,
+		underneath_source = underneath and source_of(underneath) or nil,
 		pending_seconds = pending_seconds,
 		song = song and song_name(song),
 		position = song_position(),
 		duration = duration,
 		volume = volume,
 		menu_level = menu_level,
-		menu_open = Context.menu_open(),
 		menu_volume = mod:get("menu_volume") / 100,
 		song_level = song_level,
 		song_measured = song_measured,
