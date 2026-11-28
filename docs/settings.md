@@ -1,6 +1,6 @@
 # Settings
 
-Every setting of Music Replacer, with its default. The settings are in the in-game mod options under Music Replacer, in eleven groups, in the order the menu shows them.
+Every setting of Music Replacer, with its default. The settings are in the in-game mod options under Music Replacer, in ten groups, in the order the menu shows them.
 
 ## Your Songs
 

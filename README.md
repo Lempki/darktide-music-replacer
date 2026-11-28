@@ -137,7 +137,7 @@ The music switches about half a second after the situation changes, so a moment 
 
 ## Choosing what plays
 
-The Music per Situation group has a Situation dropdown that lists every folder above except `meat_grinder`. Below it, the chosen situation's Music offers the first three choices below, and the mission situations that are more urgent than another also offer Skip. Each situation also has a Volume, its own Shuffle, Repeat Song, and Fade Length, and a Restore Removed Songs button, which [docs/settings.md](docs/settings.md#music-per-situation) explains:
+The Music per Situation group has a Situation dropdown that lists every folder above except `meat_grinder`. Below it, the chosen situation's Music offers the first three choices below, and the mission situations that are more urgent than another also offer Skip. Each situation also has a Volume, its own Shuffle, Repeat Song, Fade Length, and Effects, and a Restore Removed Songs button, which [docs/settings.md](docs/settings.md#music-per-situation) explains:
 
 | Choice | What plays |
 |---|---|
