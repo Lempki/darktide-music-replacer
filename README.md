@@ -107,7 +107,7 @@ Menu plays over every situation, in or out of a mission, while a menu is open. O
 
 | Folder | When it plays |
 |---|---|
-| `menu` | While a menu or a vendor is open, such as the Esc menu, the Operative menu, the Shrine of the Omnissiah, or the Barber-Chirurgeon, over whatever situation plays, in the hub, at character select, or in a mission. With its folder and its [override folders](docs/override-folders.md#menus) empty, the situation underneath plays on as if no menu were open. With Resume Songs on, the song of the situation underneath continues where it stopped once the menu closes. The score screen after a mission counts as no menu here. |
+| `menu` | While a menu or a vendor is open, such as the Esc menu, the Operative Menu, the Shrine of the Omnissiah, or the Barber-Chirurgeon, over whatever situation plays, in the hub, at character select, or in a mission. With its folder and its [override folders](docs/override-folders.md#menus) empty, the situation underneath plays on as if no menu were open. With Resume Songs on, the song of the situation underneath continues where it stopped once the menu closes. The score screen after a mission counts as no menu here. |
 | `title_screen` | On the title screen, before character select. |
 | `character_select` | On the character select screen, also while you create a character, and while you pick a mission or wait for one from there, as some mods allow. |
 | **`hub`** | In the Mourningstar. |

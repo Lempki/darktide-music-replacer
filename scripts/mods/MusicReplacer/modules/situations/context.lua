@@ -42,12 +42,12 @@
 --	  So the game's music plays instead of an explore song silencing it.
 --	  Each such value is logged once, so a bug report names it.
 --	* The hub and mission contexts only resolve while the game state is in the world: "mission", "mission_board" or "mission_ready".
---	  The mission board and matchmaking with no level loaded resolve "character_select", where the player still is.
+--	  The Mission Terminal and matchmaking with no level loaded resolve "character_select", where the player still is.
 --	  Loading screens and the briefing resolve "loading" or "mission_briefing" instead, even once the zone has arrived.
 --	  The game sends the hub zone about 10 seconds before the loading screen ends, and a mission zone partway through the briefing.
 --	  Each follows the game state alone, so only the game's "mission_briefing" resolves "mission_briefing".
 --	  Joining a mission in progress passes through that state too, and every other loading screen is "loading".
---	* A trip into a mission runs from the mission board's "mission_ready" until the mission's intro or another arrival.
+--	* A trip into a mission runs from the Mission Terminal's "mission_ready" until the mission's intro or another arrival.
 --	  It only names the mission and its game mode for the override folders, before the level names them.
 --	  A mission picked from character select returns the game state to "main_menu" first, which ends the trip there.
 --	  With the board closed, matchmaking that ends without a mission leaves the game state on "mission".
@@ -106,7 +106,7 @@ local mission_is_operation = false -- True while the loaded mission is an Operat
 local mission_mode = nil -- "havoc", "expeditions", or "mortis_trials" while one runs, else nil.
 local upcoming_mission = nil -- The mission a trip into a mission leads to, before its level names it, else nil.
 local upcoming_mode = nil -- That mission's game mode, else nil.
-local heading_to_mission = false -- True from the mission board's "mission_ready" until the trip into a mission ends.
+local heading_to_mission = false -- True from the Mission Terminal's "mission_ready" until the trip into a mission ends.
 local matchmaking_pass_seconds = 0 -- Seconds left for "mission" after matchmaking to give way to the trip's loading screen, else 0.
 local event_kind = nil -- The music_objective value of the event playing now, kept through its hold, or nil.
 local expedition_fight_level = nil -- The music_combat value of the Expedition fight playing now, kept through its hold, or nil.
@@ -226,7 +226,7 @@ local reported_unknown_states = {}
 -- Game states in which the player is in the hub or a mission, rather than on a loading screen, a briefing or a menu.
 local IN_WORLD_GAME_STATES = { mission = true, mission_board = true, mission_ready = true }
 
--- The in-world game states that name what the player does rather than where they are: the mission board and matchmaking.
+-- The in-world game states that name what the player does rather than where they are: the Mission Terminal and matchmaking.
 local MISSION_SEARCH_GAME_STATES = { mission_board = true, mission_ready = true }
 
 -- Game states of a loading screen, and of the briefing before a mission.
@@ -251,7 +251,7 @@ for state in pairs(CUTSCENE_GAME_STATES) do
 end
 
 -- Matchmaking that finds a mission returns the game state to "mission" for about a second before the loading screen.
--- Matchmaking that ends without one with the mission board closed, as after a declined party vote, leaves it there.
+-- Matchmaking that ends without one with the Mission Terminal closed, as after a declined party vote, leaves it there.
 -- So "mission" that outlasts this after matchmaking ends the trip.
 -- Ending a real trip early only costs its first loading screen the mission's override names.
 -- The preparation screen and the briefing start the trip again.
@@ -424,7 +424,7 @@ end
 -- The views that name the open menu for Menu's override folders, topmost first.
 -- They are the open views that declare the menu's state, as the game's own view settings list them.
 -- A vendor's tabs open as views of their own above its background view, so the background view names the vendor through all its tabs.
--- The Esc menu stays open under the menus opened from it, such as the inventory, so each of those names its menu too.
+-- The Esc menu stays open under the menus opened from it, such as the Operative Menu, so each of those names its menu too.
 -- A view a game update adds names its menu too, since the game's own list says which state each view declares.
 local function menu_views()
 	local names = {}
@@ -650,7 +650,7 @@ local function resolve(mod)
 		end
 	end
 
-	-- The mission board and matchmaking only refine where the player is, so with no level loaded, the player is still at character select.
+	-- The Mission Terminal and matchmaking only refine where the player is, so with no level loaded, the player is still at character select.
 	-- The game reports them there when it is reached from character select, as other mods allow.
 	if MISSION_SEARCH_GAME_STATES[music_game_state] and mission_name == nil and has_no_zone() then
 		return "character_select"
@@ -926,7 +926,7 @@ function Context.override_keys(mod, context_name)
 	return keys
 end
 
--- True while the game shows a menu, such as the Esc menu, the inventory, the mission board, or a vendor.
+-- True while the game shows a menu, such as the Esc menu, the Operative Menu, the Mission Terminal, or a vendor.
 -- The score screen counts as none, since no player opens or closes it.
 function Context.menu_open()
 	return is_menu_open()
@@ -1022,7 +1022,7 @@ local function track_transition(mod, group_name, current, new_state)
 
 		-- A loading screen that ends in "mission" has reached its level, such as when joining a mission in progress.
 		-- Catching up inside a level ends the trip too, since its arrival can pass while the mod is off.
-		-- The mission board comes before every "mission_ready", so a ready that was taken back does not linger.
+		-- The Mission Terminal comes before every "mission_ready", so a ready that was taken back does not linger.
 		local arrived = new_state == "mission" and (current == "loading" or current == "mission")
 		if new_state == "mission_ready" or new_state == "loadout" or new_state == "mission_briefing" then
 			heading_to_mission = true
@@ -1275,7 +1275,7 @@ function Context.update(mod, dt)
 		recompute(mod)
 	end
 
-	-- Moving between views of one kind of menu, such as from the Esc menu to the inventory, changes no state.
+	-- Moving between views of one kind of menu, such as from the Esc menu to the Operative Menu, changes no state.
 	-- So the view is read on every update, and a new one resolves again, since its override folder decides whether Menu has songs.
 	-- With no menu open, there is nothing to read.
 	local views = is_menu_open() and table.concat(menu_views(), " ") or ""

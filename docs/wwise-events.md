@@ -34,7 +34,7 @@ What each `music_game_state` value plays, by the dropdowns in Music per Situatio
 |---|---|
 | `title` | The Title Screen music. |
 | `main_menu`, `character_creation` | The Character Select music. Character creation is a step inside character select. |
-| `mission`, `mission_board`, `mission_ready` | The hub and mission music, picked by the other groups. It plays in these states only. `mission_board` is the mission board's screen, and `mission_ready` is matchmaking, from choosing a mission until it starts. |
+| `mission`, `mission_board`, `mission_ready` | The hub and mission music, picked by the other groups. It plays in these states only. `mission_board` is the Mission Terminal's screen, and `mission_ready` is matchmaking, from choosing a mission until it starts. |
 | `loadout`, `loadout_ready` | The Mission Preparation music. These states are the mission preparation screen. |
 | `mission_briefing` | The Mission Briefing music. |
 | `loading`, `mission_loading` | The Loading music, wherever the loading screen leads. |
@@ -45,7 +45,7 @@ What each `music_game_state` value plays, by the dropdowns in Music per Situatio
 
 Joining a mission in progress goes from `loading` to `mission_briefing` and then straight to `mission`, with no preparation screen and no intro. From `mission_ready` on, the mod names the upcoming mission for the override folders, as [game-internals.md](game-internals.md#game-modes-and-early-mission-names) explains. Matchmaking that finds a mission goes back to `mission` for about a second before the loading screen. When `mission` lasts 5 seconds after `mission_ready`, the matchmaking ended without a mission, and with Detailed Logging on the log says `[mission] matchmaking ended without a mission`. After a mission, a story mission can go straight from `game_score_win` to `cinematic`.
 
-Two more groups matter to the mod. The `options` group says which kind of menu is open. It is `ingame_menu` in the Esc menu and its settings, the Operative menu, the Mission Terminal, and on the score screen after a mission, which the mod counts as no menu. It is `vendor_menu` at vendors, the Shrine of the Omnissiah, the Shrine Penitentax, and Dukane's Havoc Terminal, `appearance_menu` in the Barber-Chirurgeon's appearance editor, and `credit_store_menu` in the Commissary. It is `None` with no menu open. The game's settings also list `story_mission_menu` and `credits`. While it is anything but `None`, the Menu situation takes over when it has songs or is set to Vanilla or Silence, and the mod lowers the songs of the situation underneath to the Menu Volume setting. The game sets the group from the open views, each of which declares its kind of menu, and the mod names Menu's override folders after the same views. It logs the group's changes as `[raw] options` lines.
+Two more groups matter to the mod. The `options` group says which kind of menu is open. It is `ingame_menu` in the Esc menu and its settings, the Operative Menu, the Mission Terminal, the Social Menu, the Party Finder, the Expeditions Menu, and on the score screen after a mission, which the mod counts as no menu. It is `vendor_menu` at the Shrine of the Omnissiah, the Armoury Exchange, Sire Melk's Requisitorium, The Commodore's Vestures, the Barber-Chirurgeon, the Shrine Penitentax, Dukane's Havoc Terminal, and the Psykhanium, `appearance_menu` in the Barber-Chirurgeon's appearance editor, and `credit_store_menu` in the Commissary. It is `None` with no menu open. The game's settings also list `story_mission_menu` and `credits`. While it is anything but `None`, the Menu situation takes over when it has songs or is set to Vanilla or Silence, and the mod lowers the songs of the situation underneath to the Menu Volume setting. The game sets the group from the open views, each of which declares its kind of menu, and the mod names Menu's override folders after the same views. It logs the group's changes as `[raw] options` lines.
 
 The `expeditions_intensity` group always holds the same value as `music_combat`, in every mission and in Expeditions. While a custom song plays, the mod forces both groups to `None`. Unlike `music_combat`, it only shows up as a `[raw]` line when it moves to or from an Expedition value.
 
@@ -125,7 +125,7 @@ Most sound events are too frequent to log, so these are left out unless their na
 | `events/ui/play_smart_tag` | Smart tag sounds. |
 | `events/ui/play_ui_mouseover`, `play_ui_click`, `play_ui_enter`, `play_ui_back` | Menu hover, click, enter, and back sounds. |
 | `events/ui/play_ui_popup_` | Popup open and close sounds. |
-| `events/ui/play_ui_mission_` | Mission board and lobby sounds. |
+| `events/ui/play_ui_mission_` | Mission Terminal and lobby sounds. |
 | `events/ui/play_ui_npc_interacts` | Hub NPC interaction sounds. |
 | `events/ui/play_ui_character_loadout` | Loadout equip sounds. |
 

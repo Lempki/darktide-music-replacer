@@ -68,7 +68,7 @@ A folder's name can join several of the names above with `+`, such as `boss\chao
 
 The `menu` folder plays while a menu or a vendor is open, over whatever situation plays. The folders inside it are named after three things, which rank in this order:
 
-1. The open screens of the menu, which the game calls views, such as `crafting_view` for the Shrine of the Omnissiah. A screen opened from another, such as the Operative menu from the Esc menu, leaves the other one open, so both name the moment, and the one on top ranks first.
+1. The open screens of the menu, which the game calls views, such as `crafting_view` for the Shrine of the Omnissiah. A screen opened from another, such as the Operative Menu from the Esc menu, leaves the other one open, so both name the moment, and the one on top ranks first.
 2. The kind of menu, by the game's name for it: `ingame_menu`, `vendor_menu`, `appearance_menu`, or `credit_store_menu`.
 3. The situation underneath, such as `hub` or `explore`.
 
@@ -77,11 +77,11 @@ Each name works alone or joined with others by `+`. So `menu\hub\` plays in any 
 | Folder name | Kind | Menu |
 |---|---|---|
 | `system_view` | `ingame_menu` | The Esc menu, which stays open under the menus opened from it |
-| `inventory_background_view`, `inventory_view` | `ingame_menu` | The Operative menu, your inventory |
-| `social_menu_view` | `ingame_menu` | The Social menu |
+| `inventory_background_view`, `inventory_view` | `ingame_menu` | The Operative Menu, your inventory |
+| `social_menu_view` | `ingame_menu` | The Social Menu |
 | `group_finder_view` | `ingame_menu` | The Party Finder |
 | `mission_board_view` | `ingame_menu` | The Mission Terminal |
-| `expedition_view` | `ingame_menu` | The Expeditions menu |
+| `expedition_view` | `ingame_menu` | The Expeditions Menu |
 | `crafting_view` | `vendor_menu` | The Shrine of the Omnissiah, through all its tabs |
 | `credits_vendor_background_view` | `vendor_menu` | The Armoury Exchange, through all its tabs |
 | `contracts_background_view` | `vendor_menu` | Sire Melk's Requisitorium, with its contracts and events |

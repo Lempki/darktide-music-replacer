@@ -128,7 +128,7 @@ function Harness:cold_start_to_hub()
 	self:state("music_game_state", "mission")
 end
 
--- Uses the mission board, then leaves the hub for a loading screen.
+-- Uses the Mission Terminal, then leaves the hub for a loading screen.
 -- The zone goes to "None" one step before the game state goes to loading.
 function Harness:leave_hub()
 	self:state("music_game_state", "mission_board")
