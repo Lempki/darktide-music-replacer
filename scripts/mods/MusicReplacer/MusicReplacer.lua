@@ -700,6 +700,10 @@ play_context = function(context_name, is_new_context)
 	-- Menu with no songs left to play leaves the situation underneath playing, as if no menu were open.
 	if Contexts.is_on_top(context_name) and (gave_up[folder] or not file_path) then
 		log(string.format("[playback] %s: no songs left to play, so the situation underneath plays", context_name))
+		-- Its own song stops now, since the situation underneath takes over only once the change settles, and a removed song must not play on.
+		if playing_track and playing_track.context_name == context_name then
+			AudioClient.stop()
+		end
 		Context.refresh(mod)
 		return
 	end

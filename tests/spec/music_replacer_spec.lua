@@ -733,6 +733,7 @@ describe("MusicReplacer.lua the Menu situation", function()
 
 		harness.mod.remove_song()
 		harness.mod.remove_song()
+		assert_equal(harness:playing(), nil)
 		harness:settle()
 
 		assert_equal(harness:playing():match("^hub/") ~= nil, true)
