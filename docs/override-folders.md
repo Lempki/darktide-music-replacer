@@ -20,7 +20,7 @@ The mod does not create these folders, so make the ones you want. Their names ar
 
 ## Folder names
 
-Every folder except `menu`, `title_screen`, `character_select`, `hub`, and `loading` can hold these. Those five belong to no one mission, so the mod never looks for a mission's code or a game mode in them, even while the game already or still names a mission:
+Every folder except `menu`, `title_screen`, `character_select`, `hub`, `loading`, and `cutscene` can hold these. Those six belong to no one mission, so the mod never looks for a mission's code or a game mode in them, even while the game already or still names a mission:
 
 * The mission's code, such as `spillway` or `km_enforcer_twins`. [Missions](#missions) lists every mission with its in-game name and folder name.
 * The mission's circumstance, by the name the game's music uses for it, which [Circumstances](#circumstances) lists. A circumstance applies once the mission has loaded.

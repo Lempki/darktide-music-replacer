@@ -155,7 +155,7 @@ A Vanilla marker is an empty file named `vanilla` in a folder. A new text docume
 * Among songs, the game's music is one more pick in the folder's rotation. Once it is picked, it plays until the situation changes, and the message says `Now playing: the game's music`.
 * Alone in a folder, it keeps the game's music there. In an override folder, that keeps the game's music for one moment while the rest of the situation plays your songs. For example, `event\spillway\vanilla` keeps Spillway's own event music while other missions' events play your `event` songs.
 
-While the game's music plays as the pick among songs, Next Song and Previous Song move on to a song, and Remove from Rotation takes the marker out of the folder's rotation. Restart Song and Pause / Resume say `The game's music is playing` and do nothing else, since the game's music is not the mod's to start over or pause. With Resume Songs on, a situation that comes back plays the game's music again if the marker was its pick, the way a song continues, such as Explore after a fight. The notice of how many songs the mod found does not count markers.
+While the game's music plays as the pick among songs, Next Song moves on to a song, and Previous Song goes back to the song before the pick at any time, since the pick has no start to go back to. With no song before it, such as when the marker is the situation's first pick and Shuffle is on, Previous Song says `The game's music is playing` and does nothing else. Remove from Rotation takes the marker out of the folder's rotation. Restart Song and Pause / Resume say `The game's music is playing` and do nothing else, since the game's music is not the mod's to start over or pause. With Resume Songs on, a situation that comes back plays the game's music again if the marker was its pick, the way a song continues, such as Explore after a fight. The notice of how many songs the mod found does not count markers.
 
 ### The Silence marker
 
@@ -164,7 +164,7 @@ A Silence marker is an empty file named `silence` in a folder. A new text docume
 * Among songs, silence is one more pick in the folder's rotation. Once it is picked, nothing plays until the situation changes, and the message says `Now playing: silence`.
 * Alone in a folder, it keeps that folder silent. In an override folder, that silences one moment while the rest of the situation plays your songs. For example, `boss\chaos_spawn\silence` plays nothing while a Chaos Spawn is the boss, and other bosses play your `boss` songs.
 
-While silence plays as the pick among songs, Next Song and Previous Song move on to a song, and Remove from Rotation takes the marker out of the folder's rotation. Restart Song and Pause / Resume say `No song of yours is playing` and do nothing else. With Resume Songs on, a situation that comes back is silent again if the marker was its pick. The debug overlay's tag says `Silence, marker`.
+While silence plays as the pick among songs, Next Song moves on to a song, and Previous Song goes back to the song before the pick, as for the game's music. With no song before it, Previous Song says `No song of yours is playing` and does nothing else. Remove from Rotation takes the marker out of the folder's rotation. Restart Song and Pause / Resume say `No song of yours is playing` and do nothing else. With Resume Songs on, a situation that comes back is silent again if the marker was its pick. The debug overlay's tag says `Silence, marker`.
 
 ## Meat Grinder
 
