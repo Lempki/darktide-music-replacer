@@ -327,6 +327,14 @@ describe("library.lua markers", function()
 		assert_deep_equal({ Library.find_file("event/spillway", "event/spillway/vanilla.txt") }, { "event/spillway/vanilla.txt", nil, true })
 	end)
 
+	it("counts a folder holding only markers as having no songs", function()
+		local Library = listed_library({ hub = { "a.mp3", "vanilla" }, ["event/spillway"] = { "vanilla.txt", "silence" } }, { ["hub/a.mp3"] = 200 })
+
+		assert_equal(Library.has_songs("hub"), true)
+		assert_equal(Library.has_songs("event/spillway"), false)
+		assert_equal(Library.has_songs("explore"), false)
+	end)
+
 	it("never measures a marker, and leaves it out of what the listeners are told was listed", function()
 		local engine = FakeEngine.new()
 		local Library = engine:load("modules/songs/library")

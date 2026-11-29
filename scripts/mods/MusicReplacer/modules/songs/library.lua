@@ -447,11 +447,21 @@ function Library.update(dt)
 	return scan_folders("listed the audio folders again", from_watcher)
 end
 
--- True when the folder of `folder_key`, a context or "context/override", has a listed file that Windows can play, or a Vanilla marker.
+-- True when the folder of `folder_key`, a context or "context/override", has a listed file that Windows can play, or a marker.
 -- It only reads the listing, so it is cheap enough to ask often.
 function Library.has_files(folder_key)
 	for _, file_path in ipairs(lists[folder_key] or {}) do
 		if not unplayable[file_path] then
+			return true
+		end
+	end
+	return false
+end
+
+-- True when the folder of `folder_key` has a listed song that Windows can play, leaving its markers out.
+function Library.has_songs(folder_key)
+	for _, file_path in ipairs(lists[folder_key] or {}) do
+		if not unplayable[file_path] and not Library.marker(file_path) then
 			return true
 		end
 	end

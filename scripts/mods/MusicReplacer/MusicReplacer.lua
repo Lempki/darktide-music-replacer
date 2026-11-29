@@ -790,7 +790,8 @@ local replay_requested = false -- True when the current context should play agai
 
 -- True when Let Songs Finish holds the change to `next_context` back until the song playing now ends.
 -- Only a situation that ranks no higher waits, since a fight or a boss should not wait for a calm song.
--- Only a change to the player's own songs waits, so Vanilla, Silence, and an empty folder still take over at once.
+-- Only a change to the player's own songs waits, so Vanilla, Silence, and a folder with no songs still take over at once.
+-- A folder that holds only markers has no songs, since its marker plays the game's music or silence for good.
 local function waits_for_song(next_context)
 	if not mod:get("let_songs_finish") or paused or not current_folder or not AudioClient.is_playing() then
 		return false
@@ -805,7 +806,7 @@ local function waits_for_song(next_context)
 		return false
 	end
 
-	return source_of(next_context) == "custom" and Library.has_files(folder_for(next_context))
+	return source_of(next_context) == "custom" and Library.has_songs(folder_for(next_context))
 end
 
 local function commit_pending_context()

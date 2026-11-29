@@ -4,6 +4,10 @@ What changes for players in each release of Music Replacer. The format follows [
 
 ## [Unreleased]
 
+### Fixes
+
+* With Let Songs Finish on, a switch to a situation whose folder holds only a Vanilla or Silence marker happens at once. Before, the song playing now played to its end first.
+
 ## [1.4.0] - 2026-11-29
 
 ### Features

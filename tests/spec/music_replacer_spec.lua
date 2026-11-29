@@ -2471,6 +2471,26 @@ describe("MusicReplacer.lua Let Songs Finish", function()
 		assert_equal(harness:playing(), nil)
 	end)
 
+	it("switches at once when the calmer situation's folder holds only a marker", function()
+		for _, marker in ipairs({ "vanilla", "silence" }) do
+			local harness = MainHarness.new({
+				settings = { let_songs_finish = true },
+				files = { explore = { { name = marker } }, combat = { { name = "c.mp3", duration = 200 } } },
+			})
+			harness:cold_start_to_hub()
+			harness:leave_hub()
+			harness:enter_mission("lm_cooling", "zone_3")
+			harness:state("music_combat", "normal")
+			harness:settle()
+			assert_equal(harness:playing(), "combat/c.mp3")
+
+			end_fight(harness)
+
+			assert_equal(harness:playing(), nil)
+			assert_equal(harness.overlay.options.snapshot().after_song, nil)
+		end
+	end)
+
 	it("moves on to the waiting situation with Next Song", function()
 		local harness = in_fight()
 		end_fight(harness)
