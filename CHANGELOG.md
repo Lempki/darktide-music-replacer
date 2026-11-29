@@ -9,6 +9,7 @@ What changes for players in each release of Music Replacer. The format follows [
 * With Let Songs Finish on, a switch to a situation whose folder holds only a Vanilla or Silence marker happens at once. Before, the song playing now played to its end first.
 * Remove from Rotation on the Menu situation's last song stops that song at once. Before, it played on until the situation underneath took over.
 * Even Out Loudness shows its `Even Out Loudness measured 12 songs.` notice and saves `loudness.txt` when the song it measured last is removed from rotation or deleted partway through. Before, the notice did not show, `loudness.txt` waited until the next batch or the game closed, and the next batch's notice counted the songs of both.
+* A song that Menu Volume lowers stays lowered as it fades out for the Menu situation's own songs, such as when you open a vendor with songs of its own from the Esc menu. Before, it rose back to full volume while it faded out.
 
 ## [1.4.0] - 2026-11-29
 
