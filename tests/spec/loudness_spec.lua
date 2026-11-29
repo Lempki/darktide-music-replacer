@@ -311,6 +311,42 @@ describe("loudness.lua same songs", function()
 		assert_deep_equal(counts, {})
 	end)
 
+	it("ends the batch when the song being measured last is forgotten, and starts the next batch's count from 0", function()
+		local Loudness, test = load_loudness({ ["audio/hub/a.mp3"] = 12, ["audio/hub/b.mp3"] = 100000, ["audio/hub/c.mp3"] = 12 })
+		local counts = {}
+		Loudness.on_measured(function(count) counts[#counts + 1] = count end)
+		Loudness.set_enabled(true)
+		Loudness.set_files(entries({ { "hub/a.mp3" }, { "hub/b.mp3" } }))
+		measure_all(Loudness, "hub", 10)
+		assert_equal(Loudness.is_measured("hub/a.mp3"), true)
+		assert_deep_equal({ Loudness.progress() }, { 1, 2 })
+
+		Loudness.forget("hub/b.mp3")
+
+		assert_deep_equal(counts, { 1 })
+		assert_equal(test.fs.files[CACHE]:find("hub/a.mp3", 1, true) ~= nil, true)
+
+		Loudness.set_files(entries({ { "hub/a.mp3" }, { "hub/c.mp3" } }))
+		measure_all(Loudness, "hub")
+		assert_deep_equal(counts, { 1, 1 })
+	end)
+
+	it("ends the batch when a listing leaves out the song being measured last", function()
+		local Loudness, test = load_loudness({ ["audio/hub/a.mp3"] = 12, ["audio/hub/b.mp3"] = 100000 })
+		local counts = {}
+		Loudness.on_measured(function(count) counts[#counts + 1] = count end)
+		Loudness.set_enabled(true)
+		Loudness.set_files(entries({ { "hub/a.mp3" }, { "hub/b.mp3" } }))
+		measure_all(Loudness, "hub", 10)
+		assert_equal(Loudness.is_measured("hub/a.mp3"), true)
+
+		Loudness.set_files(entries({ { "hub/a.mp3" } }))
+
+		assert_deep_equal(counts, { 1 })
+		assert_equal(test.fs.files[CACHE]:find("hub/a.mp3", 1, true) ~= nil, true)
+		assert_equal(Loudness.progress(), nil)
+	end)
+
 	it("writes loudness.txt and the summary line when the last song of a batch cannot be opened", function()
 		local Loudness, test = load_loudness({ ["audio/hub/a.mp3"] = 12, ["audio/hub/b.mp3"] = false })
 		Loudness.set_enabled(true)

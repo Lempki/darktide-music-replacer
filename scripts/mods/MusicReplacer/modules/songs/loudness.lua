@@ -238,17 +238,15 @@ local function stop_active()
 	end
 end
 
--- Counts a song that left the queue for good, whether measured, taken over from the same file, or given up on.
--- The last one of a batch writes loudness.txt and the summary line, however it ended.
-local function song_done()
-	batch_done = batch_done + 1
-
-	if unsaved_count > 0 and (unsaved_count >= SAVE_EVERY_SONGS or #pending == 0) then
+-- Writes loudness.txt every SAVE_EVERY_SONGS songs, and once nothing is left to measure, also the summary line.
+local function check_batch_end()
+	local is_batch_over = remaining_count() == 0
+	if unsaved_count > 0 and (unsaved_count >= SAVE_EVERY_SONGS or is_batch_over) then
 		unsaved_count = 0
 		save_cache()
 	end
 
-	if #pending == 0 and measured_count > 0 then
+	if is_batch_over and measured_count > 0 then
 		log(string.format("[loudness] measured %d song(s), %.1f s of measuring spread over the updates", measured_count, measured_ms / 1000))
 		local count = measured_count
 		measured_count = 0
@@ -257,6 +255,13 @@ local function song_done()
 			listener(count)
 		end
 	end
+end
+
+-- Counts a song that left the queue for good, whether measured, taken over from the same file, or given up on.
+-- The last one of a batch writes loudness.txt and the summary line, however it ended.
+local function song_done()
+	batch_done = batch_done + 1
+	check_batch_end()
 end
 
 local function finish_active()
@@ -438,6 +443,10 @@ function Loudness.forget(file_path)
 	if active and active.file_path == file_path then
 		stop_active()
 	end
+
+	-- The forgotten song can be the batch's last, so the batch ends here as it would after a measured one.
+	-- It does not count as done, since it left the progress altogether.
+	check_batch_end()
 end
 
 -- Forgets every song that could not be measured, so the next listing queues them again even though their files are unchanged.
@@ -470,6 +479,10 @@ function Loudness.set_files(entries)
 	if active and stamps[active.file_path] ~= active.stamp then
 		stop_active()
 	end
+
+	-- A listing can leave nothing to measure, such as when the song being measured was the last and its file is gone.
+	-- The batch then ends here, and results taken over from copies are written too.
+	check_batch_end()
 end
 
 -- Call every update. Measures for at most MEASURE_MS, starting with the song playing now, then its folder's and its context's songs.
