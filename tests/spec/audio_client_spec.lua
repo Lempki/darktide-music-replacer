@@ -1087,6 +1087,21 @@ describe("audio_client.lua volume", function()
 		assert_deep_equal(streams[1].gains, { 1, 0.75, 0.5, 0.75, 1 })
 	end)
 
+	it("keeps a song that fades out at the menu volume it had, while the song playing now follows the menu volume back up", function()
+		local AudioClient, _, streams = load_full_client()
+		AudioClient.play("hub/a.mp3", { fade_in = true })
+		AudioClient.set_menu_volume(0.5)
+		AudioClient.update(0.5)
+
+		AudioClient.play("menu/m.mp3", { fade_in = true })
+		AudioClient.set_menu_volume(1)
+		AudioClient.update(0.25)
+		AudioClient.update(0.25)
+
+		assert_deep_equal(streams[1].gains, { 1, 0.5, 0.5, 0.5 })
+		assert_deep_equal(streams[2].gains, { 0.5, 0.75, 1 })
+	end)
+
 	it("opens each song at its own level, and keeps it through slider changes", function()
 		local levels = { ["hub/a.mp3"] = 0.5 }
 		local AudioClient, _, streams, sliders = load_client(levels)

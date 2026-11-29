@@ -650,6 +650,34 @@ describe("MusicReplacer.lua the Menu situation", function()
 		assert_equal(harness.overlay.options.snapshot().folder, "menu/crafting_view")
 	end)
 
+	it("keeps the hub's song lowered until a vendor's own songs take over from it", function()
+		local harness = in_hub({ hub = TWO_HUB_SONGS.hub, ["menu/crafting_view"] = { { name = "hadron.mp3", duration = 240 } } },
+			{ settings = { menu_volume = 40 } })
+		local hub_song = harness:playing()
+		open_views({ { "system_view", "ingame_menu" } })
+		harness:state("options", "ingame_menu")
+		harness:settle()
+		assert_equal(harness.client.menu_volume, 0.4)
+
+		open_views({ { "crafting_view", "vendor_menu" } })
+		harness:state("options", "vendor_menu")
+		harness:wait(0.55)
+		assert_equal(harness:playing(), hub_song)
+		assert_equal(harness.client.menu_volume, 0.4)
+
+		harness:settle()
+		assert_equal(harness:playing(), "menu/crafting_view/hadron.mp3")
+		assert_equal(harness.client.menu_volume, 1)
+	end)
+
+	it("leaves the hub's song at full volume until the Esc menu's own songs take over from it", function()
+		local harness = in_hub(HUB_AND_MENU, { settings = { menu_volume = 40 } })
+
+		harness:state("options", "ingame_menu")
+		harness:wait(0.3)
+		assert_equal(harness.client.menu_volume, 1)
+	end)
+
 	it("tells the overlay the situation underneath, and which of the menu's names plays, has a folder, or has none", function()
 		local harness = in_hub({
 			hub = TWO_HUB_SONGS.hub,

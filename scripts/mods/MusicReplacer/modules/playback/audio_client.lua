@@ -49,7 +49,7 @@ local log = function() end
 -- The current song, or nil.
 -- Fields: stream, file_path, loop, effects, speed, level, share, end_fade_seconds, measured, duration, on_finished, elapsed, end_fading.
 local current = nil
-local outgoing = {} -- { stream, file_path, loop, level, share, parked_elapsed } for songs fading out or parked, after a switch or a stop.
+local outgoing = {} -- { stream, file_path, loop, level, share, menu_level, parked_elapsed } for songs fading out or parked.
 local finished_elapsed = 0 -- The last finished track's elapsed time, which on_finished reads through elapsed().
 local finished_duration = nil -- The last finished track's length, which on_finished reads through duration().
 local gain = 1
@@ -200,12 +200,18 @@ local function read_sliders()
 	return master, music
 end
 
--- The game's master and music sliders, the Custom Music Volume setting, and the menu fade, as a linear amplitude scale.
+-- The game's master and music sliders and the Custom Music Volume setting, as a linear amplitude scale.
+local function base_gain()
+	return current_master_slider * current_music_slider / 10000 * volume
+end
+
+-- The base gain with the menu fade, which only the song playing now follows.
 local function current_gain()
-	return current_master_slider * current_music_slider / 10000 * volume * menu_level
+	return base_gain() * menu_level
 end
 
 -- Reads the sliders and sets every stream's gain at once.
+-- A song fading out keeps the menu fade it had when it began, so the menu volume lifting as Menu's song takes over does not raise it.
 local function apply_gain()
 	current_master_slider, current_music_slider = read_sliders()
 	gain = current_gain()
@@ -213,8 +219,9 @@ local function apply_gain()
 	if current and current.stream then
 		current.stream:set_gain(gain * current.level * current.share)
 	end
+	local base = base_gain()
 	for _, entry in ipairs(outgoing) do
-		entry.stream:set_gain(gain * entry.level * entry.share)
+		entry.stream:set_gain(base * entry.menu_level * entry.level * entry.share)
 	end
 end
 
@@ -288,7 +295,8 @@ end
 local function fade_out(entry, seconds)
 	entry.stream:fade_to(0, seconds)
 	outgoing[#outgoing + 1] = {
-		stream = entry.stream, file_path = entry.file_path, loop = entry.loop, level = entry.level, share = entry.share, parked_elapsed = nil,
+		stream = entry.stream, file_path = entry.file_path, loop = entry.loop, level = entry.level, share = entry.share,
+		menu_level = menu_level, parked_elapsed = nil,
 	}
 end
 

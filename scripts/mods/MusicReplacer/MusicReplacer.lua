@@ -220,10 +220,12 @@ local MENU_CLOSED_SECONDS = 0.5
 local menu_closed_elapsed = MENU_CLOSED_SECONDS
 
 -- Menu's own songs are chosen for the menu, so only the situation underneath plays lowered.
+-- While Menu waits to take over, the song underneath keeps its level, so it neither swells nor dips before it fades out.
 local function menu_volume(dt)
-	if Context.menu_open() and Context.current() ~= "menu" and current_context ~= "menu" then
+	local is_menu_waiting = Context.current() == "menu" and current_context ~= "menu"
+	if Context.menu_open() and current_context ~= "menu" and not is_menu_waiting then
 		menu_closed_elapsed = 0
-	else
+	elseif not is_menu_waiting then
 		menu_closed_elapsed = menu_closed_elapsed + dt
 	end
 
