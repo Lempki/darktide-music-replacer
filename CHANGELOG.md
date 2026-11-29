@@ -7,6 +7,7 @@ What changes for players in each release of Music Replacer. The format follows [
 ### Fixes
 
 * With Let Songs Finish on, a switch to a situation whose folder holds only a Vanilla or Silence marker happens at once. Before, the song playing now played to its end first.
+* Remove from Rotation on the Menu situation's last song stops that song at once. Before, it played on until the situation underneath took over.
 
 ## [1.4.0] - 2026-11-29
 
