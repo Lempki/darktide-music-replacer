@@ -743,10 +743,10 @@ local strings = {
 			"Each song is measured once in the background and remembered. " ..
 			"A song not measured yet plays at its own level, and a quiet song is only raised as far as it can go without distorting.",
 	},
-	menu_volume = {
-		en = "Menu Volume",
+	lowered_volume = {
+		en = "Lowered Volume",
 	},
-	menu_volume_tooltip = {
+	lowered_volume_tooltip = {
 		en = "How loud your songs play while a menu is open, such as the Esc menu, the Operative Menu, the Mission Terminal, or a vendor.\n\n" ..
 			"It is a share of the Custom Music Volume. Songs from the Menu situation's own folders play at full volume. " ..
 			highlight("100%%") .. " keeps the music at full volume in menus.",

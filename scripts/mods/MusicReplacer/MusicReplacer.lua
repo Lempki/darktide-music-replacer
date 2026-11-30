@@ -229,7 +229,7 @@ local function menu_volume(dt)
 		menu_closed_elapsed = menu_closed_elapsed + dt
 	end
 
-	return menu_closed_elapsed < MENU_CLOSED_SECONDS and mod:get("menu_volume") / 100 or 1
+	return menu_closed_elapsed < MENU_CLOSED_SECONDS and mod:get("lowered_volume") / 100 or 1
 end
 
 -- The setting each choice a situation can make for itself follows by default: Playback's Shuffle and Repeat Song.
@@ -1397,7 +1397,7 @@ local function overlay_snapshot()
 		duration = duration,
 		volume = volume,
 		menu_level = menu_level,
-		menu_volume = mod:get("menu_volume") / 100,
+		lowered_volume = mod:get("lowered_volume") / 100,
 		song_level = song_level,
 		song_measured = song_measured,
 		evening_out = mod:get("normalize_loudness") == true,

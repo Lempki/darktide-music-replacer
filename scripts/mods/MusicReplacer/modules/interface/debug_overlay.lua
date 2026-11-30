@@ -97,16 +97,16 @@ local function song_loudness(snapshot)
 	return string.format("%+.1f dB", decibels(snapshot.song_level or 1))
 end
 
--- The menu lowering while it is under way or done, and the song's own level while Even Out Loudness is on.
+-- How far Lowered Volume lowers the music, while the fade is under way or done, and the song's own level while Even Out Loudness is on.
 -- The settings that stay the same are left out, so the line only speaks when something changes what you hear.
 local function level_words(snapshot)
 	local words = {}
 	local menu_level = snapshot.menu_level or 1
 	if menu_level < 1 then
-		if percent(menu_level) == percent(snapshot.menu_volume or 1) then
-			words[#words + 1] = "menu lowered"
+		if percent(menu_level) == percent(snapshot.lowered_volume or 1) then
+			words[#words + 1] = "lowered"
 		else
-			words[#words + 1] = string.format("menu %d%%", percent(menu_level))
+			words[#words + 1] = string.format("lowered %d%%", percent(menu_level))
 		end
 	end
 	local loudness = song_loudness(snapshot)
@@ -121,7 +121,7 @@ local SOURCE_TAGS = { custom = "Custom", game = "Vanilla", silence = "Silence" }
 
 -- What the overlay shows for a snapshot from MusicReplacer.lua, as plain fields for the element to draw.
 -- A field of the view is only set when it is shown, and idle says what plays while no song of yours does.
--- The Ducked marker lights while anything lowers the music, its fades included, so it says why the meter reads lower.
+-- The Lowered marker lights while anything lowers the music, its fades included, so it says why the meter reads lower.
 function DebugOverlay.view(snapshot)
 	local view = { title = "Music Replacer" }
 
@@ -231,7 +231,7 @@ function DebugOverlay.view(snapshot)
 	end
 
 	view.level = level_words(snapshot)
-	view.ducked = (snapshot.menu_level or 1) < 1
+	view.lowered = (snapshot.menu_level or 1) < 1
 	view.evening_out = snapshot.evening_out == true
 	view.loudness = song_loudness(snapshot)
 

@@ -68,7 +68,7 @@ local function full_snapshot()
 		position = 83.4,
 		duration = 265.6,
 		volume = 1,
-		menu_volume = 0.5,
+		lowered_volume = 0.5,
 		menu_level = 1,
 		song_level = 10 ^ (-7.9 / 20),
 		evening_out = true,
@@ -114,26 +114,26 @@ describe("debug_overlay.lua view", function()
 		assert_equal(DebugOverlay.view(snapshot).level, "")
 
 		snapshot.menu_level = 0.72
-		assert_equal(DebugOverlay.view(snapshot).level, "menu 72%")
+		assert_equal(DebugOverlay.view(snapshot).level, "lowered 72%")
 
 		snapshot.menu_level = 0.5
 		snapshot.evening_out = true
-		assert_equal(DebugOverlay.view(snapshot).level, "menu lowered, -7.9 dB")
+		assert_equal(DebugOverlay.view(snapshot).level, "lowered, -7.9 dB")
 	end)
 
-	it("lights the Ducked marker while anything lowers the music, its fades included, and the loudness marker while evening out", function()
+	it("lights the Lowered marker while anything lowers the music, its fades included, and the loudness marker while evening out", function()
 		local DebugOverlay = load_overlay(new_constant_elements())
 		local snapshot = full_snapshot()
 
 		local view = DebugOverlay.view(snapshot)
-		assert_equal(view.ducked, false)
+		assert_equal(view.lowered, false)
 		assert_equal(view.evening_out, true)
 		assert_equal(view.loudness, "-7.9 dB")
 
 		snapshot.menu_level = 0.8
 		snapshot.evening_out = false
 		view = DebugOverlay.view(snapshot)
-		assert_equal(view.ducked, true)
+		assert_equal(view.lowered, true)
 		assert_equal(view.evening_out, false)
 		assert_equal(view.loudness, nil)
 	end)

@@ -6,6 +6,12 @@
 local Contexts = get_mod("MusicReplacer"):io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/contexts")
 local Reverb = get_mod("MusicReplacer"):io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/playback/reverb")
 local EffectProfiles = get_mod("MusicReplacer"):io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/playback/effect_profiles")
+local OldSettings = get_mod("MusicReplacer"):io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/interface/old_settings")
+
+-- Renamed settings keep the player's value, which only works here, before DMF writes the defaults of the new IDs.
+OldSettings.rename(get_mod("MusicReplacer"), {
+	{ from = "menu_volume", to = "lowered_volume" },
+})
 
 -- The Reverb Room dropdown's options, made anew for every dropdown.
 -- DMF keeps a dropdown's options table and replaces each option's text with its translation in place.
@@ -505,9 +511,9 @@ return {
 						unit_text = "percent_unit",
 					},
 					{
-						setting_id = "menu_volume",
+						setting_id = "lowered_volume",
 						type = "numeric",
-						tooltip = "menu_volume_tooltip",
+						tooltip = "lowered_volume_tooltip",
 						default_value = 50,
 						range = { 0, 100 },
 						decimals_number = 0,

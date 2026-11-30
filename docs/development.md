@@ -164,7 +164,8 @@ darktide-music-replacer/
 │       │   ├── messages.lua             # Builds each on-screen message from its localized text, and finds the song name it holds.
 │       │   ├── fonts.lua                # Gives the mod's texts fonts for every alphabet, loading the game's own as names need them.
 │       │   ├── debug_overlay.lua        # Builds the debug overlay's text and keeps its element on screen.
-│       │   └── debug_overlay_element.lua # The debug overlay's on-screen element.
+│       │   ├── debug_overlay_element.lua # The debug overlay's on-screen element.
+│       │   └── old_settings.lua         # Carries a renamed setting's saved value over to its new ID once.
 │       └── diagnostics/
 │           ├── diagnostic_log.lua       # Writes diagnostic.log, keeping the previous launch's, with detailed lines on request.
 │           ├── event_probe.lua          # Logs the game's Wwise event names, and changes nothing.

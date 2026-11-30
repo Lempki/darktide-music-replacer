@@ -163,8 +163,8 @@ local passes = {
 	rect_pass("progress", TEXT_COLOR, 2),
 	text_pass("time", "proxima_nova_medium", 13, SOFT_COLOR),
 	text_pass("level_label", "proxima_nova_medium", 13, DIM_COLOR),
-	rect_pass("ducked_background", MARKER_OFF.background, 1),
-	text_pass("ducked", "proxima_nova_bold", 11, MARKER_OFF.text, "center"),
+	rect_pass("lowered_background", MARKER_OFF.background, 1),
+	text_pass("lowered", "proxima_nova_bold", 11, MARKER_OFF.text, "center"),
 	rect_pass("evening_background", MARKER_OFF.background, 1),
 	text_pass("evening", "proxima_nova_bold", 11, MARKER_OFF.text, "center"),
 	text_pass("loudness", "proxima_nova_medium", 13, SOFT_COLOR),
@@ -341,7 +341,7 @@ return function(DebugOverlay, Fonts)
 		content.song = view.song or view.idle or ""
 		content.time = view.time or ""
 		content.level_label = "Level"
-		content.ducked = "Ducked"
+		content.lowered = "Lowered"
 		content.evening = "Loudness"
 		content.loudness = view.loudness or ""
 		content.waiting_label = "Waiting"
@@ -367,9 +367,9 @@ return function(DebugOverlay, Fonts)
 		style.tag_background.color = tag_colors.background
 		style.tag.text_color = tag_colors.text
 		style.song.text_color = view.song and TEXT_COLOR or DIM_COLOR
-		local ducked_colors = view.ducked and MARKER_ON or MARKER_OFF
-		style.ducked_background.color = ducked_colors.background
-		style.ducked.text_color = ducked_colors.text
+		local lowered_colors = view.lowered and MARKER_ON or MARKER_OFF
+		style.lowered_background.color = lowered_colors.background
+		style.lowered.text_color = lowered_colors.text
 		local underneath_colors = TAG_COLORS[view.underneath_kind] or TAG_COLORS.custom
 		style.underneath_tag_background.color = underneath_colors.background
 		style.underneath_tag.text_color = underneath_colors.text
@@ -385,12 +385,12 @@ return function(DebugOverlay, Fonts)
 		local waiting_bar_width = WAITING_BAR_WIDTH * s
 		local situation_width = self:_text_width(ui_renderer, "situation", content.situation)
 		local tag_width = view.tag and self:_text_width(ui_renderer, "tag", content.tag) + 12 * s or 0
-		local ducked_width = self:_text_width(ui_renderer, "ducked", content.ducked) + 10 * s
+		local lowered_width = self:_text_width(ui_renderer, "lowered", content.lowered) + 10 * s
 		local evening_width = self:_text_width(ui_renderer, "evening", content.evening) + 10 * s
 		local marker_gap = 4 * s
 
 		-- The progress bar ends where the Loudness marker ends, and the time and the level share the column after both.
-		local markers_end = label_width + meter_width + gap + ducked_width + marker_gap + evening_width
+		local markers_end = label_width + meter_width + gap + lowered_width + marker_gap + evening_width
 		local column_width = math.max(
 			self:_text_width(ui_renderer, "time", LONGEST_TIME), self:_text_width(ui_renderer, "loudness", LONGEST_LOUDNESS))
 
@@ -501,10 +501,10 @@ return function(DebugOverlay, Fonts)
 				local segment_x = x + label_width + (index - 1) * (SEGMENT_WIDTH + SEGMENT_GAP) * s
 				self:_box("segment_" .. index, segment_x, y, row, SEGMENT_WIDTH * s, SEGMENT_HEIGHT * s)
 			end
-			local ducked_x = x + label_width + meter_width + gap
-			self:_box("ducked_background", ducked_x, y, row, ducked_width, 15 * s)
-			self:_text("ducked", ducked_x, y, row, ducked_width)
-			local evening_x = ducked_x + ducked_width + marker_gap
+			local lowered_x = x + label_width + meter_width + gap
+			self:_box("lowered_background", lowered_x, y, row, lowered_width, 15 * s)
+			self:_text("lowered", lowered_x, y, row, lowered_width)
+			local evening_x = lowered_x + lowered_width + marker_gap
 			self:_box("evening_background", evening_x, y, row, evening_width, 15 * s)
 			self:_text("evening", evening_x, y, row, evening_width)
 			self:_text("loudness", x + markers_end + gap, y, row)

@@ -591,8 +591,8 @@ describe("MusicReplacer.lua volume", function()
 		assert_equal(harness.client.volume, 0.3)
 	end)
 
-	it("lowers the music to the Menu Volume while a menu is open, and raises it once the menu closes", function()
-		local harness = in_hub(nil, { settings = { menu_volume = 40 } })
+	it("lowers the music to the Lowered Volume while a menu is open, and raises it once the menu closes", function()
+		local harness = in_hub(nil, { settings = { lowered_volume = 40 } })
 		assert_equal(harness.client.menu_volume, 1)
 
 		harness:state("options", "ingame_menu")
@@ -605,7 +605,7 @@ describe("MusicReplacer.lua volume", function()
 	end)
 
 	it("keeps the music lowered while moving from one menu to another", function()
-		local harness = in_hub(nil, { settings = { menu_volume = 40 } })
+		local harness = in_hub(nil, { settings = { lowered_volume = 40 } })
 		harness:state("options", "vendor_menu")
 		harness:tick(0.1)
 
@@ -652,7 +652,7 @@ describe("MusicReplacer.lua the Menu situation", function()
 
 	it("keeps the hub's song lowered until a vendor's own songs take over from it", function()
 		local harness = in_hub({ hub = TWO_HUB_SONGS.hub, ["menu/crafting_view"] = { { name = "hadron.mp3", duration = 240 } } },
-			{ settings = { menu_volume = 40 } })
+			{ settings = { lowered_volume = 40 } })
 		local hub_song = harness:playing()
 		open_views({ { "system_view", "ingame_menu" } })
 		harness:state("options", "ingame_menu")
@@ -671,7 +671,7 @@ describe("MusicReplacer.lua the Menu situation", function()
 	end)
 
 	it("leaves the hub's song at full volume until the Esc menu's own songs take over from it", function()
-		local harness = in_hub(HUB_AND_MENU, { settings = { menu_volume = 40 } })
+		local harness = in_hub(HUB_AND_MENU, { settings = { lowered_volume = 40 } })
 
 		harness:state("options", "ingame_menu")
 		harness:wait(0.3)
@@ -800,8 +800,8 @@ describe("MusicReplacer.lua the Menu situation", function()
 		assert_equal(harness:playing(), nil)
 	end)
 
-	it("plays Menu's own songs at full volume, and lowers only the situation's songs to the Menu Volume", function()
-		local harness = in_hub(HUB_AND_MENU, { settings = { menu_volume = 40 } })
+	it("plays Menu's own songs at full volume, and lowers only the situation's songs to the Lowered Volume", function()
+		local harness = in_hub(HUB_AND_MENU, { settings = { lowered_volume = 40 } })
 
 		harness:state("options", "ingame_menu")
 		harness:settle()
@@ -811,7 +811,7 @@ describe("MusicReplacer.lua the Menu situation", function()
 	end)
 
 	it("keeps the score screen's songs at full volume, since the score screen is no menu", function()
-		local harness = MainHarness.new({ settings = { menu_volume = 40 }, files = {
+		local harness = MainHarness.new({ settings = { lowered_volume = 40 }, files = {
 			explore = { { name = "x.mp3", duration = 300 } },
 			victory = { { name = "v.mp3", duration = 300 } },
 			menu = { { name = "m.mp3", duration = 240 } },
