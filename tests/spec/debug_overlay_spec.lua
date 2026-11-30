@@ -69,7 +69,7 @@ local function full_snapshot()
 		duration = 265.6,
 		volume = 1,
 		lowered_volume = 0.5,
-		menu_level = 1,
+		lowered_level = 1,
 		song_level = 10 ^ (-7.9 / 20),
 		evening_out = true,
 	}
@@ -113,10 +113,10 @@ describe("debug_overlay.lua view", function()
 		snapshot.evening_out = false
 		assert_equal(DebugOverlay.view(snapshot).level, "")
 
-		snapshot.menu_level = 0.72
+		snapshot.lowered_level = 0.72
 		assert_equal(DebugOverlay.view(snapshot).level, "lowered 72%")
 
-		snapshot.menu_level = 0.5
+		snapshot.lowered_level = 0.5
 		snapshot.evening_out = true
 		assert_equal(DebugOverlay.view(snapshot).level, "lowered, -7.9 dB")
 	end)
@@ -130,7 +130,7 @@ describe("debug_overlay.lua view", function()
 		assert_equal(view.evening_out, true)
 		assert_equal(view.loudness, "-7.9 dB")
 
-		snapshot.menu_level = 0.8
+		snapshot.lowered_level = 0.8
 		snapshot.evening_out = false
 		view = DebugOverlay.view(snapshot)
 		assert_equal(view.lowered, true)

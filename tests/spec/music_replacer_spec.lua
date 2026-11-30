@@ -593,15 +593,15 @@ describe("MusicReplacer.lua volume", function()
 
 	it("lowers the music to the Lowered Volume while a menu is open, and raises it once the menu closes", function()
 		local harness = in_hub(nil, { settings = { lowered_volume = 40 } })
-		assert_equal(harness.client.menu_volume, 1)
+		assert_equal(harness.client.lowered_target, 1)
 
 		harness:state("options", "ingame_menu")
 		harness:tick(0.1)
-		assert_equal(harness.client.menu_volume, 0.4)
+		assert_equal(harness.client.lowered_target, 0.4)
 
 		harness:state("options", "None")
 		harness:wait(0.6)
-		assert_equal(harness.client.menu_volume, 1)
+		assert_equal(harness.client.lowered_target, 1)
 	end)
 
 	it("keeps the music lowered while moving from one menu to another", function()
@@ -611,11 +611,11 @@ describe("MusicReplacer.lua volume", function()
 
 		harness:state("options", "None")
 		harness:wait(0.3)
-		assert_equal(harness.client.menu_volume, 0.4)
+		assert_equal(harness.client.lowered_target, 0.4)
 
 		harness:state("options", "ingame_menu")
 		harness:wait(1)
-		assert_equal(harness.client.menu_volume, 0.4)
+		assert_equal(harness.client.lowered_target, 0.4)
 	end)
 end)
 
@@ -657,17 +657,17 @@ describe("MusicReplacer.lua the Menu situation", function()
 		open_views({ { "system_view", "ingame_menu" } })
 		harness:state("options", "ingame_menu")
 		harness:settle()
-		assert_equal(harness.client.menu_volume, 0.4)
+		assert_equal(harness.client.lowered_target, 0.4)
 
 		open_views({ { "crafting_view", "vendor_menu" } })
 		harness:state("options", "vendor_menu")
 		harness:wait(0.55)
 		assert_equal(harness:playing(), hub_song)
-		assert_equal(harness.client.menu_volume, 0.4)
+		assert_equal(harness.client.lowered_target, 0.4)
 
 		harness:settle()
 		assert_equal(harness:playing(), "menu/crafting_view/hadron.mp3")
-		assert_equal(harness.client.menu_volume, 1)
+		assert_equal(harness.client.lowered_target, 1)
 	end)
 
 	it("leaves the hub's song at full volume until the Esc menu's own songs take over from it", function()
@@ -675,7 +675,7 @@ describe("MusicReplacer.lua the Menu situation", function()
 
 		harness:state("options", "ingame_menu")
 		harness:wait(0.3)
-		assert_equal(harness.client.menu_volume, 1)
+		assert_equal(harness.client.lowered_target, 1)
 	end)
 
 	it("tells the overlay the situation underneath, and which of the menu's names plays, has a folder, or has none", function()
@@ -807,7 +807,7 @@ describe("MusicReplacer.lua the Menu situation", function()
 		harness:settle()
 
 		assert_equal(harness:playing(), "menu/m.mp3")
-		assert_equal(harness.client.menu_volume, 1)
+		assert_equal(harness.client.lowered_target, 1)
 	end)
 
 	it("keeps the score screen's songs at full volume, since the score screen is no menu", function()
@@ -829,7 +829,7 @@ describe("MusicReplacer.lua the Menu situation", function()
 		harness:settle()
 
 		assert_equal(harness:playing(), "victory/v.mp3")
-		assert_equal(harness.client.menu_volume, 1)
+		assert_equal(harness.client.lowered_target, 1)
 	end)
 end)
 

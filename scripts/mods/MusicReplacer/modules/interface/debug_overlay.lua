@@ -101,12 +101,12 @@ end
 -- The settings that stay the same are left out, so the line only speaks when something changes what you hear.
 local function level_words(snapshot)
 	local words = {}
-	local menu_level = snapshot.menu_level or 1
-	if menu_level < 1 then
-		if percent(menu_level) == percent(snapshot.lowered_volume or 1) then
+	local lowered_level = snapshot.lowered_level or 1
+	if lowered_level < 1 then
+		if percent(lowered_level) == percent(snapshot.lowered_volume or 1) then
 			words[#words + 1] = "lowered"
 		else
-			words[#words + 1] = string.format("lowered %d%%", percent(menu_level))
+			words[#words + 1] = string.format("lowered %d%%", percent(lowered_level))
 		end
 	end
 	local loudness = song_loudness(snapshot)
@@ -231,7 +231,7 @@ function DebugOverlay.view(snapshot)
 	end
 
 	view.level = level_words(snapshot)
-	view.lowered = (snapshot.menu_level or 1) < 1
+	view.lowered = (snapshot.lowered_level or 1) < 1
 	view.evening_out = snapshot.evening_out == true
 	view.loudness = song_loudness(snapshot)
 

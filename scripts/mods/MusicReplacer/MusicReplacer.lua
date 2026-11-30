@@ -221,7 +221,7 @@ local menu_closed_elapsed = MENU_CLOSED_SECONDS
 
 -- Menu's own songs are chosen for the menu, so only the situation underneath plays lowered.
 -- While Menu waits to take over, the song underneath keeps its level, so it neither swells nor dips before it fades out.
-local function menu_volume(dt)
+local function lowered_target_now(dt)
 	local is_menu_waiting = Context.current() == "menu" and current_context ~= "menu"
 	if Context.menu_open() and current_context ~= "menu" and not is_menu_waiting then
 		menu_closed_elapsed = 0
@@ -1352,7 +1352,7 @@ local function overlay_snapshot()
 	end
 
 	local hold, hold_seconds, hold_length = Context.hold()
-	local volume, menu_level, song_level, song_measured = AudioClient.levels()
+	local volume, lowered_level, song_level, song_measured = AudioClient.levels()
 	local song = (AudioClient.is_playing() or paused) and playing_track and playing_track.file_path or nil
 
 	-- AudioClient no longer holds a paused song, so its length comes from the library.
@@ -1396,7 +1396,7 @@ local function overlay_snapshot()
 		position = song_position(),
 		duration = duration,
 		volume = volume,
-		menu_level = menu_level,
+		lowered_level = lowered_level,
 		lowered_volume = mod:get("lowered_volume") / 100,
 		song_level = song_level,
 		song_measured = song_measured,
@@ -1768,7 +1768,7 @@ mod.update = function(dt)
 		Loudness.update(playing_track and playing_track.file_path, current_folder, current_context)
 	end
 
-	AudioClient.set_menu_volume(menu_volume(dt))
+	AudioClient.set_lowered_target(lowered_target_now(dt))
 	AudioClient.update(dt)
 
 	-- The position is kept on every tick, since the song is already gone by the time playback is found to have stopped.

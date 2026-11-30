@@ -133,7 +133,7 @@ end
 -- `available` turns playback off and on, and `position` is what AudioClient.position() reports.
 -- `song_measured` is what AudioClient.levels() reports about the song's level.
 local function new_audio_client()
-	local client = { plays = {}, stops = 0, available = true, position = 0, elapsed = 0, current = nil, shut_down = false, volume = nil, menu_volume = nil }
+	local client = { plays = {}, stops = 0, available = true, position = 0, elapsed = 0, current = nil, shut_down = false, volume = nil, lowered_target = nil }
 
 	function client.init() end
 	function client.error() return "no audio output" end
@@ -142,7 +142,7 @@ local function new_audio_client()
 	function client.shutdown() client.shut_down = true end
 	function client.set_volume(scale) client.volume = scale end
 	function client.set_fade_seconds(seconds) client.fade_seconds = seconds end
-	function client.set_menu_volume(target) client.menu_volume = target end
+	function client.set_lowered_target(target) client.lowered_target = target end
 	function client.refresh_levels() client.levels_refreshed = (client.levels_refreshed or 0) + 1 end
 	function client.try_again() client.tries_again = (client.tries_again or 0) + 1 end
 
@@ -227,7 +227,7 @@ local function new_audio_client()
 	end
 
 	function module.levels()
-		return client.volume or 1, client.menu_volume or 1, 1, client.song_measured
+		return client.volume or 1, client.lowered_target or 1, 1, client.song_measured
 	end
 
 	function module.meter()

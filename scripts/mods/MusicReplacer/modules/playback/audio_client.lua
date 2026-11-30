@@ -1,7 +1,7 @@
 -- Plays the music inside the game through player.lua, one song at a time with crossfades between them.
 -- A switch is a true crossfade: the outgoing song fades out while the incoming one fades in.
 -- The volume sliders set every stream's gain directly, up or down, so no slider change restarts a song.
--- The Custom Music Volume setting and an open menu scale that gain too, the menu with a short fade.
+-- The Custom Music Volume setting and Lowered Volume scale that gain too, Lowered Volume with a short fade.
 -- Each song also has its own level, from evening out its loudness, which it keeps from its start.
 -- A file that cannot be opened behaves like a track that ended at once, so MusicReplacer.lua's quick-end guard handles it.
 -- When the audio device is lost and XAudio2 cannot follow, the engine is rebuilt and the song resumes where it was.
@@ -17,8 +17,8 @@ local AudioClient = {}
 local fade_seconds = 2
 local STOP_FADE_SECONDS = 0.5
 
--- How long the music takes to go down to its menu volume, or back up.
-local MENU_FADE_SECONDS = 0.5
+-- How long the music takes to go down to Lowered Volume, or back up.
+local LOWER_FADE_SECONDS = 0.5
 
 -- How long a faded-out song stays parked, since most returns, like combat after a lull, come sooner.
 -- Each parked song holds its 4-second buffer pool, about 0.7 MB for 44.1 kHz stereo, which grows with the rate and channels.
@@ -49,16 +49,16 @@ local log = function() end
 -- The current song, or nil.
 -- Fields: stream, file_path, loop, effects, speed, level, share, end_fade_seconds, measured, duration, on_finished, elapsed, end_fading.
 local current = nil
-local outgoing = {} -- { stream, file_path, loop, level, share, menu_level, parked_elapsed } for songs fading out or parked.
+local outgoing = {} -- { stream, file_path, loop, level, share, lowered_level, parked_elapsed } for songs fading out or parked.
 local finished_elapsed = 0 -- The last finished track's elapsed time, which on_finished reads through elapsed().
 local finished_duration = nil -- The last finished track's length, which on_finished reads through duration().
 local gain = 1
 local current_master_slider = nil
 local current_music_slider = nil
 local volume = 1 -- The Custom Music Volume setting, as a linear amplitude scale.
-local menu_target = 1 -- The menu volume while a menu is open, else 1.
-local menu_level = 1 -- Where the fade toward menu_target is now.
-local menu_rate = 0 -- How far menu_level moves per second.
+local lowered_target = 1 -- The Lowered Volume while the music is lowered, else 1.
+local lowered_level = 1 -- Where the fade toward lowered_target is now.
+local lowered_rate = 0 -- How far lowered_level moves per second.
 local recoveries = 0
 local healthy_elapsed = 0
 local retry_elapsed = 0
@@ -131,10 +131,10 @@ function AudioClient.duration()
 	return finished_duration
 end
 
--- The Custom Music Volume, the menu lowering where its fade is now, and the current song's own level, as linear scales.
+-- The Custom Music Volume, the lowering where its fade is now, and the current song's own level, as linear scales.
 -- The fourth value tells whether the current song's level came from a measurement, and is nil while no song plays.
 function AudioClient.levels()
-	return volume, menu_level, current and current.level or 1, current and current.measured
+	return volume, lowered_level, current and current.level or 1, current and current.measured
 end
 
 -- How loud the music sounds now, as a share of full scale, for the debug overlay's meter.
@@ -205,13 +205,13 @@ local function base_gain()
 	return current_master_slider * current_music_slider / 10000 * volume
 end
 
--- The base gain with the menu fade, which only the song playing now follows.
+-- The base gain with the lowering fade, which only the song playing now follows.
 local function current_gain()
-	return base_gain() * menu_level
+	return base_gain() * lowered_level
 end
 
 -- Reads the sliders and sets every stream's gain at once.
--- A song fading out keeps the menu fade it had when it began, so the menu volume lifting as Menu's song takes over does not raise it.
+-- A song fading out keeps the lowering it had when it began, so the music rising as Menu's song takes over does not raise it.
 local function apply_gain()
 	current_master_slider, current_music_slider = read_sliders()
 	gain = current_gain()
@@ -221,23 +221,23 @@ local function apply_gain()
 	end
 	local base = base_gain()
 	for _, entry in ipairs(outgoing) do
-		entry.stream:set_gain(base * entry.menu_level * entry.level * entry.share)
+		entry.stream:set_gain(base * entry.lowered_level * entry.level * entry.share)
 	end
 end
 
--- Moves menu_level toward menu_target. Returns true while it moves.
-local function move_menu_level(dt)
-	if menu_level == menu_target then
+-- Moves lowered_level toward lowered_target. Returns true while it moves.
+local function move_lowered_level(dt)
+	if lowered_level == lowered_target then
 		return false
 	end
 
-	local step = menu_rate * dt
-	if math.abs(menu_target - menu_level) <= step then
-		menu_level = menu_target
-	elseif menu_target > menu_level then
-		menu_level = menu_level + step
+	local step = lowered_rate * dt
+	if math.abs(lowered_target - lowered_level) <= step then
+		lowered_level = lowered_target
+	elseif lowered_target > lowered_level then
+		lowered_level = lowered_level + step
 	else
-		menu_level = menu_level - step
+		lowered_level = lowered_level - step
 	end
 	return true
 end
@@ -284,11 +284,11 @@ function AudioClient.refresh_levels()
 	apply_gain()
 end
 
--- Sets the level to fade to while a menu is open, or 1 while none is. Call every tick.
-function AudioClient.set_menu_volume(target)
-	if target ~= menu_target then
-		menu_target = target
-		menu_rate = math.abs(menu_target - menu_level) / MENU_FADE_SECONDS
+-- Sets the level to fade to while the music is lowered, or 1 while it is not. Call every tick.
+function AudioClient.set_lowered_target(target)
+	if target ~= lowered_target then
+		lowered_target = target
+		lowered_rate = math.abs(lowered_target - lowered_level) / LOWER_FADE_SECONDS
 	end
 end
 
@@ -296,7 +296,7 @@ local function fade_out(entry, seconds)
 	entry.stream:fade_to(0, seconds)
 	outgoing[#outgoing + 1] = {
 		stream = entry.stream, file_path = entry.file_path, loop = entry.loop, level = entry.level, share = entry.share,
-		menu_level = menu_level, parked_elapsed = nil,
+		lowered_level = lowered_level, parked_elapsed = nil,
 	}
 end
 
@@ -716,7 +716,7 @@ local function log_stats(dt)
 	end
 end
 
--- Call every tick: follows the sliders and the menu volume, moves fades, refills queues, and finishes ended tracks.
+-- Call every tick: follows the sliders and the lowering, moves fades, refills queues, and finishes ended tracks.
 function AudioClient.update(dt)
 	if not Player then
 		return
@@ -741,7 +741,7 @@ function AudioClient.update(dt)
 	Player.free_idle_effects(dt)
 
 	local master, music = read_sliders()
-	if move_menu_level(dt) or master ~= current_master_slider or music ~= current_music_slider then
+	if move_lowered_level(dt) or master ~= current_master_slider or music ~= current_music_slider then
 		apply_gain()
 	end
 
