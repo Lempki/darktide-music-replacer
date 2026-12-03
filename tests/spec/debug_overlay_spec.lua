@@ -138,6 +138,17 @@ describe("debug_overlay.lua view", function()
 		assert_equal(view.loudness, nil)
 	end)
 
+	it("names why the music is lowered only while the Lowered marker is lit", function()
+		local DebugOverlay = load_overlay(new_constant_elements())
+		local snapshot = full_snapshot()
+		snapshot.lowered_reason = "dialogue"
+
+		assert_equal(DebugOverlay.view(snapshot).lowered_reason, nil)
+
+		snapshot.lowered_level = 0.8
+		assert_equal(DebugOverlay.view(snapshot).lowered_reason, "dialogue")
+	end)
+
 	it("says the song is not measured instead of its level while evening out plays it at its own level", function()
 		local DebugOverlay = load_overlay(new_constant_elements())
 		local snapshot = full_snapshot()

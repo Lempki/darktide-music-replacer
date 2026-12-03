@@ -69,6 +69,12 @@ local WAITING_TRACK_COLOR = { 255, 70, 56, 32 }
 -- The markers beside the meter, greyed out until the music is lowered or Even Out Loudness is on, when they light up.
 local MARKER_OFF = { background = { 255, 40, 42, 38 }, text = { 255, 110, 110, 105 } }
 local MARKER_ON = { background = { 255, 78, 64, 30 }, text = { 255, 230, 196, 120 } }
+-- The Lowered marker lights blue, so it stays apart from the gold Loudness marker beside it, also for red-green color blindness.
+local MARKER_LOWERED = { background = { 255, 30, 52, 78 }, text = { 255, 140, 190, 235 } }
+
+-- The Lowered marker's word, by why the music is lowered, and "Lowered" while nothing lowers it.
+-- The marker is as wide as the longest word, so the row stays still as the word changes.
+local LOWERED_WORDS = { idle = "Lowered", menu = "Menu", dialogue = "Dialogue" }
 
 -- The rows with a bar always show, so the overlay keeps its height, and are greyed out like the markers while nothing happens.
 -- An idle row still says what state it is in, so it does not look as if it failed to draw.
@@ -341,7 +347,7 @@ return function(DebugOverlay, Fonts)
 		content.song = view.song or view.idle or ""
 		content.time = view.time or ""
 		content.level_label = "Level"
-		content.lowered = "Lowered"
+		content.lowered = LOWERED_WORDS[view.lowered_reason] or LOWERED_WORDS.idle
 		content.evening = "Loudness"
 		content.loudness = view.loudness or ""
 		content.waiting_label = "Waiting"
@@ -367,7 +373,7 @@ return function(DebugOverlay, Fonts)
 		style.tag_background.color = tag_colors.background
 		style.tag.text_color = tag_colors.text
 		style.song.text_color = view.song and TEXT_COLOR or DIM_COLOR
-		local lowered_colors = view.lowered and MARKER_ON or MARKER_OFF
+		local lowered_colors = view.lowered and MARKER_LOWERED or MARKER_OFF
 		style.lowered_background.color = lowered_colors.background
 		style.lowered.text_color = lowered_colors.text
 		local underneath_colors = TAG_COLORS[view.underneath_kind] or TAG_COLORS.custom
@@ -385,7 +391,11 @@ return function(DebugOverlay, Fonts)
 		local waiting_bar_width = WAITING_BAR_WIDTH * s
 		local situation_width = self:_text_width(ui_renderer, "situation", content.situation)
 		local tag_width = view.tag and self:_text_width(ui_renderer, "tag", content.tag) + 12 * s or 0
-		local lowered_width = self:_text_width(ui_renderer, "lowered", content.lowered) + 10 * s
+		local lowered_width = 0
+		for _, word in pairs(LOWERED_WORDS) do
+			lowered_width = math.max(lowered_width, self:_text_width(ui_renderer, "lowered", word))
+		end
+		lowered_width = lowered_width + 10 * s
 		local evening_width = self:_text_width(ui_renderer, "evening", content.evening) + 10 * s
 		local marker_gap = 4 * s
 

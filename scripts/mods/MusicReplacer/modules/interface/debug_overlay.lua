@@ -122,6 +122,7 @@ local SOURCE_TAGS = { custom = "Custom", game = "Vanilla", silence = "Silence" }
 -- What the overlay shows for a snapshot from MusicReplacer.lua, as plain fields for the element to draw.
 -- A field of the view is only set when it is shown, and idle says what plays while no song of yours does.
 -- The Lowered marker lights while anything lowers the music, its fades included, so it says why the meter reads lower.
+-- While lit, it names the reason: "menu" or "dialogue".
 function DebugOverlay.view(snapshot)
 	local view = { title = "Music Replacer" }
 
@@ -232,6 +233,7 @@ function DebugOverlay.view(snapshot)
 
 	view.level = level_words(snapshot)
 	view.lowered = (snapshot.lowered_level or 1) < 1
+	view.lowered_reason = view.lowered and snapshot.lowered_reason or nil
 	view.evening_out = snapshot.evening_out == true
 	view.loudness = song_loudness(snapshot)
 

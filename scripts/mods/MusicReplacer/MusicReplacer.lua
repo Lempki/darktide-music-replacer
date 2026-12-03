@@ -249,13 +249,22 @@ local function is_lowered_for_dialogue(dt)
 	return dialogue_quiet_elapsed < DIALOGUE_PAUSE_SECONDS
 end
 
+-- Why the music is lowered, "menu" or "dialogue", for the overlay's marker.
+-- A menu open during dialogue wins, since the player is looking at it, and the lowering is the same either way.
+-- It keeps the last reason after both end, so the marker still names it while the music fades back up.
+local lowered_reason = nil
+
 local function lowered_target_now(dt)
 	local is_lowered_for_menu_now = is_lowered_for_menu(dt)
 	local is_lowered_for_dialogue_now = is_lowered_for_dialogue(dt)
-	if is_lowered_for_menu_now or is_lowered_for_dialogue_now then
-		return mod:get("lowered_volume") / 100
+	if is_lowered_for_menu_now then
+		lowered_reason = "menu"
+	elseif is_lowered_for_dialogue_now then
+		lowered_reason = "dialogue"
+	else
+		return 1
 	end
-	return 1
+	return mod:get("lowered_volume") / 100
 end
 
 -- The setting each choice a situation can make for itself follows by default: Playback's Shuffle and Repeat Song.
@@ -1423,6 +1432,7 @@ local function overlay_snapshot()
 		duration = duration,
 		volume = volume,
 		lowered_level = lowered_level,
+		lowered_reason = lowered_level < 1 and lowered_reason or nil,
 		lowered_volume = mod:get("lowered_volume") / 100,
 		song_level = song_level,
 		song_measured = song_measured,

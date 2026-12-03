@@ -647,6 +647,33 @@ describe("MusicReplacer.lua volume", function()
 		harness:dialogue(false, 2)
 		assert_equal(harness.client.lowered_target, 0.4)
 	end)
+
+	it("tells the overlay why the music is lowered, the menu over dialogue, and keeps the last reason while the music fades back up", function()
+		local harness = in_hub(nil, { settings = { lowered_volume = 40, lower_for_dialogue = true } })
+		local function reason()
+			return harness.overlay.options.snapshot().lowered_reason
+		end
+		assert_equal(reason(), nil)
+
+		harness:dialogue(true, 0.1)
+		assert_equal(reason(), "dialogue")
+
+		harness:state("options", "ingame_menu")
+		harness:dialogue(true, 0.1)
+		assert_equal(reason(), "menu")
+
+		harness:state("options", "None")
+		harness:dialogue(true, 0.6)
+		assert_equal(reason(), "dialogue")
+
+		harness:dialogue(false, 2.1)
+		assert_equal(harness.client.lowered_target, 1)
+		assert_equal(reason(), nil)
+
+		-- The stand-in for the audio client reports its target as the level, so this stands in for the fade back up.
+		harness.client.lowered_target = 0.7
+		assert_equal(reason(), "dialogue")
+	end)
 end)
 
 describe("MusicReplacer.lua the Menu situation", function()

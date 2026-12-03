@@ -10,7 +10,7 @@ What changes for players in each release of Music Replacer. The format follows [
 
 ### Changes
 
-* Menu Volume is now Lowered Volume, and keeps the value you set. The debug overlay's Ducked marker is now Lowered, the same as the setting.
+* Menu Volume is now Lowered Volume, and keeps the value you set. The debug overlay's Ducked marker is now Lowered, the same as the setting. It lights up blue, apart from the gold Loudness marker, and says why the music is lowered: Menu or Dialogue.
 
 ### Fixes
 
