@@ -44,7 +44,8 @@ read_lines = read_lines_from_game
 
 -- A line counts while the game says it can be heard.
 -- The game only measures that for the voice routes it cuts off by distance, and counts every other line as heard.
--- A line the level's own script starts, such as an NPC greeting you as you walk past, comes with no category, and counts too.
+-- A line the level's own script starts comes with no category, and counts too.
+-- Such lines are an NPC greeting you as you walk past, and the voices in a cutscene, which play on the game's cutscene voice route.
 local function lowers_for(line)
 	local is_lowering_category = line.category == nil or LOWERING_CATEGORIES[line.category] == true
 	return is_lowering_category and line.is_audible ~= false
