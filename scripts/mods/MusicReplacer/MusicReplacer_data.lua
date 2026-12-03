@@ -519,6 +519,12 @@ return {
 						decimals_number = 0,
 						unit_text = "percent_unit",
 					},
+					{
+						setting_id = "lower_for_dialogue",
+						type = "checkbox",
+						tooltip = "lower_for_dialogue_tooltip",
+						default_value = false,
+					},
 				},
 			},
 			{

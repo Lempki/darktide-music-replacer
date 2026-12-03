@@ -68,7 +68,7 @@ Everything below is optional detail.
 * Names each new song and what each key did, and says when something went wrong, in short messages in a corner of the screen, on every screen, loading screens included.
 * Evens out the loudness of your songs, without changing your files.
 * Can play your songs through a reverb, an EQ, and an echo, or faster or slower, in all situations or only the ones you choose.
-* Lowers the music of the situation underneath while a menu is open.
+* Lowers the music of the situation underneath while a menu is open, and, if you turn it on, while someone speaks.
 * Has a debug overlay that shows which situation the mod sees and what it plays.
 * Picks up added, removed, and replaced files while the game runs.
 

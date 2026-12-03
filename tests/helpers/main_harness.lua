@@ -339,6 +339,8 @@ function MainHarness.new(options)
 	local noop = function() end
 	-- The next read the bosses stand-in returns, which bosses() sets.
 	local boss_read = {}
+	-- Whether a line plays that the music lowers for, which dialogue() sets.
+	local dialogue_read = { is_playing = false }
 
 	local engine = FakeEngine.new({
 		settings = settings,
@@ -361,6 +363,10 @@ function MainHarness.new(options)
 					end
 				end,
 			},
+			dialogue = {
+				init = noop,
+				update = function() return dialogue_read.is_playing end,
+			},
 			diagnostic_log = {
 				init = noop,
 				close = noop,
@@ -378,7 +384,8 @@ function MainHarness.new(options)
 	})
 
 	local harness = setmetatable({ engine = engine, mod = engine.mod, library = library, client = client, loudness = loudness, overlay = overlay,
-		on_screen_message = on_screen_message, lines = lines, settings = settings, boss_read = boss_read }, MainHarness)
+		on_screen_message = on_screen_message, lines = lines, settings = settings, boss_read = boss_read,
+		dialogue_read = dialogue_read }, MainHarness)
 
 	engine:load("MusicReplacer")
 	if options.turned_off then
@@ -404,6 +411,13 @@ function MainHarness:bosses(bosses)
 	end
 	self.boss_read.bosses = bosses
 	self:tick(0)
+end
+
+-- Starts or ends a line of dialogue that the music lowers for, as dialogue.lua reports it, and ticks once.
+-- `seconds` is the tick's length, 0 when not given.
+function MainHarness:dialogue(is_playing, seconds)
+	self.dialogue_read.is_playing = is_playing
+	self:tick(seconds or 0)
 end
 
 -- Changes a setting the way DMF does, which calls the mod's on_setting_changed.

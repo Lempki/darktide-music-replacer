@@ -1,0 +1,88 @@
+-- Tells whether a line of dialogue plays that the music lowers for, from the game's own list of the lines playing now.
+-- It knows nothing about music, and only reads the list, which a player in someone else's game receives from the server too.
+-- The lines of the vendor and briefing screens play in those screens' own dialogue, which this does not read.
+
+local Dialogue = {}
+
+-- The game's dialogue categories whose lines the music lowers for: story and vox lines, NPCs, boss story lines, and cutscenes.
+-- The operatives' reactive lines, such as for an ability, a tag, or an enemy seen, and the enemies' own shouts play too often to lower for.
+-- So does the operatives' banter between themselves, which is by far the largest category.
+local LOWERING_CATEGORIES = {
+	vox_prio_0 = true,
+	vox_prio_1 = true,
+	conversations_prio_0 = true,
+	chorus_vo_prio_1 = true,
+	npc_prio_0 = true,
+	enemy_story_vo = true,
+	cutscene = true,
+	cutscene_prio_high = true,
+}
+
+local log = function() end -- It does nothing unless Dialogue.init is given a real logger.
+local read_lines -- Reads the game, as set below, or stands in for it in the specs.
+
+-- Each line's seconds left when last seen, so a line that plays for many updates is logged once.
+-- The game reuses one table for every line a speaker says, so a new line shows as its seconds left going up again.
+local seconds_left_seen = setmetatable({}, { __mode = "k" })
+local reported_failures = {} -- Error text -> true, so a failure that repeats every update is logged once.
+
+-- The game's list of the lines playing now, or nil where there is no level, as on a loading screen.
+local function read_lines_from_game()
+	local extension_manager = Managers.state and Managers.state.extension
+	if not (extension_manager and extension_manager:has_system("dialogue_system")) then
+		return nil
+	end
+	return extension_manager:system("dialogue_system"):playing_dialogues_array()
+end
+
+read_lines = read_lines_from_game
+
+-- A line counts while the game says it can be heard.
+-- The game only measures that for the voice routes it cuts off by distance, and counts every other line as heard.
+local function lowers_for(line)
+	return LOWERING_CATEGORIES[line.category] == true and line.is_audible ~= false
+end
+
+local function log_line(line)
+	log(string.format("[dialogue] %s says %s, category %s, route %s, %s, %s",
+		tostring(line.speaker_name), tostring(line.currently_playing_subtitle), tostring(line.category), tostring(line.wwise_route),
+		line.is_audible == false and "out of earshot" or "heard", lowers_for(line) and "lowers the music" or "leaves the music"))
+end
+
+-- Call once from the main mod file's top level, with the logger for the detailed log.
+-- `options.read()`, if given, stands in for the game in the specs.
+function Dialogue.init(logger, options)
+	log = logger or log
+	options = options or {}
+	read_lines = options.read or read_lines_from_game
+end
+
+-- Call every update. Returns true while a line plays that the music lowers for.
+-- A failure to read the game is logged once for each kind, and counts as no line playing.
+function Dialogue.update()
+	local ok, lines = pcall(read_lines)
+	if not ok then
+		local text = tostring(lines)
+		if not reported_failures[text] then
+			reported_failures[text] = true
+			log("[dialogue] could not read the dialogue playing: " .. text)
+		end
+		return false
+	end
+
+	local is_lowering = false
+	for _, line in ipairs(lines or {}) do
+		local seconds_left = line.dialogue_timer or 0
+		local seen = seconds_left_seen[line]
+		if seen == nil or seconds_left > seen then
+			log_line(line)
+		end
+		seconds_left_seen[line] = seconds_left
+		if lowers_for(line) then
+			is_lowering = true
+		end
+	end
+	return is_lowering
+end
+
+return Dialogue

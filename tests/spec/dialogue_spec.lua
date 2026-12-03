@@ -1,0 +1,100 @@
+-- Checks that dialogue.lua lowers the music only for the lines it is meant for, and logs each line once.
+-- The game is stood in for by a reader, since the game's list of playing lines needs a running level.
+
+local FakeEngine = require("tests.helpers.fake_engine")
+
+-- Returns the module, its log lines, and a table whose `lines` the reader returns.
+local function new_dialogue()
+	local Dialogue = FakeEngine.new():load("modules/situations/dialogue")
+	local logged = {}
+	local world = { lines = {} }
+	Dialogue.init(function(line) logged[#logged + 1] = line end, {
+		read = function() return world.lines end,
+	})
+	return Dialogue, logged, world
+end
+
+-- A line as the game keeps it while it plays.
+local function line(category, fields)
+	local entry = {
+		category = category,
+		speaker_name = "explicator_a",
+		currently_playing_subtitle = "loc_explicator_a__hub_greeting_01",
+		wwise_route = 0,
+		is_audible = true,
+		dialogue_timer = 3,
+	}
+	for key, value in pairs(fields or {}) do
+		entry[key] = value
+	end
+	return entry
+end
+
+describe("dialogue.lua", function()
+	it("lowers for vox, NPC, boss story, and cutscene lines", function()
+		local Dialogue, _, world = new_dialogue()
+		for _, category in ipairs({ "vox_prio_0", "npc_prio_0", "conversations_prio_0", "enemy_story_vo", "cutscene" }) do
+			world.lines = { line(category) }
+			assert_equal(Dialogue.update(), true, category)
+		end
+	end)
+
+	it("leaves the music for the operatives' reactive lines, their banter, and the enemies' shouts", function()
+		local Dialogue, _, world = new_dialogue()
+		for _, category in ipairs({ "player_prio_1", "player_on_demand_vo", "enemy_alerts_prio_0", "conversations_prio_1", "enemy_vo_prio_0" }) do
+			world.lines = { line(category) }
+			assert_equal(Dialogue.update(), false, category)
+		end
+	end)
+
+	it("lowers while any of several lines is one it lowers for", function()
+		local Dialogue, _, world = new_dialogue()
+		world.lines = { line("player_prio_1"), line("vox_prio_0") }
+
+		assert_equal(Dialogue.update(), true)
+	end)
+
+	it("leaves the music for a line the game says is out of earshot", function()
+		local Dialogue, _, world = new_dialogue()
+		world.lines = { line("conversations_prio_0", { wwise_route = 19, is_audible = false }) }
+
+		assert_equal(Dialogue.update(), false)
+	end)
+
+	it("leaves the music where there is no list to read, as on a loading screen", function()
+		local Dialogue, _, world = new_dialogue()
+		world.lines = nil
+
+		assert_equal(Dialogue.update(), false)
+	end)
+
+	it("logs each line once as it starts, and again when the speaker's next line starts", function()
+		local Dialogue, logged, world = new_dialogue()
+		local entry = line("npc_prio_0", { wwise_route = 40 })
+		world.lines = { entry }
+
+		Dialogue.update()
+		entry.dialogue_timer = 2
+		Dialogue.update()
+		assert_deep_equal(logged, {
+			"[dialogue] explicator_a says loc_explicator_a__hub_greeting_01, category npc_prio_0, route 40, heard, lowers the music",
+		})
+
+		-- The game reuses the speaker's table for the next line, so only its seconds left going up again tell it apart.
+		entry.currently_playing_subtitle = "loc_explicator_a__hub_greeting_02"
+		entry.dialogue_timer = 4
+		Dialogue.update()
+		assert_equal(#logged, 2)
+		assert_equal(logged[2], "[dialogue] explicator_a says loc_explicator_a__hub_greeting_02, category npc_prio_0, route 40, heard, lowers the music")
+	end)
+
+	it("logs a failure to read the game once, and leaves the music", function()
+		local Dialogue = FakeEngine.new():load("modules/situations/dialogue")
+		local logged = {}
+		Dialogue.init(function(text) logged[#logged + 1] = text end, { read = function() error("no system", 0) end })
+
+		assert_equal(Dialogue.update(), false)
+		assert_equal(Dialogue.update(), false)
+		assert_deep_equal(logged, { "[dialogue] could not read the dialogue playing: no system" })
+	end)
+end)

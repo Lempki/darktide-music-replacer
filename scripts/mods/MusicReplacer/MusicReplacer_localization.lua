@@ -747,9 +747,18 @@ local strings = {
 		en = "Lowered Volume",
 	},
 	lowered_volume_tooltip = {
-		en = "How loud your songs play while a menu is open, such as the Esc menu, the Operative Menu, the Mission Terminal, or a vendor.\n\n" ..
-			"It is a share of the Custom Music Volume. Songs from the Menu situation's own folders play at full volume. " ..
-			highlight("100%%") .. " keeps the music at full volume in menus.",
+		en = "How loud your songs play while a menu is open, such as the Esc menu, the Operative Menu, the Mission Terminal, or a vendor, " ..
+			"and while someone speaks with Lower for Dialogue on.\n\n" ..
+			"It is a share of the Custom Music Volume. Songs from the Menu situation's own folders play at full volume in menus. " ..
+			highlight("100%%") .. " keeps the music at full volume.",
+	},
+	lower_for_dialogue = {
+		en = "Lower for Dialogue",
+	},
+	lower_for_dialogue_tooltip = {
+		en = "Lowers your songs to the Lowered Volume while someone speaks: the mission giver and other vox lines, " ..
+			"the people of the Mourningstar, a boss's story lines, and cutscenes.\n\n" ..
+			"The operatives' lines, such as for an ability, a tag, or their talk between themselves, and the enemies' shouts leave the music as it is.",
 	},
 
 	audio_effects = {

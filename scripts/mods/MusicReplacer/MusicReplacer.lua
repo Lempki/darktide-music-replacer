@@ -12,6 +12,7 @@ local ResumePoints = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/mod
 local EventProbe = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/diagnostics/event_probe")
 local MissionProbe = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/diagnostics/mission_probe")
 local Bosses = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/bosses")
+local Dialogue = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/dialogue")
 local Fonts = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/interface/fonts")
 local OldFiles = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/songs/old_files")
 local BossProbe = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/diagnostics/boss_probe")
@@ -219,17 +220,42 @@ local MENU_CLOSED_SECONDS = 0.5
 
 local menu_closed_elapsed = MENU_CLOSED_SECONDS
 
+-- The lines of one conversation follow each other with short pauses, so the music stays lowered for this long after a line.
+local DIALOGUE_PAUSE_SECONDS = 1
+
+local dialogue_quiet_elapsed = DIALOGUE_PAUSE_SECONDS
+
 -- Menu's own songs are chosen for the menu, so only the situation underneath plays lowered.
 -- While Menu waits to take over, the song underneath keeps its level, so it neither swells nor dips before it fades out.
-local function lowered_target_now(dt)
+local function is_lowered_for_menu(dt)
 	local is_menu_waiting = Context.current() == "menu" and current_context ~= "menu"
 	if Context.menu_open() and current_context ~= "menu" and not is_menu_waiting then
 		menu_closed_elapsed = 0
 	elseif not is_menu_waiting then
 		menu_closed_elapsed = menu_closed_elapsed + dt
 	end
+	return menu_closed_elapsed < MENU_CLOSED_SECONDS
+end
 
-	return menu_closed_elapsed < MENU_CLOSED_SECONDS and mod:get("lowered_volume") / 100 or 1
+-- Dialogue lowers whichever song plays, Menu's own included, since the line is what the player listens to then.
+-- Dialogue.update runs whatever the setting, so the detailed log names every line.
+local function is_lowered_for_dialogue(dt)
+	local is_dialogue_playing = Dialogue.update()
+	if is_dialogue_playing and mod:get("lower_for_dialogue") then
+		dialogue_quiet_elapsed = 0
+	else
+		dialogue_quiet_elapsed = dialogue_quiet_elapsed + dt
+	end
+	return dialogue_quiet_elapsed < DIALOGUE_PAUSE_SECONDS
+end
+
+local function lowered_target_now(dt)
+	local is_lowered_for_menu_now = is_lowered_for_menu(dt)
+	local is_lowered_for_dialogue_now = is_lowered_for_dialogue(dt)
+	if is_lowered_for_menu_now or is_lowered_for_dialogue_now then
+		return mod:get("lowered_volume") / 100
+	end
+	return 1
 end
 
 -- The setting each choice a situation can make for itself follows by default: Playback's Shuffle and Repeat Song.
@@ -1490,6 +1516,7 @@ Suppression.init(log_detail)
 EventProbe.init(log_detail)
 MissionProbe.init(log)
 Bosses.init(log)
+Dialogue.init(log_detail)
 Fonts.init(log)
 BossProbe.init(log_detail)
 Context.on_mission_change(MissionProbe.on_mission_change)

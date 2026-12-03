@@ -617,6 +617,36 @@ describe("MusicReplacer.lua volume", function()
 		harness:wait(1)
 		assert_equal(harness.client.lowered_target, 0.4)
 	end)
+
+	it("lowers the music to the Lowered Volume while someone speaks with Lower for Dialogue on, through the pauses between lines", function()
+		local harness = in_hub(nil, { settings = { lowered_volume = 40, lower_for_dialogue = true } })
+
+		harness:dialogue(true, 0.1)
+		assert_equal(harness.client.lowered_target, 0.4)
+
+		harness:dialogue(false, 0.9)
+		assert_equal(harness.client.lowered_target, 0.4)
+
+		harness:dialogue(false, 0.2)
+		assert_equal(harness.client.lowered_target, 1)
+	end)
+
+	it("leaves the music at full volume for dialogue with Lower for Dialogue off, as it is by default", function()
+		local harness = in_hub(nil, { settings = { lowered_volume = 40 } })
+
+		harness:dialogue(true, 0.1)
+		assert_equal(harness.client.lowered_target, 1)
+	end)
+
+	it("keeps the music lowered for a menu that stays open after the dialogue ends", function()
+		local harness = in_hub(nil, { settings = { lowered_volume = 40, lower_for_dialogue = true } })
+		harness:dialogue(true, 0.1)
+		harness:state("options", "ingame_menu")
+		harness:tick(0.1)
+
+		harness:dialogue(false, 2)
+		assert_equal(harness.client.lowered_target, 0.4)
+	end)
 end)
 
 describe("MusicReplacer.lua the Menu situation", function()
@@ -676,6 +706,17 @@ describe("MusicReplacer.lua the Menu situation", function()
 		harness:state("options", "ingame_menu")
 		harness:wait(0.3)
 		assert_equal(harness.client.lowered_target, 1)
+	end)
+
+	it("lowers Menu's own songs too while someone speaks with Lower for Dialogue on", function()
+		local harness = in_hub(HUB_AND_MENU, { settings = { lowered_volume = 40, lower_for_dialogue = true } })
+		harness:state("options", "ingame_menu")
+		harness:settle()
+		assert_equal(harness:playing(), "menu/m.mp3")
+		assert_equal(harness.client.lowered_target, 1)
+
+		harness:dialogue(true, 0.1)
+		assert_equal(harness.client.lowered_target, 0.4)
 	end)
 
 	it("tells the overlay the situation underneath, and which of the menu's names plays, has a folder, or has none", function()
