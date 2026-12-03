@@ -624,7 +624,7 @@ describe("MusicReplacer.lua volume", function()
 		harness:dialogue(true, 0.1)
 		assert_equal(harness.client.lowered_target, 0.4)
 
-		harness:dialogue(false, 0.9)
+		harness:dialogue(false, 1.9)
 		assert_equal(harness.client.lowered_target, 0.4)
 
 		harness:dialogue(false, 0.2)

@@ -35,7 +35,7 @@ describe("dialogue.lua", function()
 		local Dialogue, _, world = new_dialogue()
 		for _, category in ipairs({ "vox_prio_0", "npc_prio_0", "conversations_prio_0", "enemy_story_vo", "cutscene" }) do
 			world.lines = { line(category) }
-			assert_equal(Dialogue.update(), true, category)
+			assert_equal(Dialogue.update(0.1), true, category)
 		end
 	end)
 
@@ -43,29 +43,36 @@ describe("dialogue.lua", function()
 		local Dialogue, _, world = new_dialogue()
 		for _, category in ipairs({ "player_prio_1", "player_on_demand_vo", "enemy_alerts_prio_0", "conversations_prio_1", "enemy_vo_prio_0" }) do
 			world.lines = { line(category) }
-			assert_equal(Dialogue.update(), false, category)
+			assert_equal(Dialogue.update(0.1), false, category)
 		end
+	end)
+
+	it("lowers for a line with no category, as the level's own script starts an NPC's greeting", function()
+		local Dialogue, _, world = new_dialogue()
+		world.lines = { line(nil, { speaker_name = "adamant_officer_a", wwise_route = 19 }) }
+
+		assert_equal(Dialogue.update(0.1), true)
 	end)
 
 	it("lowers while any of several lines is one it lowers for", function()
 		local Dialogue, _, world = new_dialogue()
 		world.lines = { line("player_prio_1"), line("vox_prio_0") }
 
-		assert_equal(Dialogue.update(), true)
+		assert_equal(Dialogue.update(0.1), true)
 	end)
 
 	it("leaves the music for a line the game says is out of earshot", function()
 		local Dialogue, _, world = new_dialogue()
 		world.lines = { line("conversations_prio_0", { wwise_route = 19, is_audible = false }) }
 
-		assert_equal(Dialogue.update(), false)
+		assert_equal(Dialogue.update(0.1), false)
 	end)
 
 	it("leaves the music where there is no list to read, as on a loading screen", function()
 		local Dialogue, _, world = new_dialogue()
 		world.lines = nil
 
-		assert_equal(Dialogue.update(), false)
+		assert_equal(Dialogue.update(0.1), false)
 	end)
 
 	it("logs each line once as it starts, and again when the speaker's next line starts", function()
@@ -73,9 +80,9 @@ describe("dialogue.lua", function()
 		local entry = line("npc_prio_0", { wwise_route = 40 })
 		world.lines = { entry }
 
-		Dialogue.update()
+		Dialogue.update(0.1)
 		entry.dialogue_timer = 2
-		Dialogue.update()
+		Dialogue.update(0.1)
 		assert_deep_equal(logged, {
 			"[dialogue] explicator_a says loc_explicator_a__hub_greeting_01, category npc_prio_0, route 40, heard, lowers the music",
 		})
@@ -83,9 +90,30 @@ describe("dialogue.lua", function()
 		-- The game reuses the speaker's table for the next line, so only its seconds left going up again tell it apart.
 		entry.currently_playing_subtitle = "loc_explicator_a__hub_greeting_02"
 		entry.dialogue_timer = 4
-		Dialogue.update()
+		Dialogue.update(0.1)
 		assert_equal(#logged, 2)
 		assert_equal(logged[2], "[dialogue] explicator_a says loc_explicator_a__hub_greeting_02, category npc_prio_0, route 40, heard, lowers the music")
+	end)
+
+	it("logs the pause since the last line it lowered for, which a loading screen starts over", function()
+		local Dialogue, logged, world = new_dialogue()
+		local first = line("conversations_prio_0", { currently_playing_subtitle = "loc_a" })
+		world.lines = { first }
+		Dialogue.update(0.1)
+		world.lines = {}
+		Dialogue.update(0.5)
+		Dialogue.update(0.7)
+
+		world.lines = { line("conversations_prio_0", { currently_playing_subtitle = "loc_b" }) }
+		Dialogue.update(0.1)
+		assert_equal(logged[2], "[dialogue] explicator_a says loc_b, category conversations_prio_0, route 0, heard, lowers the music, "
+			.. "1.2s after the last such line")
+
+		world.lines = nil
+		Dialogue.update(5)
+		world.lines = { line("conversations_prio_0", { currently_playing_subtitle = "loc_c" }) }
+		Dialogue.update(0.1)
+		assert_equal(logged[3], "[dialogue] explicator_a says loc_c, category conversations_prio_0, route 0, heard, lowers the music")
 	end)
 
 	it("logs a failure to read the game once, and leaves the music", function()
@@ -93,8 +121,8 @@ describe("dialogue.lua", function()
 		local logged = {}
 		Dialogue.init(function(text) logged[#logged + 1] = text end, { read = function() error("no system", 0) end })
 
-		assert_equal(Dialogue.update(), false)
-		assert_equal(Dialogue.update(), false)
+		assert_equal(Dialogue.update(0.1), false)
+		assert_equal(Dialogue.update(0.1), false)
 		assert_deep_equal(logged, { "[dialogue] could not read the dialogue playing: no system" })
 	end)
 end)

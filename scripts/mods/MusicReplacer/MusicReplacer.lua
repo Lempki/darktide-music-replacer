@@ -221,7 +221,7 @@ local MENU_CLOSED_SECONDS = 0.5
 local menu_closed_elapsed = MENU_CLOSED_SECONDS
 
 -- The lines of one conversation follow each other with short pauses, so the music stays lowered for this long after a line.
-local DIALOGUE_PAUSE_SECONDS = 1
+local DIALOGUE_PAUSE_SECONDS = 2
 
 local dialogue_quiet_elapsed = DIALOGUE_PAUSE_SECONDS
 
@@ -240,7 +240,7 @@ end
 -- Dialogue lowers whichever song plays, Menu's own included, since the line is what the player listens to then.
 -- Dialogue.update runs whatever the setting, so the detailed log names every line.
 local function is_lowered_for_dialogue(dt)
-	local is_dialogue_playing = Dialogue.update()
+	local is_dialogue_playing = Dialogue.update(dt)
 	if is_dialogue_playing and mod:get("lower_for_dialogue") then
 		dialogue_quiet_elapsed = 0
 	else

@@ -26,6 +26,11 @@ local read_lines -- Reads the game, as set below, or stands in for it in the spe
 local seconds_left_seen = setmetatable({}, { __mode = "k" })
 local reported_failures = {} -- Error text -> true, so a failure that repeats every update is logged once.
 
+-- The seconds since a line the music lowers for last played, or nil before the first one in this level.
+-- The log gives it with the next such line, which shows how long the pauses in a conversation are.
+local quiet_seconds = nil
+local was_lowering = false
+
 -- The game's list of the lines playing now, or nil where there is no level, as on a loading screen.
 local function read_lines_from_game()
 	local extension_manager = Managers.state and Managers.state.extension
@@ -39,14 +44,20 @@ read_lines = read_lines_from_game
 
 -- A line counts while the game says it can be heard.
 -- The game only measures that for the voice routes it cuts off by distance, and counts every other line as heard.
+-- A line the level's own script starts, such as an NPC greeting you as you walk past, comes with no category, and counts too.
 local function lowers_for(line)
-	return LOWERING_CATEGORIES[line.category] == true and line.is_audible ~= false
+	local is_lowering_category = line.category == nil or LOWERING_CATEGORIES[line.category] == true
+	return is_lowering_category and line.is_audible ~= false
 end
 
 local function log_line(line)
-	log(string.format("[dialogue] %s says %s, category %s, route %s, %s, %s",
+	local text = string.format("[dialogue] %s says %s, category %s, route %s, %s, %s",
 		tostring(line.speaker_name), tostring(line.currently_playing_subtitle), tostring(line.category), tostring(line.wwise_route),
-		line.is_audible == false and "out of earshot" or "heard", lowers_for(line) and "lowers the music" or "leaves the music"))
+		line.is_audible == false and "out of earshot" or "heard", lowers_for(line) and "lowers the music" or "leaves the music")
+	if lowers_for(line) and not was_lowering and quiet_seconds then
+		text = text .. string.format(", %.1fs after the last such line", quiet_seconds)
+	end
+	log(text)
 end
 
 -- Call once from the main mod file's top level, with the logger for the detailed log.
@@ -57,9 +68,9 @@ function Dialogue.init(logger, options)
 	read_lines = options.read or read_lines_from_game
 end
 
--- Call every update. Returns true while a line plays that the music lowers for.
+-- Call every update with the seconds since the last one. Returns true while a line plays that the music lowers for.
 -- A failure to read the game is logged once for each kind, and counts as no line playing.
-function Dialogue.update()
+function Dialogue.update(dt)
 	local ok, lines = pcall(read_lines)
 	if not ok then
 		local text = tostring(lines)
@@ -70,8 +81,15 @@ function Dialogue.update()
 		return false
 	end
 
+	-- A pause across a loading screen says nothing about a conversation, so it starts over in the next level.
+	if not lines then
+		quiet_seconds = nil
+		was_lowering = false
+		return false
+	end
+
 	local is_lowering = false
-	for _, line in ipairs(lines or {}) do
+	for _, line in ipairs(lines) do
 		local seconds_left = line.dialogue_timer or 0
 		local seen = seconds_left_seen[line]
 		if seen == nil or seconds_left > seen then
@@ -82,6 +100,13 @@ function Dialogue.update()
 			is_lowering = true
 		end
 	end
+
+	if is_lowering then
+		quiet_seconds = 0
+	elseif quiet_seconds then
+		quiet_seconds = quiet_seconds + (dt or 0)
+	end
+	was_lowering = is_lowering
 	return is_lowering
 end
 
