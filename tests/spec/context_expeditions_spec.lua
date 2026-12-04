@@ -30,6 +30,16 @@ describe("context.lua Expeditions", function()
 		assert_equal(harness:current(), "explore")
 	end)
 
+	it("keeps to its own fight levels, so enemies near the team do not resolve combat", function()
+		local harness = in_expedition({ combat_hold_seconds = 0 })
+		harness.engine:set_mission("exp_wastes", { game_mode_name = "expedition" })
+		harness:tick(0)
+
+		harness:fight(true)
+
+		assert_equal(harness:current(), "explore")
+	end)
+
 	it("holds expedition_combat through a short lull for as long as the combat hold says", function()
 		local harness = in_expedition({ combat_hold_seconds = 8 })
 

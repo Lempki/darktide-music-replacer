@@ -20,8 +20,13 @@
 --	* A boss only counts in a mission, never in the hub or on a loading screen.
 --	  Boss windows are also cleared by every loading screen, so a window whose end event never came cannot reach the next level.
 --	  Meat Grinder's boss dummies leave `music_combat` at "boss" after leaving, until the next mission's intro ends.
---	* `music_combat` flips on and off every few seconds in real combat.
---	  So `combat` holds for `combat_hold_seconds` after combat quiets, and a lull does not drop to `explore`.
+--	* Combat is a fight as the player experiences it: it starts at `combat_enemies` enemies within `combat_distance_meters` after the team.
+--	  It goes on until none of them are left within that distance, since Explore under the last few enemies of a fight sounds wrong.
+--	  The game's own combat state turns on for any enemy that targets the player, however far away, and drops out in mid-fight lulls.
+--	  So combat follows the enemies near the player instead, which Enemies.update reads from each enemy's target.
+--	  An Expedition keeps to its own fight levels, so this does not count there.
+--	* The enemies near the player still come and go between attacks.
+--	  So `combat` holds for `combat_hold_seconds` after the fight quiets, and a lull does not drop to `explore`.
 --	  Entering combat is never delayed.
 --	* A boss within the Boss Distance of the player resolves "boss_near", between horde and boss.
 --	  It outranks a horde, as the game's own boss music does.
@@ -31,12 +36,12 @@
 --	  A weakened monstrosity gets none of the game's boss music, so it neither comes near nor fights without its setting.
 --	* An Expedition keeps to its own situations, so no boss comes near or fights there.
 --	* The game reports "boss" in place of every other combat state once a boss has come near, for as long as any monstrosity lives.
---	  So the mod asks the game's own combat check again with the boss check left out, and combat and hordes follow that answer.
---	  A boss left far behind then still lets fights and hordes play their music.
+--	  So the mod asks the game's own combat check again with the boss check left out, and hordes follow that answer.
+--	  A boss left far behind then still lets hordes play their music.
 --	* "horde_low" and "horde_high" resolve "horde", below bosses. The game plays its own horde music for both.
 --	  The game reports a horde only while at least 5 enemies are aggroed, so it drops out for a second or two mid-horde.
 --	  So `horde` holds for `horde_hold_seconds`, whose default is shorter than the combat hold's, since a horde ends for good.
---	  Once that hold runs out, the plain combat state decides, with no combat hold added on top.
+--	  Once that hold runs out, the enemies near the player decide, with no combat hold added on top.
 --	* A `music_combat` value outside KNOWN_COMBAT_STATES is one the mod does not know, so its meaning is unknown.
 --	  Below the last stand, Mortis Trials, the Expedition extraction, and events, it resolves no context.
 --	  So the game's music plays instead of an explore song silencing it.
@@ -128,6 +133,7 @@ local near_bosses = {} -- Boss unit -> { breed = name, order = n } for every bos
 -- The game sends the end event as the boss dies, a moment before the boss leaves the list of the living, so it must not come near again.
 local finished_bosses = {}
 local boss_near_order = 0 -- Counts up with every boss that comes near, so the first one can be found.
+local is_fight_near = false -- True while enough enemies near the player are after the team, by the Combat Music settings.
 
 local resolved_context = nil -- Last computed context string, for example "hub".
 
@@ -401,8 +407,7 @@ local function is_event_active()
 end
 
 local function is_combat_active()
-	local state = fight_state()
-	return state == "normal" or state == "horde_low" or state == "horde_high"
+	return is_fight_near
 end
 
 -- Whether a context borrows its fallback's folders, as MusicReplacer.lua tells from the files, through Context.set_borrowing().
@@ -712,7 +717,7 @@ local function resolve(mod)
 		log_detail(string.format("[zoneless] music_zone=%s with music_game_state=%s, treating as a mission", tostring(music_zone), tostring(music_game_state)))
 	end
 
-	-- A skipped horde is still a fight, which the combat check below counts.
+	-- A skipped horde falls to the combat check below, which counts its enemies like any others.
 	if takes_over(mod, "horde", is_horde_active()) then
 		start_hold(mod, "horde")
 		-- Once the horde hold runs out, the plain combat state decides, with no combat hold left over from before the horde.
@@ -1004,6 +1009,8 @@ local function track_transition(mod, group_name, current, new_state)
 			open_bosses = {}
 			near_bosses = {}
 			finished_bosses = {}
+			-- The next read of the enemies starts the fight again if one goes on.
+			is_fight_near = false
 			-- A new zone starts fresh, not partway through the last hold.
 			for _, hold in ipairs(HOLDS) do
 				hold.remaining = 0
@@ -1361,6 +1368,31 @@ function Context.on_bosses(mod, bosses)
 	if changed then
 		recompute(mod)
 	end
+end
+
+-- Call with each read from Enemies.update: the distances of the enemies after the team, or false while there is nothing to read.
+-- A fight starts once at least Combat Enemies of them are within the Combat Distance, outside an Expedition.
+-- It goes on until none of them are left within that distance, so the last few enemies of a fight still play Combat.
+-- The settings apply at the next read, so moving a slider mid-fight takes effect at once.
+function Context.on_enemies(mod, distances)
+	local count = 0
+	local combat_distance = mod:get("combat_distance_meters")
+	for _, distance in ipairs(distances or {}) do
+		if distance <= combat_distance then
+			count = count + 1
+		end
+	end
+
+	local enemies_needed = is_fight_near and 1 or mod:get("combat_enemies")
+	local is_fight_near_now = distances ~= false and mission_mode ~= "expeditions" and count >= enemies_needed
+	if is_fight_near_now == is_fight_near then
+		return
+	end
+
+	is_fight_near = is_fight_near_now
+	log_detail(string.format("[fight] %s, %d enemies within %d m are after the team",
+		is_fight_near and "started" or "quiet", count, combat_distance))
+	recompute(mod)
 end
 
 -- `borrows(context_name)` returns true while that context's own folders have no songs, so it borrows its fallback's.

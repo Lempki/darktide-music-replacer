@@ -24,7 +24,7 @@ describe("context.lua operations", function()
 		harness:clear_changes()
 
 		harness:state("music_objective", "operation_stage_1")
-		harness:state("music_combat", "normal")
+		harness:fight(true)
 		harness:state("music_objective", "None")
 		harness:wait(25)
 		harness:state("music_objective", "escape_event")

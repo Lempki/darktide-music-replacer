@@ -53,7 +53,7 @@ describe("context.lua Mortis Trials", function()
 		harness:clear_changes()
 
 		local spawn = harness:new_boss("chaos_spawn")
-		harness:state("music_combat", "normal")
+		harness:fight(true)
 		harness:state("music_combat", "boss")
 		harness:boss_start(spawn)
 		harness:state("music_combat", "horde_high")
@@ -73,7 +73,7 @@ describe("context.lua Mortis Trials", function()
 		harness:state("music_objective", "None")
 		harness:clear_changes()
 
-		harness:state("music_combat", "normal")
+		harness:fight(true)
 		harness:state("music_combat", "None")
 		harness:wait(30)
 

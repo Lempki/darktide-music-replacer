@@ -59,9 +59,9 @@ describe("MusicReplacer.lua context changes", function()
 		local harness = in_mission({ combat_hold_seconds = 0 })
 		local plays = #harness.client.plays
 
-		harness:state("music_combat", "normal")
+		harness:fight(true)
 		harness:wait(0.2)
-		harness:state("music_combat", "None")
+		harness:fight(false)
 		harness:wait(2)
 
 		assert_equal(#harness.client.plays, plays)
@@ -73,9 +73,9 @@ describe("MusicReplacer.lua context changes", function()
 		local harness = in_mission({ combat_hold_seconds = 0 })
 
 		for _ = 1, 5 do
-			harness:state("music_combat", "normal")
+			harness:fight(true)
 			harness:wait(0.5)
-			harness:state("music_combat", "None")
+			harness:fight(false)
 			harness:wait(0.2)
 		end
 
@@ -202,11 +202,11 @@ describe("MusicReplacer.lua resume points", function()
 		local explore_song = harness:playing()
 		harness.client.position = 42
 
-		harness:state("music_combat", "normal")
+		harness:fight(true)
 		harness:settle()
 		assert_equal(harness:playing():find("^combat/") ~= nil, true)
 
-		harness:state("music_combat", "None")
+		harness:fight(false)
 		harness:wait(8)
 		harness:settle()
 
@@ -217,11 +217,11 @@ describe("MusicReplacer.lua resume points", function()
 	it("forgets where songs stopped when Resume Songs is turned off", function()
 		local harness = in_mission()
 		harness.client.position = 42
-		harness:state("music_combat", "normal")
+		harness:fight(true)
 		harness:settle()
 
 		harness:set_setting("resume_songs", false)
-		harness:state("music_combat", "None")
+		harness:fight(false)
 		harness:wait(8)
 		harness:settle()
 
@@ -310,7 +310,7 @@ describe("MusicReplacer.lua music per situation", function()
 		harness:set_setting("source_meat_grinder", "custom")
 		assert_equal(harness:playing(), "meat_grinder/m.mp3")
 
-		harness:state("music_combat", "normal")
+		harness:fight(true)
 		harness:state("music_combat", "boss")
 		harness:wait(10)
 		assert_equal(harness:playing(), "meat_grinder/m.mp3")
@@ -1406,10 +1406,10 @@ describe("MusicReplacer.lua on-screen messages", function()
 		local harness = in_mission()
 		local explore_song = harness:playing()
 		harness.client.position = 42
-		harness:state("music_combat", "normal")
+		harness:fight(true)
 		harness:settle()
 
-		harness:state("music_combat", "None")
+		harness:fight(false)
 		harness:wait(8)
 		harness:settle()
 
@@ -1929,11 +1929,11 @@ describe("MusicReplacer.lua the Vanilla marker", function()
 		harness:settle()
 		assert_equal(harness:playing(), nil)
 
-		harness:state("music_combat", "normal")
+		harness:fight(true)
 		harness:settle()
 		assert_equal(harness:playing(), "combat/c.mp3")
 
-		harness:state("music_combat", "None")
+		harness:fight(false)
 		harness:wait(8)
 		harness:settle()
 
@@ -2058,11 +2058,11 @@ describe("MusicReplacer.lua the Silence marker", function()
 		harness:settle()
 		assert_equal(harness:playing(), nil)
 
-		harness:state("music_combat", "normal")
+		harness:fight(true)
 		harness:settle()
 		assert_equal(harness:playing(), "combat/c.mp3")
 
-		harness:state("music_combat", "None")
+		harness:fight(false)
 		harness:wait(8)
 		harness:settle()
 
@@ -2238,7 +2238,7 @@ describe("MusicReplacer.lua during a change that is still settling", function()
 	it("waits for the change to commit before following a changed setting, so the music switches once", function()
 		local harness = in_mission({ combat_hold_seconds = 0 })
 		local stops = harness.client.stops
-		harness:state("music_combat", "normal")
+		harness:fight(true)
 
 		harness:set_setting("source_explore", "game")
 		assert_equal(harness.client.stops, stops)
@@ -2249,8 +2249,8 @@ describe("MusicReplacer.lua during a change that is still settling", function()
 
 	it("still follows the changed setting when the change settles back on the same context", function()
 		local harness = in_mission({ combat_hold_seconds = 0 })
-		harness:state("music_combat", "normal")
-		harness:state("music_combat", "None")
+		harness:fight(true)
+		harness:fight(false)
 
 		harness:set_setting("source_explore", "game")
 		harness:wait(0.7)
@@ -2358,9 +2358,9 @@ describe("MusicReplacer.lua the Next Song key", function()
 		assert_equal(harness:playing(), "explore/y.mp3")
 		harness.client.position = 42
 
-		harness:state("music_combat", "normal")
+		harness:fight(true)
 		harness:settle()
-		harness:state("music_combat", "None")
+		harness:fight(false)
 		harness:wait(8)
 		harness:settle()
 
@@ -2372,7 +2372,7 @@ describe("MusicReplacer.lua the Next Song key", function()
 		local harness = in_mission()
 		press_next(harness)
 
-		harness:state("music_combat", "normal")
+		harness:fight(true)
 		harness:settle()
 
 		local play = harness:last_play()
@@ -2383,7 +2383,7 @@ describe("MusicReplacer.lua the Next Song key", function()
 
 	it("acts on the song playing now while a change is still settling", function()
 		local harness = in_mission({ combat_hold_seconds = 0 })
-		harness:state("music_combat", "normal")
+		harness:fight(true)
 
 		harness.mod.next_song()
 		assert_equal(harness:playing(), "explore/y.mp3")
@@ -2511,14 +2511,14 @@ describe("MusicReplacer.lua Let Songs Finish", function()
 		settings = settings or {}
 		settings.let_songs_finish = true
 		local harness = in_mission(settings)
-		harness:state("music_combat", "normal")
+		harness:fight(true)
 		harness:settle()
 		assert_equal(harness:playing(), "combat/c.mp3")
 		return harness
 	end
 
 	local function end_fight(harness)
-		harness:state("music_combat", "None")
+		harness:fight(false)
 		harness:wait(8)
 		harness:settle()
 	end
@@ -2544,7 +2544,7 @@ describe("MusicReplacer.lua Let Songs Finish", function()
 		end_fight(harness)
 		assert_equal(harness:last_play().opts.loop, false)
 
-		harness:state("music_combat", "normal")
+		harness:fight(true)
 		harness:settle()
 		assert_equal(harness:playing(), "combat/c.mp3")
 		assert_equal(harness:last_play().opts.loop, true)
@@ -2554,7 +2554,7 @@ describe("MusicReplacer.lua Let Songs Finish", function()
 	it("switches at once to a more intense situation", function()
 		local harness = in_mission({ let_songs_finish = true })
 
-		harness:state("music_combat", "normal")
+		harness:fight(true)
 		harness:settle()
 
 		assert_equal(harness:playing(), "combat/c.mp3")
@@ -2577,7 +2577,7 @@ describe("MusicReplacer.lua Let Songs Finish", function()
 			harness:cold_start_to_hub()
 			harness:leave_hub()
 			harness:enter_mission("lm_cooling", "zone_3")
-			harness:state("music_combat", "normal")
+			harness:fight(true)
 			harness:settle()
 			assert_equal(harness:playing(), "combat/c.mp3")
 
@@ -2610,7 +2610,7 @@ describe("MusicReplacer.lua Let Songs Finish", function()
 
 	it("switches at once while it is off", function()
 		local harness = in_mission()
-		harness:state("music_combat", "normal")
+		harness:fight(true)
 		harness:settle()
 
 		end_fight(harness)
@@ -2622,7 +2622,7 @@ end)
 describe("MusicReplacer.lua Skip", function()
 	it("plays the situation below at once when the one playing is set to Skip, and names the skipped one in the overlay", function()
 		local harness = in_mission()
-		harness:state("music_combat", "normal")
+		harness:fight(true)
 		harness:settle()
 		assert_equal(harness:playing(), "combat/c.mp3")
 
@@ -2656,7 +2656,7 @@ describe("MusicReplacer.lua effects", function()
 		assert_equal(harness:playing(), "explore/x.mp3")
 		assert_equal(harness:last_play().opts.effects, "0/eq+reverb")
 
-		harness:state("music_combat", "normal")
+		harness:fight(true)
 		harness:settle()
 
 		assert_equal(harness:playing(), "combat/c.mp3")
@@ -2667,7 +2667,7 @@ describe("MusicReplacer.lua effects", function()
 		local harness = in_mission({ effects_combat = "profile_1" })
 		assert_equal(harness:last_play().opts.effects, nil)
 
-		harness:state("music_combat", "normal")
+		harness:fight(true)
 		harness:settle()
 
 		assert_equal(harness:playing(), "combat/c.mp3")
@@ -2725,7 +2725,7 @@ describe("MusicReplacer.lua effects", function()
 		local harness = in_mission({ use_reverb_0 = true, use_reverb_2 = false, use_echo_2 = true, effects_combat = "profile_2" })
 		assert_equal(harness:last_play().opts.effects, "0/reverb")
 
-		harness:state("music_combat", "normal")
+		harness:fight(true)
 		harness:settle()
 		assert_equal(harness:playing(), "combat/c.mp3")
 		assert_equal(harness:last_play().opts.effects, "2/echo")
@@ -2891,9 +2891,9 @@ describe("MusicReplacer.lua Repeat Song", function()
 		local harness = in_mission({ repeat_song = true })
 		harness.client.position = 298
 
-		harness:state("music_combat", "normal")
+		harness:fight(true)
 		harness:settle()
-		harness:state("music_combat", "None")
+		harness:fight(false)
 		harness:wait(8)
 		harness:settle()
 
@@ -3089,7 +3089,7 @@ describe("MusicReplacer.lua the Previous Song key", function()
 	it("does not go back past a situation change", function()
 		local harness = in_mission()
 		press(harness, "next_song")
-		harness:state("music_combat", "normal")
+		harness:fight(true)
 		harness:settle()
 		assert_equal(harness:playing(), "combat/c.mp3")
 
@@ -3367,12 +3367,12 @@ describe("MusicReplacer.lua the Pause / Resume key", function()
 		harness:tick(0.1)
 		press(harness, "pause_song")
 
-		harness:state("music_combat", "normal")
+		harness:fight(true)
 		harness:settle()
 		assert_equal(harness:playing(), "combat/c.mp3")
 		assert_equal(harness.overlay.options.snapshot().status, "Custom")
 
-		harness:state("music_combat", "None")
+		harness:fight(false)
 		harness:wait(8)
 		harness:settle()
 		assert_equal(harness:playing(), "explore/x.mp3")
@@ -3566,7 +3566,7 @@ describe("MusicReplacer.lua the Remove from Rotation key", function()
 		harness:leave_hub()
 		harness:enter_mission("lm_cooling", "zone_3")
 		harness:settle()
-		harness:state("music_combat", "normal")
+		harness:fight(true)
 
 		harness.mod.remove_song()
 		harness.mod.remove_song()

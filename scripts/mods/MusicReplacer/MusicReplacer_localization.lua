@@ -593,7 +593,8 @@ local strings = {
 		en = "Combat",
 	},
 	source_combat_tooltip = {
-		en = source_tooltip("in a mission while enemies attack you, outside a horde or a boss fight", nil, "Explore plays through fights"),
+		en = source_tooltip("in a mission while enemies near you are after your team, outside a horde or a boss fight", nil,
+			"Explore plays through fights"),
 	},
 	source_horde = {
 		en = "Horde",
@@ -952,6 +953,27 @@ local strings = {
 	reverb_room_plate = { en = "Plate Reverb" },
 	reverb_room_generic = { en = "Generic" },
 
+	combat_music = {
+		en = "Combat Music",
+	},
+	combat_distance_meters = {
+		en = "Combat Distance",
+	},
+	combat_distance_meters_tooltip = {
+		en = "How close the enemies after your team have to be to count for " .. highlight("Combat Enemies") .. ". " ..
+			"A fight your teammates have farther away leaves your music as it is.\n\n" ..
+			"The default, " .. highlight("30 m") .. ", is the distance the game itself counts enemies within for its music.",
+	},
+	combat_enemies = {
+		en = "Combat Enemies",
+	},
+	combat_enemies_tooltip = {
+		en = "How many enemies after your team have to be within " .. highlight("Combat Distance") .. " for " ..
+			highlight("Combat") .. " to start. An enemy is after your team once it has picked one of you as its target. " ..
+			"Once started, Combat plays until no enemy within " .. highlight("Combat Distance") .. " is after your team.\n\n" ..
+			"The default, " .. highlight("3") .. ", leaves out the one or two stray enemies that often linger near you with nothing going on.",
+	},
+
 	boss_music = {
 		en = "Boss Music",
 	},
@@ -1013,9 +1035,9 @@ local strings = {
 		en = "Combat Music Hold",
 	},
 	combat_hold_seconds_tooltip = {
-		en = "How long Combat keeps playing after the game stops reporting a fight. " ..
-			"The game drops that signal every few seconds during a fight, so a short lull does not switch to Explore.\n\n" ..
-			"Set to " .. highlight("0") .. " to follow the game exactly.",
+		en = "How long Combat keeps playing once no enemy near you is after your team. " ..
+			"Enemies come and go between attacks, so a short lull does not switch to Explore.\n\n" ..
+			"Set to " .. highlight("0") .. " to switch to Explore at once.",
 	},
 	horde_hold_seconds = {
 		en = "Horde Music Hold",

@@ -240,7 +240,7 @@ describe("context.lua areas", function()
 		harness:state("music_game_state", "mission_briefing")
 		harness:state("music_zone", "zone_3")
 		harness:mission("lm_cooling")
-		harness:state("music_combat", "normal")
+		harness:fight(true)
 
 		assert_equal(harness:current(), "mission_briefing")
 

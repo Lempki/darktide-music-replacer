@@ -18,7 +18,7 @@ describe("context.lua Skip", function()
 	it("plays explore through a fight with combat skipped", function()
 		local harness = in_mission({ source_combat = "skip" })
 
-		harness:state("music_combat", "normal")
+		harness:fight(true)
 
 		assert_equal(harness:current(), "explore")
 		assert_deep_equal(harness.Context.skipped(), { "combat" })
@@ -27,11 +27,13 @@ describe("context.lua Skip", function()
 	it("plays combat through a horde with horde skipped, and keeps combat's hold after it", function()
 		local harness = in_mission({ source_horde = "skip", combat_hold_seconds = 8 })
 
+		harness:fight(true)
 		harness:state("music_combat", "horde_high")
 		assert_equal(harness:current(), "combat")
 		assert_deep_equal(harness.Context.skipped(), { "horde" })
 
 		harness:state("music_combat", "None")
+		harness:fight(false)
 		harness:wait(5)
 		assert_equal(harness:current(), "combat")
 		assert_deep_equal(harness.Context.skipped(), {})
@@ -47,15 +49,17 @@ describe("context.lua Skip", function()
 		assert_deep_equal(harness.Context.skipped(), { "boss" })
 	end)
 
-	it("plays the fight and the horde under a skipped boss fight, as the game's combat check reports them without the boss", function()
+	it("plays the fight and the horde under a skipped boss fight, as the game's combat check reports hordes without the boss", function()
 		local harness = in_mission({ source_boss = "skip", combat_hold_seconds = 0, horde_hold_seconds = 0 })
 
 		harness:combat({ boss_near = true, intensity = 40 })
+		harness:fight(true)
 		assert_equal(harness:current(), "combat")
 
 		harness:combat({ boss_near = true, intensity = 40, horde_near = true })
 		assert_equal(harness:current(), "horde")
 
+		harness:fight(false)
 		harness:combat({ boss_near = true })
 		harness:tick(0.1)
 		assert_equal(harness:current(), "explore")
@@ -64,9 +68,10 @@ describe("context.lua Skip", function()
 
 	it("keeps a fight's music into a skipped boss fight only while combat's hold lasts", function()
 		local harness = in_mission({ source_boss = "skip", combat_hold_seconds = 8 })
-		harness:combat({ intensity = 40 })
+		harness:fight(true)
 
 		harness:combat({ boss_near = true })
+		harness:fight(false)
 		assert_equal(harness:current(), "combat")
 
 		harness:wait(9)
@@ -78,11 +83,11 @@ describe("context.lua Skip", function()
 
 		harness:state("music_objective", "hacking_event")
 		assert_equal(harness:current(), "explore")
-		harness:state("music_combat", "normal")
+		harness:fight(true)
 		assert_equal(harness:current(), "combat")
 		assert_deep_equal(harness.Context.skipped(), { "event" })
 
-		harness:state("music_combat", "None")
+		harness:fight(false)
 		harness:state("music_objective", "None")
 		harness:wait(30)
 		assert_equal(harness:current(), "explore")
@@ -91,7 +96,7 @@ describe("context.lua Skip", function()
 	it("plays what ranks below through a last stand with last stand skipped", function()
 		local harness = in_mission({ source_last_stand = "skip" })
 
-		harness:state("music_combat", "normal")
+		harness:fight(true)
 		harness:state("music_objective", "last_man_standing")
 
 		assert_equal(harness:current(), "combat")

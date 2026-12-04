@@ -136,6 +136,15 @@ These two come first in the group, above the Situation dropdown.
 | Meat Grinder Music | Silence | What plays in the Meat Grinder training area: Silence, Meat Grinder Folder, One Situation, or Like a Mission. [Meat Grinder](../README.md#meat-grinder) in the README explains each one. |
 | Meat Grinder Situation | Explore | The situation One Situation plays, shown while One Situation is chosen. Every situation but Meat Grinder itself and Menu is offered. Its settings are right below, under the Situation dropdown. |
 
+## Combat Music
+
+Combat starts once enough enemies near you are after your team, and plays until none of them are left. An enemy is after your team once it has picked one of you as its target. An enemy far away that targets you leaves the music as it is, and so does a fight your teammates have farther away than Combat Distance. Combat Music Hold, in [Music Holds](#music-holds), keeps Combat through the lulls between attacks.
+
+| Setting | Default | What it does |
+|---|---|---|
+| Combat Enemies | 3 | How many enemies after your team have to be within Combat Distance for Combat to start, from 1 to 20. Once started, Combat plays until no enemy within Combat Distance is after your team. The default leaves out the one or two stray enemies that often linger near you with nothing going on. |
+| Combat Distance | 30 m | How close the enemies after your team have to be to count for Combat Enemies, from 10 m to 60 m. The default is the distance the game itself counts enemies within for its music. |
+
 ## Boss Music
 
 | Setting | Default | What it does |
@@ -148,13 +157,13 @@ These two come first in the group, above the Situation dropdown.
 
 ## Music Holds
 
-Each hold goes from 0 to 30 seconds. Set one to 0 to follow the game exactly.
+Each hold goes from 0 to 30 seconds. Set one to 0 to switch away at once.
 
-A hold is there for a signal that the game turns off and on again within what is one stretch of music. Boss and Boss Near need none. A boss's HP bar never drops while it lives, and a boss stays near until it is 40 m beyond its distance, which keeps that music steady by distance instead.
+A hold is there for a signal that turns off and on again within what is one stretch of music. Boss and Boss Near need none. A boss's HP bar never drops while it lives, and a boss stays near until it is 40 m beyond its distance, which keeps that music steady by distance instead.
 
 | Setting | Default | What it does |
 |---|---|---|
-| Combat Music Hold | 8 seconds | How long Combat keeps playing after the game stops reporting a fight. The game drops that signal every few seconds during a fight, so a short lull does not switch to Explore. It also covers Expedition Combat. |
+| Combat Music Hold | 8 seconds | How long Combat keeps playing once no enemy near you is after your team, as set in [Combat Music](#combat-music). Enemies come and go between attacks, so a short lull does not switch to Explore. It also covers Expedition Combat after the game stops reporting an Expedition fight. |
 | Horde Music Hold | 3 seconds | How long Horde keeps playing after the game stops reporting a horde. The game drops that signal for a moment whenever few enemies are on you, so a short hold keeps the song from switching away and back. |
 | Event Music Hold | 8 seconds | How long Event keeps playing after the game stops reporting an event. Some events drop that signal for a few seconds between their stages, so a short hold keeps the event's song from starting over at every stage. |
 

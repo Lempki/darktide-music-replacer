@@ -20,7 +20,7 @@ describe("context.lua captains", function()
 		for _, breed in ipairs(CAPTAINS) do
 			local harness = in_mission()
 			local captain = harness:new_boss(breed)
-			harness:state("music_combat", "normal")
+			harness:fight(true)
 
 			harness:boss_start(captain)
 

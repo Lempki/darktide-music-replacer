@@ -136,6 +136,7 @@ darktide-music-replacer/
 │       │   ├── context.lua              # Tracks Wwise music state and boss encounters, resolves one context string.
 │       │   ├── bosses.lua               # Reads the bosses alive in the level, with each one's distance and target.
 │       │   ├── dialogue.lua             # Tells whether a line plays that the music lowers for, from the game's list of playing lines.
+│       │   ├── enemies.lua              # Reads how far from the player each enemy after the team is.
 │       │   ├── suppression.lua          # Silences the game's music while a custom track plays.
 │       │   └── resume_points.lua        # Remembers where interrupted songs stopped, until the next loading screen.
 │       ├── songs/

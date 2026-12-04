@@ -55,11 +55,11 @@ describe("context.lua last stand", function()
 
 	it("returns to combat and its hold once it ends during combat", function()
 		local harness = in_mission("zone_3")
-		harness:state("music_combat", "normal")
+		harness:fight(true)
 
 		harness:state("music_objective", "last_man_standing")
 		harness:state("music_objective", "None")
-		harness:state("music_combat", "None")
+		harness:fight(false)
 		harness:wait(8.2)
 
 		assert_deep_equal(harness.changes, { "combat", "last_stand", "combat", "explore" })

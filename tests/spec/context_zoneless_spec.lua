@@ -36,8 +36,8 @@ describe("context.lua zoneless missions", function()
 		local harness = in_zoneless_mission()
 		harness:clear_changes()
 
-		harness:state("music_combat", "normal")
-		harness:state("music_combat", "None")
+		harness:fight(true)
+		harness:fight(false)
 		harness:wait(8.2)
 
 		assert_deep_equal(harness.changes, { "combat", "explore" })

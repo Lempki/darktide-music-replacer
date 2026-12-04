@@ -34,6 +34,7 @@ Everything below is optional detail.
 | …hear my music with reverb, as if it played in a large hall. | For one situation, pick it under Music per Situation and set its Effects to a profile, such as Profile 1, then show that profile under Profile in the Effects group and turn on its Use Reverb, which Profile 1 starts with on. For every situation, show Global under Profile in the Effects group and turn on its Use Reverb. Reverb Room and the reverb settings below it set how it sounds. |
 | …have no music at all in one situation. | Set it to Silence under Music per Situation. |
 | …have no music for one mission or one boss, and my songs everywhere else. | Make the override folder for that mission or boss, such as `boss\chaos_spawn\`, and put only an empty file named `silence` into it, a [Silence marker](#the-silence-marker). |
+| …hear combat music in more fights, or only in bigger ones. | Change Combat Enemies or Combat Distance in the Combat Music group, 3 enemies within 30 m by default. |
 | …hear boss music only once the fight starts. | Set Boss Near to Skip under Music per Situation. Your `boss` songs then start with the boss's HP bar. |
 | …hear boss music sooner or later as a boss comes near. | Change Boss Distance in the Boss Music group, 80 m by default. |
 | …hear no boss music, only what plays around it. | Set Boss to Skip under Music per Situation. Skip works for the other mission situations too, as [Choosing what plays](#choosing-what-plays) lists. |
@@ -116,7 +117,7 @@ Menu plays over every situation, in or out of a mission, while a menu is open. O
 | `mission_briefing` | In the briefing after the preparation screen (or when you join a mission in progress). |
 | `mission_intro` | In the cutscene that opens a mission, before you can move. The game's intro stinger stops once your song or Silence takes over. |
 | **`explore`** | In a mission while nothing threatens you. |
-| **`combat`** | In a mission while enemies attack you, outside a horde or a boss fight. |
+| **`combat`** | In a mission while enemies near you are after your team, outside a horde or a boss fight. [Combat Music](docs/settings.md#combat-music) sets how many and how near. |
 | **`horde`** | During a horde. |
 | `boss_near` | While a boss is near you, before its fight starts. A boss comes near within Boss Distance, 80 m by default, the distance the game's own boss music uses, and stays near until it is 40 m farther away than that, or gone. With its folder empty, it does what Boss is set to, so your `boss` songs start as the boss comes near and go on playing into the fight. |
 | **`boss`** | In a boss fight, from the moment the boss's HP bar shows until the game reports the boss gone. A Chaos Spawn, a Beast of Nurgle, or a Plague Ogryn shows it once it is first hurt, and an Ogryn Houndmaster once it notices you. Captains and daemonhosts count only with their settings on, and so do weakened monstrosities, which the game's own boss music leaves out. A boss that shows no HP bar, such as Rodin Karnak in Spillway, has no Boss, and his fight plays `event`. Neither boss folder plays in an Expedition, which keeps to its own situations. |
@@ -175,7 +176,7 @@ Meat Grinder is a good place to try out your songs, so Music per Situation start
 | Silence | Nothing, as in the game. This is the default. |
 | Meat Grinder Folder | Your songs from the `meat_grinder` folder, through every fight with the dummies, so trying out loadouts does not switch the song. With an empty folder, the game's music plays, which is none there. |
 | One Situation | The situation you pick under Meat Grinder Situation, as if it were happening, to try out its songs. It plays by its own choice in Music per Situation, and with Boss, a boss dummy plays the `boss` override folder named after its boss type. |
-| Like a Mission | The mission situations, as the game reports them: Explore, Combat while you hit the dummies, and Boss while a boss dummy is alive. Since Darktide 1.13.0, the boss dummies stand in Meat Grinder from the start, so Boss plays for as long as one of them is still alive. It works best with a mod that gives you control over the dummies. |
+| Like a Mission | The mission situations, as the game reports them: Explore, Combat while enemies fight you, and Boss while a boss dummy is alive. Since Darktide 1.13.0, the boss dummies stand in Meat Grinder from the start, so Boss plays for as long as one of them is still alive. It works best with a mod that gives you control over the dummies. |
 
 ## Settings
 

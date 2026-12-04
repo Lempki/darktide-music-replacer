@@ -13,6 +13,7 @@ local EventProbe = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modul
 local MissionProbe = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/diagnostics/mission_probe")
 local Bosses = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/bosses")
 local Dialogue = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/dialogue")
+local Enemies = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/enemies")
 local Fonts = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/interface/fonts")
 local OldFiles = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/songs/old_files")
 local BossProbe = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/diagnostics/boss_probe")
@@ -1527,6 +1528,7 @@ EventProbe.init(log_detail)
 MissionProbe.init(log)
 Bosses.init(log)
 Dialogue.init(log_detail)
+Enemies.init(log)
 Fonts.init(log)
 BossProbe.init(log_detail)
 Context.on_mission_change(MissionProbe.on_mission_change)
@@ -1785,6 +1787,11 @@ mod.update = function(dt)
 		if mod:get("diagnostic_mode") then
 			BossProbe.observe(bosses, elapsed)
 		end
+	end
+
+	local enemy_distances = Enemies.update(dt)
+	if enemy_distances ~= nil then
+		Context.on_enemies(mod, enemy_distances)
 	end
 
 	if Library.update(dt) then

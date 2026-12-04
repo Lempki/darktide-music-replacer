@@ -21,7 +21,7 @@ end
 -- The dummies fight like a mission's enemies, and the boss dummies open boss windows and report the boss state.
 local function fight_dummies(harness)
 	local boss = harness:new_boss("chaos_spawn")
-	harness:state("music_combat", "normal")
+	harness:fight(true)
 	harness:boss_start(boss)
 	harness:state("music_combat", "boss")
 	harness:state("music_combat", "horde_high")
@@ -114,11 +114,12 @@ describe("context.lua Meat Grinder with One Situation", function()
 		local harness = in_meat_grinder({ source_meat_grinder = "situation", meat_grinder_situation = "boss", source_boss = "skip" })
 		assert_equal(harness:current(), "explore")
 
-		harness:state("music_combat", "normal")
+		harness:fight(true)
 		assert_equal(harness:current(), "combat")
 
 		harness:boss_start(harness:new_boss("chaos_spawn"))
 		harness:state("music_combat", "boss")
+		harness:fight(false)
 		harness:wait(30)
 		assert_equal(harness:current(), "explore")
 	end)
@@ -135,7 +136,7 @@ describe("context.lua Meat Grinder like a mission", function()
 		local harness = in_meat_grinder({ source_meat_grinder = "mission" })
 		assert_equal(harness:current(), "explore")
 
-		harness:state("music_combat", "normal")
+		harness:fight(true)
 
 		assert_equal(harness:current(), "combat")
 	end)

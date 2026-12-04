@@ -60,6 +60,7 @@ describe("context.lua boss fights", function()
 		local harness = in_mission("zone_3")
 		local boss = harness:new_boss("chaos_spawn")
 		harness:combat({ boss_near = true, intensity = 40 })
+		harness:fight(true)
 		harness:boss_start(boss)
 
 		harness:boss_end(boss)
@@ -164,7 +165,7 @@ describe("context.lua daemonhosts", function()
 	it("resolves no boss for an angered daemonhost by default, as the game plays no music for it", function()
 		local harness = in_mission("zone_3")
 		local daemonhost = harness:new_boss("chaos_daemonhost")
-		harness:state("music_combat", "normal")
+		harness:fight(true)
 
 		harness:boss_start(daemonhost)
 

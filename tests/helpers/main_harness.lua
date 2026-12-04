@@ -341,6 +341,8 @@ function MainHarness.new(options)
 	local boss_read = {}
 	-- Whether a line plays that the music lowers for, which dialogue() sets.
 	local dialogue_read = { is_playing = false }
+	-- The next read the enemies stand-in returns, which fight() sets.
+	local enemy_read = {}
 
 	local engine = FakeEngine.new({
 		settings = settings,
@@ -367,6 +369,14 @@ function MainHarness.new(options)
 				init = noop,
 				update = function() return dialogue_read.is_playing end,
 			},
+			enemies = {
+				init = noop,
+				update = function()
+					local distances = enemy_read.distances
+					enemy_read.distances = nil
+					return distances
+				end,
+			},
 			diagnostic_log = {
 				init = noop,
 				close = noop,
@@ -385,7 +395,7 @@ function MainHarness.new(options)
 
 	local harness = setmetatable({ engine = engine, mod = engine.mod, library = library, client = client, loudness = loudness, overlay = overlay,
 		on_screen_message = on_screen_message, lines = lines, settings = settings, boss_read = boss_read,
-		dialogue_read = dialogue_read }, MainHarness)
+		dialogue_read = dialogue_read, enemy_read = enemy_read }, MainHarness)
 
 	engine:load("MusicReplacer")
 	if options.turned_off then
@@ -418,6 +428,13 @@ end
 function MainHarness:dialogue(is_playing, seconds)
 	self.dialogue_read.is_playing = is_playing
 	self:tick(seconds or 0)
+end
+
+-- Hands the mod one read of the enemies after the team, through its update, as enemies.lua does twice a second.
+-- A fight is three enemies 5 m away, which the default Combat Enemies and Combat Distance count, and no fight is none.
+function MainHarness:fight(is_fighting)
+	self.enemy_read.distances = is_fighting and { 5, 5, 5 } or {}
+	self:tick(0)
 end
 
 -- Changes a setting the way DMF does, which calls the mod's on_setting_changed.

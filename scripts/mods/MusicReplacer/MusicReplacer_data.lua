@@ -720,6 +720,31 @@ return {
 				},
 			},
 			{
+				setting_id = "combat_music",
+				type = "group",
+				sub_widgets = {
+					{
+						setting_id = "combat_enemies",
+						type = "numeric",
+						tooltip = "combat_enemies_tooltip",
+						-- One or two stray enemies near the team often linger for many seconds with nothing going on.
+						default_value = 3,
+						range = { 1, 20 },
+						decimals_number = 0,
+					},
+					{
+						setting_id = "combat_distance_meters",
+						type = "numeric",
+						tooltip = "combat_distance_meters_tooltip",
+						-- The game counts the enemies near a player within 30 m for its own music.
+						default_value = 30,
+						range = { 10, 60 },
+						decimals_number = 0,
+						unit_text = "meters_unit",
+					},
+				},
+			},
+			{
 				setting_id = "boss_music",
 				type = "group",
 				sub_widgets = {

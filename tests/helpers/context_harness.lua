@@ -107,6 +107,12 @@ function Harness:bosses(bosses)
 	self.Context.on_bosses(self.engine.mod, bosses)
 end
 
+-- Hands context.lua one read of the enemies after the team, as enemies.lua does twice a second.
+-- A fight is three enemies 5 m away, which the default Combat Enemies and Combat Distance count, and no fight is none.
+function Harness:fight(is_fighting)
+	self.Context.on_enemies(self.engine.mod, is_fighting and { 5, 5, 5 } or {})
+end
+
 -- Forgets the contexts recorded so far, so a spec can check only what follows.
 function Harness:clear_changes()
 	self.changes = {}

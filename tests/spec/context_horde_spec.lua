@@ -27,7 +27,7 @@ describe("context.lua hordes", function()
 	it("switches from combat to horde at once when a horde arrives", function()
 		local harness = in_mission(3)
 
-		harness:state("music_combat", "normal")
+		harness:fight(true)
 		harness:state("music_combat", "horde_high")
 
 		assert_deep_equal(harness.changes, { "combat", "horde" })
@@ -54,7 +54,7 @@ describe("context.lua hordes", function()
 		harness:state("music_combat", "None")
 		harness:wait(2)
 		harness:state("music_combat", "horde_low")
-		harness:state("music_combat", "normal")
+		harness:fight(true)
 		harness:wait(2)
 		harness:state("music_combat", "horde_high")
 
@@ -79,12 +79,13 @@ describe("context.lua hordes", function()
 		local harness = in_mission(3)
 
 		harness:state("music_combat", "horde_high")
-		harness:state("music_combat", "normal")
+		harness:fight(true)
+		harness:state("music_combat", "None")
 		harness:wait(3.2)
 
 		assert_equal(harness:current(), "combat")
 
-		harness:state("music_combat", "None")
+		harness:fight(false)
 		harness:wait(8.2)
 
 		assert_deep_equal(harness.changes, { "horde", "combat", "explore" })

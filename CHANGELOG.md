@@ -10,6 +10,7 @@ What changes for players in each release of Music Replacer. The format follows [
 
 ### Changes
 
+* Combat starts once enemies near you are after your team, 3 within 30 m by default, which Combat Enemies and Combat Distance in the new Combat Music group change, and plays until none of them are left. Before, Combat followed the game's combat state, which turns on for an enemy far away that targets you, as while you wait at the start for your team, and drops out in the lulls of a fight, which switched to Explore and back.
 * Menu Volume is now Lowered Volume, and keeps the value you set. The debug overlay's Ducked marker is now Lowered, the same as the setting. It lights up blue, apart from the gold Loudness marker, and says why the music is lowered: Menu or Dialogue.
 
 ### Fixes

@@ -16,10 +16,10 @@ end
 describe("context.lua mission events", function()
 	it("resolves event over explore and combat while the event lasts, then follows the other states again", function()
 		local harness = in_mission("zone_3")
-		harness:state("music_combat", "normal")
+		harness:fight(true)
 
 		harness:state("music_objective", "hacking_event")
-		harness:state("music_combat", "None")
+		harness:fight(false)
 		harness:wait(120)
 		harness:state("music_objective", "None")
 		harness:wait(8.1)
