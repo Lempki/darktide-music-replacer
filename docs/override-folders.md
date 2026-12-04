@@ -85,13 +85,13 @@ Each name works alone or joined with others by `+`. So `menu\hub\` plays in any 
 | `crafting_view` | `vendor_menu` | The Shrine of the Omnissiah, through all its tabs |
 | `credits_vendor_background_view` | `vendor_menu` | The Armoury Exchange, through all its tabs |
 | `contracts_background_view` | `vendor_menu` | Sire Melk's Requisitorium, with its contracts and events |
-| `cosmetics_vendor_background_view` | `vendor_menu` | The Commodore's Vestures |
+| `cosmetics_vendor_background_view` | `vendor_menu` | The Commissary |
 | `barber_vendor_background_view` | `vendor_menu` | The Barber-Chirurgeon |
 | `character_appearance_view` | `appearance_menu` | The Barber-Chirurgeon's appearance editor, which opens over it |
 | `penance_overview_view` | `vendor_menu` | The Shrine Penitentax |
 | `havoc_background_view` | `vendor_menu` | Dukane's Havoc Terminal |
 | `training_grounds_view` | `vendor_menu` | The Psykhanium |
-| `store_view` | `credit_store_menu` | The Commissary |
+| `store_view` | `credit_store_menu` | The Commodore's Vestures |
 
 Some vendors open their tabs as screens of their own, such as `credits_goods_vendor_view` in the Armoury Exchange, so those tabs name the moment too, ranked first. With Debug Overlay on, the Looks for row lists the names of the menu open now, and the Underneath row names the situation underneath. The score screen after a mission counts as no menu, so it keeps the `victory` and `defeat` folders.
 
