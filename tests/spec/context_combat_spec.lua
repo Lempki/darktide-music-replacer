@@ -182,6 +182,15 @@ describe("context.lua combat", function()
 		assert_equal(harness.Context.enemies_near(), nil)
 	end)
 
+	it("has no enemies to tell of in the hub", function()
+		local harness = Harness.new({ combat_hold_seconds = 0 })
+		harness:cold_start_to_hub()
+
+		harness.Context.on_enemies(harness.engine.mod, {})
+
+		assert_equal(harness.Context.enemies_near(), nil)
+	end)
+
 	it("ends the fight, then holds combat, where there are no enemies to read, as on a loading screen", function()
 		local harness = in_mission(8)
 		harness:fight(true)

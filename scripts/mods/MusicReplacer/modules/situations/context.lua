@@ -1377,6 +1377,11 @@ end
 -- It goes on until none of them are left within that distance, so the last few enemies of a fight still play Combat.
 -- The settings apply at the next read, so moving a slider mid-fight takes effect at once.
 function Context.on_enemies(mod, enemies)
+	-- The hub has a level and a player unit, so the reader counts there too, but no enemy is ever after the team in it.
+	if music_zone == "hub" then
+		enemies = false
+	end
+
 	local count, after_you = 0, 0
 	local combat_distance = mod:get("combat_distance_meters")
 	for _, enemy in ipairs(enemies or {}) do
