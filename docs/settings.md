@@ -177,7 +177,7 @@ A hold is there for a signal that turns off and on again within what is one stre
 | Debug Overlay | Off | Shows, in the top left corner of the screen, which situation the mod sees, the song playing, and how loud it plays. It shows on every screen, loading screens and the preparation screen included. It is useful for checking which music a moment counts as. |
 | Show Situation | On | Shows the debug overlay's rows about the situation, shown while the overlay is on. |
 | Show Song | On | Shows the debug overlay's rows about the song playing, shown while the overlay is on. |
-| Show Mission | On | Shows the debug overlay's rows about the mission, shown while the overlay is on. Turning the overlay off and on again, with its key too, keeps the sections you chose. |
+| Show Mission | Off | Shows the debug overlay's rows about the mission, shown while the overlay is on. Turning the overlay off and on again, with its key too, keeps the sections you chose. |
 | Overlay Size | 100% | How big the debug overlay is, from 50% to 200% on top of the game's HUD Scale setting, shown while the overlay is on. It grows and shrinks away from the corner. |
 | Backdrop Opacity | 70% | How dark the backdrop behind the debug overlay is, from 0% to 100%, shown while the overlay is on. The text always stays fully visible, and 0% leaves out the backdrop. |
 | Toggle Debug Overlay | Unbound | Shows or hides the debug overlay, the same as turning Debug Overlay on or off, so the overlay can be checked in a mission without opening the mod options. The mod options keep the new choice. |

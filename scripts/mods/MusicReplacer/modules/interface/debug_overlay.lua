@@ -20,7 +20,7 @@ local enabled = false
 local scale = 1 -- The Overlay Size setting, as a factor.
 local opacity = 0.7 -- The Backdrop Opacity setting, as a share.
 -- The sections the Show settings turn on, by name. Each keeps its own setting, so turning the overlay off and on again keeps them.
-local sections = { situation = true, song = true, mission = true }
+local sections = { situation = true, song = true, mission = false }
 
 local function minutes(seconds)
 	seconds = math.max(0, math.floor(seconds or 0))

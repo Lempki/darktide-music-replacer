@@ -868,7 +868,7 @@ return {
 								setting_id = "debug_overlay_mission",
 								type = "checkbox",
 								tooltip = "debug_overlay_mission_tooltip",
-								default_value = true,
+								default_value = false,
 							},
 							{
 								setting_id = "debug_overlay_scale",
