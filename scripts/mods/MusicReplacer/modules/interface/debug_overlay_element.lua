@@ -3,7 +3,8 @@
 -- The overlay is a stack of rows of fixed heights. Everything in a row is centered on the row's middle, so it all lines up.
 -- The rows come in three sections, the situation, the song playing, and the mission, which the Show settings each turn on or off.
 -- A divider sets apart each section shown from the one above it.
--- The overlay keeps the width of its widest fixed row, so it does not jump as names change, and longer text is cut or wrapped to fit.
+-- The overlay keeps one width, so it does not jump as names change, and longer text is cut or wrapped to fit.
+-- The progress bar, the meter, and the dividers stretch to fill that width.
 -- The backdrop covers the rows and fades out to the right.
 
 require("scripts/ui/constant_elements/constant_element_base")
@@ -19,7 +20,7 @@ local AREA_SIZE = { 2400, 800 }
 local PADDING = 12
 local GAP = 10
 local ROW_GAP = 4
-local MIN_WIDTH = 380
+local WIDTH = 640
 local FADE_WIDTH = 120
 -- The narrowest the label column gets. It widens to the longest label, with room before the bar after it.
 local LABEL_WIDTH = 78
@@ -41,6 +42,7 @@ local METER_SEGMENTS = 16
 local METER_HOT_SEGMENTS = 3
 local METER_RANGE_DB = 48
 local METER_FALL_PER_SECOND = 1.5
+-- The narrowest a segment gets. The segments widen to stretch the meter across the room its row has.
 local SEGMENT_WIDTH = 8
 local SEGMENT_HEIGHT = 11
 local SEGMENT_GAP = 3
@@ -431,14 +433,22 @@ return function(DebugOverlay, Fonts)
 		local fade_seconds_x = bar_text_x + fade_level_width + gap
 		local fade_song_x = fade_seconds_x + self:_text_width(ui_renderer, "fade_in_seconds", LONGEST_FADE_SECONDS) + gap
 
-		-- The width comes from the rows whose layout is fixed, the Level row foremost, so names never change it.
+		-- The overlay is WIDTH wide, unless a row whose layout is fixed needs more, so names never change it.
 		local inner = math.max(
-			MIN_WIDTH * s - 2 * padding,
+			WIDTH * s - 2 * padding,
 			self:_text_width(ui_renderer, "title", content.title),
 			situation_width + (view.tag and gap + tag_width or 0),
 			markers_end + gap + column_width,
 			fade_song_x - gap)
 		local width = math.ceil(inner + 2 * padding)
+
+		-- The time and the level's column sit at the right edge, and the progress bar and the meter stretch up to it.
+		local stretch = inner - gap - column_width - markers_end
+		meter_width = meter_width + stretch
+		-- Each segment and gap is a whole number of pixels, or the gaps draw unevenly, so the meter can end a few pixels short of its room.
+		local segment_gap = math.max(1, math.floor(SEGMENT_GAP * s + 0.5))
+		local segment_width = math.floor((meter_width + segment_gap) / METER_SEGMENTS) - segment_gap
+		markers_end = markers_end + stretch
 
 		-- The player's names and the waiting changes are cut to the room their row has.
 		content.folder = self:_fit(ui_renderer, "folder", content.folder, inner - label_width)
@@ -575,8 +585,8 @@ return function(DebugOverlay, Fonts)
 			if view.song then
 				self:_text("level_label", x, y, row)
 				for index = 1, METER_SEGMENTS do
-					local segment_x = x + label_width + (index - 1) * (SEGMENT_WIDTH + SEGMENT_GAP) * s
-					self:_box("segment_" .. index, segment_x, y, row, SEGMENT_WIDTH * s, SEGMENT_HEIGHT * s)
+					local segment_x = math.floor(x + label_width) + (index - 1) * (segment_width + segment_gap)
+					self:_box("segment_" .. index, segment_x, y, row, segment_width, SEGMENT_HEIGHT * s)
 				end
 				local lowered_x = x + label_width + meter_width + gap
 				self:_box("lowered_background", lowered_x, y, row, lowered_width, 15 * s)
