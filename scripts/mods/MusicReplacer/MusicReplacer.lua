@@ -230,7 +230,7 @@ local dialogue_quiet_elapsed = DIALOGUE_PAUSE_SECONDS
 -- While Menu waits to take over, the song underneath keeps its level, so it neither swells nor dips before it fades out.
 local function is_lowered_for_menu(dt)
 	local is_menu_waiting = Context.current() == "menu" and current_context ~= "menu"
-	if Context.menu_open() and current_context ~= "menu" and not is_menu_waiting then
+	if mod:get("lower_for_menus") and Context.menu_open() and current_context ~= "menu" and not is_menu_waiting then
 		menu_closed_elapsed = 0
 	elseif not is_menu_waiting then
 		menu_closed_elapsed = menu_closed_elapsed + dt

@@ -748,10 +748,15 @@ local strings = {
 		en = "Lowered Volume",
 	},
 	lowered_volume_tooltip = {
-		en = "How loud your songs play while a menu is open, such as the Esc menu, the Operative Menu, the Mission Terminal, or a vendor, " ..
-			"and while someone speaks with Lower for Dialogue on.\n\n" ..
-			"It is a share of the Custom Music Volume. Songs from the Menu situation's own folders play at full volume in menus. " ..
-			highlight("100%%") .. " keeps the music at full volume.",
+		en = "How loud your songs play while a menu is open with Lower for Menus on, and while someone speaks with Lower for Dialogue on.\n\n" ..
+			"It is a share of the Custom Music Volume. " .. highlight("100%%") .. " keeps the music at full volume.",
+	},
+	lower_for_menus = {
+		en = "Lower for Menus",
+	},
+	lower_for_menus_tooltip = {
+		en = "Lowers your songs to the Lowered Volume while a menu is open, such as the Esc menu, the Operative Menu, the Mission Terminal, or a vendor.\n\n" ..
+			"Songs from the Menu situation's own folders play at full volume in menus.",
 	},
 	lower_for_dialogue = {
 		en = "Lower for Dialogue",

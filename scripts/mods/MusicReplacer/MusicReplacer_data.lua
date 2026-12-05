@@ -520,6 +520,12 @@ return {
 						unit_text = "percent_unit",
 					},
 					{
+						setting_id = "lower_for_menus",
+						type = "checkbox",
+						tooltip = "lower_for_menus_tooltip",
+						default_value = true,
+					},
+					{
 						setting_id = "lower_for_dialogue",
 						type = "checkbox",
 						tooltip = "lower_for_dialogue_tooltip",

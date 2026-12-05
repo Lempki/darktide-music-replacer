@@ -618,6 +618,34 @@ describe("MusicReplacer.lua volume", function()
 		assert_equal(harness.client.lowered_target, 0.4)
 	end)
 
+	it("leaves the music at full volume in a menu with Lower for Menus off", function()
+		local harness = in_hub(nil, { settings = { lowered_volume = 40, lower_for_menus = false } })
+
+		harness:state("options", "ingame_menu")
+		harness:tick(0.1)
+		assert_equal(harness.client.lowered_target, 1)
+	end)
+
+	it("still lowers the music for dialogue in a menu with Lower for Menus off", function()
+		local harness = in_hub(nil, { settings = { lowered_volume = 40, lower_for_menus = false, lower_for_dialogue = true } })
+		harness:state("options", "ingame_menu")
+		harness:tick(0.1)
+
+		harness:dialogue(true, 0.1)
+		assert_equal(harness.client.lowered_target, 0.4)
+		assert_equal(harness.overlay.options.snapshot().lowered_reason, "dialogue")
+	end)
+
+	it("raises the music once Lower for Menus is turned off while a menu is open", function()
+		local harness = in_hub(nil, { settings = { lowered_volume = 40 } })
+		harness:state("options", "ingame_menu")
+		harness:tick(0.1)
+
+		harness:set_setting("lower_for_menus", false)
+		harness:wait(0.6)
+		assert_equal(harness.client.lowered_target, 1)
+	end)
+
 	it("lowers the music to the Lowered Volume while someone speaks with Lower for Dialogue on, through the pauses between lines", function()
 		local harness = in_hub(nil, { settings = { lowered_volume = 40, lower_for_dialogue = true } })
 

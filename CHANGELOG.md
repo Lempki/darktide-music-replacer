@@ -7,6 +7,7 @@ What changes for players in each release of Music Replacer. The format follows [
 ### Features
 
 * Lower for Dialogue, off by default, lowers your songs to the Lowered Volume while someone speaks: the mission giver and other vox lines, the people of the Mourningstar, the NPCs in missions, a boss's story lines, and the voices in cutscenes. The operatives' own lines and the enemies' shouts leave the music as it is.
+* Lower for Menus, on by default, lowers your songs to the Lowered Volume while a menu is open, as the mod always did. Turn it off to keep your songs at full volume in menus while Lower for Dialogue still lowers them.
 
 ### Changes
 
