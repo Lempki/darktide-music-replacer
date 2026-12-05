@@ -58,6 +58,10 @@ function Hordes.on_group_sound(group_id, sound_name)
 		reported_sounds[sound_name] = true
 		log("[hordes] a group's sound the mod does not know: " .. sound_name)
 	end
+	-- The log shows when each group came, so a horde's arrival lines up with its horn and the game's horde music.
+	if kinds_by_group[group_id] == nil then
+		log(string.format("[hordes] new group %s: %s, from %s", tostring(group_id), kind, sound_name:match("[^/]+$")))
+	end
 	kinds_by_group[group_id] = kind
 end
 
@@ -66,6 +70,7 @@ function Hordes.on_sound(sound_name)
 	local kind = HORNS[sound_name]
 	if kind then
 		horn = { kind = kind, seconds_ago = 0 }
+		log(string.format("[hordes] %s horn, %s", kind, sound_name:match("[^/]+$")))
 	end
 end
 
