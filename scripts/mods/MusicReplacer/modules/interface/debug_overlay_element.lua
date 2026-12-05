@@ -166,6 +166,12 @@ local passes = {
 	text_pass("enemies_label", "proxima_nova_medium", 13, DIM_COLOR),
 	text_pass("enemies", "proxima_nova_medium", 13, SOFT_COLOR),
 	text_pass("enemies_none", "proxima_nova_medium", 13, MARKER_OFF.text),
+	text_pass("hordes_label", "proxima_nova_medium", 13, DIM_COLOR),
+	text_pass("hordes", "proxima_nova_medium", 13, SOFT_COLOR),
+	text_pass("hordes_none", "proxima_nova_medium", 13, MARKER_OFF.text),
+	text_pass("horn_label", "proxima_nova_medium", 13, DIM_COLOR),
+	text_pass("horn", "proxima_nova_medium", 13, SOFT_COLOR),
+	text_pass("horn_none", "proxima_nova_medium", 13, MARKER_OFF.text),
 	rect_pass("divider", TRACK_COLOR, 1),
 	text_pass("song", "proxima_nova_bold", 15, TEXT_COLOR),
 	rect_pass("progress_track", TRACK_COLOR, 1),
@@ -350,6 +356,12 @@ return function(DebugOverlay, Fonts)
 		content.enemies_label = "Enemies"
 		content.enemies = view.enemies or ""
 		content.enemies_none = IDLE_TEXT
+		content.hordes_label = "Hordes"
+		content.hordes = view.hordes or ""
+		content.hordes_none = IDLE_TEXT
+		content.horn_label = "Horn"
+		content.horn = view.horn or ""
+		content.horn_none = IDLE_TEXT
 		content.song = view.song or view.idle or ""
 		content.time = view.time or ""
 		content.level_label = "Level"
@@ -390,7 +402,7 @@ return function(DebugOverlay, Fonts)
 		style.evening.text_color = evening_colors.text
 
 		local label_width = LABEL_WIDTH * s
-		for _, id in ipairs({ "folder_label", "underneath_label", "looks_for_label", "enemies_label", "measuring_label" }) do
+		for _, id in ipairs({ "folder_label", "underneath_label", "looks_for_label", "enemies_label", "hordes_label", "horn_label", "measuring_label" }) do
 			label_width = math.max(label_width, self:_text_width(ui_renderer, id, content[id]) + LABEL_ROOM * s)
 		end
 		local meter_width = METER_SEGMENTS * (SEGMENT_WIDTH + SEGMENT_GAP) * s - SEGMENT_GAP * s
@@ -427,6 +439,7 @@ return function(DebugOverlay, Fonts)
 
 		-- The player's names and the waiting changes are cut to the room their row has.
 		content.folder = self:_fit(ui_renderer, "folder", content.folder, inner - label_width)
+		content.hordes = self:_fit(ui_renderer, "hordes", content.hordes, inner - label_width)
 		content.song = self:_fit(ui_renderer, "song", content.song, inner)
 		content.waiting = self:_fit(ui_renderer, "waiting", content.waiting, inner - bar_text_x)
 		content.fade_out_song = self:_fit(ui_renderer, "fade_out_song", content.fade_out_song, inner - fade_song_x)
@@ -457,7 +470,7 @@ return function(DebugOverlay, Fonts)
 		end
 		next_row(row)
 
-		-- The situation's own rows: where it plays from, what it looks for, what it plays over, and the enemies Combat counts.
+		-- The situation's own rows: where it plays from, what it looks for, what it plays over, the enemies Combat counts, and the hordes.
 		-- They show whenever a situation does, greyed out with "none" while they do not apply, so the overlay keeps its height.
 		row = 16 * s
 		local function steady_row(id, applies)
@@ -491,9 +504,11 @@ return function(DebugOverlay, Fonts)
 				next_row(row)
 			end
 
-			if steady_row("enemies", view.enemies ~= nil) then
-				self:_text("enemies", x + label_width, y, row)
-				next_row(row)
+			for _, id in ipairs({ "enemies", "hordes", "horn" }) do
+				if steady_row(id, view[id] ~= nil) then
+					self:_text(id, x + label_width, y, row)
+					next_row(row)
+				end
 			end
 		end
 

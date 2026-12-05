@@ -3798,3 +3798,41 @@ describe("MusicReplacer.lua turned off and on", function()
 		assert_equal(exiting.engine:wwise_state("music_zone"), "None")
 	end)
 end)
+
+describe("MusicReplacer.lua hordes", function()
+	local SOUNDS = "wwise/events/minions/"
+
+	it("tells the overlay the hordes after the team, by the sound the game starts for each group, and the last horde horn", function()
+		local harness = in_mission()
+
+		CLASS.WwiseWorld.trigger_resource_event({}, SOUNDS .. "play_signal_horde_poxwalkers_2d")
+		CLASS.GroupSystem.start_group_sfx({}, 7, SOUNDS .. "play_horde_group_sfx_poxwalkers")
+		harness.enemy_read.enemies = {
+			{ distance = 15, targets_you = true, group = 7 },
+			{ distance = 9, targets_you = false, group = 7 },
+			{ distance = 4, targets_you = true },
+		}
+		harness:tick(0)
+
+		local snapshot = harness.overlay.options.snapshot()
+		assert_deep_equal(snapshot.hordes_near, { { kind = "horde", count = 2, after_you = 1, nearest = 9 } })
+		assert_equal(snapshot.horn.kind, "warning")
+	end)
+
+	it("forgets the groups and the horn once the level's group system goes, and shows no hordes where there is nothing to read", function()
+		local harness = in_mission()
+		CLASS.WwiseWorld.trigger_resource_event({}, SOUNDS .. "play_signal_horde_poxwalkers_2d")
+		CLASS.GroupSystem.start_group_sfx({}, 7, SOUNDS .. "play_horde_group_sfx_poxwalkers")
+
+		CLASS.GroupSystem.destroy({})
+		harness.enemy_read.enemies = { { distance = 9, targets_you = false, group = 7 } }
+		harness:tick(0)
+		local snapshot = harness.overlay.options.snapshot()
+		assert_deep_equal(snapshot.hordes_near, {})
+		assert_equal(snapshot.horn, nil)
+
+		harness.enemy_read.enemies = false
+		harness:tick(0)
+		assert_equal(harness.overlay.options.snapshot().hordes_near, nil)
+	end)
+end)

@@ -17,7 +17,8 @@ end
 local INVALID_ID = 0
 
 -- Stands in for the game's level with the player at x = 0 and each enemy on the x axis, as `minions` lists them.
--- Each minion is { x = position, target = game object ID of its target, or INVALID_ID, or nil for no target field }.
+-- Each minion is { x = position, target = game object ID of its target, or INVALID_ID, or nil for no target field, group }.
+-- `group` is the ID of the group it spawned in, or nil for a minion with no group field.
 -- The player's game object ID is 1, and a teammate's is 2.
 -- Returns a function that removes the globals it adds, since the fake engine does not reset them.
 local function stand_in_level(minions)
@@ -29,7 +30,7 @@ local function stand_in_level(minions)
 		local unit = { x = minion.x }
 		listed[index] = unit
 		units_by_id[100 + index] = unit
-		fields[100 + index] = minion.target
+		fields[100 + index] = { target_unit_id = minion.target, group_id = minion.group }
 	end
 	player_unit.x = 0
 
@@ -51,8 +52,8 @@ local function stand_in_level(minions)
 	rawset(Managers, "player", { local_player = function() return { player_unit = player_unit } end })
 	local globals = {
 		GameSession = {
-			has_game_object_field = function(_, id) return fields[id] ~= nil end,
-			game_object_field = function(_, id) return fields[id] end,
+			has_game_object_field = function(_, id, field) return fields[id] ~= nil and fields[id][field] ~= nil end,
+			game_object_field = function(_, id, field) return fields[id][field] end,
 		},
 		NetworkConstants = { invalid_game_object_id = INVALID_ID },
 		Unit = { world_position = function(unit) return unit.x end },
@@ -86,10 +87,10 @@ describe("enemies.lua", function()
 		assert_equal(asked_for_player, false)
 	end)
 
-	it("reads each enemy with a target, with its distance and whether the player is its target", function()
+	it("reads each enemy with a target, with its distance, whether the player is its target, and the group it spawned in", function()
 		local engine = FakeEngine.new()
 		local remove_level = stand_in_level({
-			{ x = 10, target = 1 },
+			{ x = 10, target = 1, group = 4 },
 			{ x = -20, target = 2 },
 			{ x = 5, target = INVALID_ID },
 			{ x = 7 },
@@ -101,7 +102,7 @@ describe("enemies.lua", function()
 		remove_level()
 
 		assert_deep_equal(enemies, {
-			{ distance = 10, targets_you = true },
+			{ distance = 10, targets_you = true, group = 4 },
 			{ distance = 20, targets_you = false },
 		})
 	end)

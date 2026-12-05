@@ -116,6 +116,9 @@ local function level_words(snapshot)
 	return table.concat(words, ", ")
 end
 
+-- What the overlay calls each kind of group that hordes.lua tells apart.
+local GROUP_NAMES = { horde = "Horde", event_horde = "Event horde", patrol = "Patrol", hounds = "Hound pack", other = "Other group" }
+
 -- The tag text of each choice the situation under Menu can be set to, by the source_ settings' values.
 local SOURCE_TAGS = { custom = "Custom", game = "Vanilla", silence = "Silence" }
 
@@ -164,6 +167,19 @@ function DebugOverlay.view(snapshot)
 	local enemies_near = snapshot.enemies_near
 	if enemies_near then
 		view.enemies = string.format("%d within %d m, %d after you", enemies_near.count, enemies_near.meters, enemies_near.after_you)
+	end
+
+	-- The hordes, patrols, and hound packs after the team, and the last horde horn, so a player can see what the game sends for a horde.
+	if snapshot.hordes_near and #snapshot.hordes_near > 0 then
+		local groups = {}
+		for _, group in ipairs(snapshot.hordes_near) do
+			groups[#groups + 1] = string.format("%s %d from %d m, %d after you",
+				GROUP_NAMES[group.kind] or group.kind, group.count, math.floor(group.nearest + 0.5), group.after_you)
+		end
+		view.hordes = table.concat(groups, "; ")
+	end
+	if snapshot.horn then
+		view.horn = string.format("%s, %.0fs ago", snapshot.horn.kind, snapshot.horn.seconds_ago)
 	end
 
 	-- The override names the context looks for, best first, so a player can see which folder to make.
@@ -271,6 +287,12 @@ function DebugOverlay.text(snapshot)
 	end
 	if view.enemies then
 		rows[#rows + 1] = "Enemies: " .. view.enemies
+	end
+	if view.hordes then
+		rows[#rows + 1] = "Hordes: " .. view.hordes
+	end
+	if view.horn then
+		rows[#rows + 1] = "Horn: " .. view.horn
 	end
 	if view.waiting then
 		rows[#rows + 1] = "Waiting: " .. view.waiting

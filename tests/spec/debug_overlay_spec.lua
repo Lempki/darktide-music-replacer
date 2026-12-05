@@ -392,6 +392,26 @@ describe("debug_overlay.lua view", function()
 		assert_equal(DebugOverlay.view(snapshot).enemies, nil)
 	end)
 
+	it("names each kind of horde after the team, nearest first, and the last horde horn, in rows of their own", function()
+		local DebugOverlay = load_overlay(new_constant_elements())
+		local snapshot = full_snapshot()
+		snapshot.hordes_near = {
+			{ kind = "horde", count = 31, after_you = 12, nearest = 8.6 },
+			{ kind = "hounds", count = 4, after_you = 0, nearest = 40 },
+		}
+		snapshot.horn = { kind = "warning", seconds_ago = 3.2 }
+
+		local view = DebugOverlay.view(snapshot)
+		assert_equal(view.hordes, "Horde 31 from 9 m, 12 after you; Hound pack 4 from 40 m, 0 after you")
+		assert_equal(view.horn, "warning, 3s ago")
+
+		snapshot.hordes_near = {}
+		snapshot.horn = nil
+		view = DebugOverlay.view(snapshot)
+		assert_equal(view.hordes, nil)
+		assert_equal(view.horn, nil)
+	end)
+
 	it("falls back to the context's own name when the dropdown has no text", function()
 		local DebugOverlay = load_overlay(new_constant_elements())
 		local snapshot = full_snapshot()

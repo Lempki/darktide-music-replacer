@@ -57,8 +57,12 @@ local function new_mod(engine)
 	local mod = { name = MOD_NAME }
 
 	-- DMF keeps one hook per method for each mod, so a second install on the same method is an error here.
+	-- Like DMF, it takes an object's name too, and looks it up in the globals, then among the game's classes.
 	function mod:hook(object, method, handler)
-		assert(type(object) == "table", "the fake mod:hook only takes a table, not an object path")
+		if type(object) == "string" then
+			object = rawget(_G, object) or CLASS[object]
+		end
+		assert(type(object) == "table", "the fake mod:hook finds no object to hook")
 
 		for _, hook in ipairs(engine.hooks) do
 			if hook.object == object and hook.method == method then
@@ -231,7 +235,13 @@ function FakeEngine.new(options)
 		end,
 	}
 
-	CLASS = { WwiseWorld = WwiseWorld }
+	-- The game's group system, with the methods the mod hooks.
+	local GroupSystem = {
+		start_group_sfx = function() end,
+		destroy = function() end,
+	}
+
+	CLASS = { WwiseWorld = WwiseWorld, GroupSystem = GroupSystem }
 
 	Application = {
 		user_setting = function(_, name) return engine.user_settings[name] end,

@@ -15,21 +15,26 @@ local read_enemies -- Reads the game, as set below, or stands in for it in the s
 local poll_seconds_left = 0
 local reported_failures = {} -- Error text -> true, so a failure that repeats every poll is logged once.
 
--- The game object ID of the player that `unit` targets, as the game syncs it to every player, or nil while it has no target.
-local function target_id_of(unit, unit_spawner, game_session)
-	local game_object_id = unit_spawner:game_object_id(unit)
-	if not game_object_id or not GameSession.has_game_object_field(game_session, game_object_id, "target_unit_id") then
+-- The value of the field `field` of the enemy with the game object ID `game_object_id`, as the game syncs it to every player.
+-- Returns nil when the enemy has no such field.
+local function field_of(game_session, game_object_id, field)
+	if not GameSession.has_game_object_field(game_session, game_object_id, field) then
 		return nil
 	end
+	return GameSession.game_object_field(game_session, game_object_id, field)
+end
 
-	local target_id = GameSession.game_object_field(game_session, game_object_id, "target_unit_id")
+-- The game object ID of the player that the enemy targets, or nil while it has no target.
+local function target_id_of(game_session, game_object_id)
+	local target_id = field_of(game_session, game_object_id, "target_unit_id")
 	if target_id == nil or target_id == NetworkConstants.invalid_game_object_id then
 		return nil
 	end
 	return target_id
 end
 
--- Each enemy with a target, as { distance = meters from the player, targets_you = true when the player is its target }.
+-- Each enemy with a target, as { distance = meters from the player, targets_you = true when the player is its target, group }.
+-- `group` is the ID of the group the enemy spawned in, such as a horde's, or nil for an enemy with no group.
 -- Returns nil while the player has no unit to measure from, as on a loading screen.
 local function read_enemies_from_game()
 	-- The level comes first, since asking for the local player before the network is up crashes the game, as on the title screen.
@@ -58,11 +63,13 @@ local function read_enemies_from_game()
 	local minions = side:alive_units_by_tag("enemy", "minion")
 	for index = 1, minions.size do
 		local unit = minions[index]
-		local target_id = target_id_of(unit, unit_spawner, game_session)
+		local game_object_id = unit_spawner:game_object_id(unit)
+		local target_id = game_object_id and target_id_of(game_session, game_object_id)
 		if target_id then
 			enemies[#enemies + 1] = {
 				distance = Vector3.distance(Unit.world_position(unit, 1), player_position),
 				targets_you = unit_spawner:unit(target_id) == player_unit,
+				group = field_of(game_session, game_object_id, "group_id"),
 			}
 		end
 	end

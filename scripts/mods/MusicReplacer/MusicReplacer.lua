@@ -14,6 +14,7 @@ local MissionProbe = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/mod
 local Bosses = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/bosses")
 local Dialogue = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/dialogue")
 local Enemies = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/enemies")
+local Hordes = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/hordes")
 local Fonts = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/interface/fonts")
 local OldFiles = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/songs/old_files")
 local BossProbe = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/diagnostics/boss_probe")
@@ -1381,6 +1382,10 @@ local function override_names()
 	return #names > 0 and names or nil
 end
 
+-- The hordes, patrols, and hound packs after the team at the last read of the enemies, as Hordes.near gives them.
+-- It is nil while there is nothing to read, as on a loading screen.
+local hordes_near = nil
+
 -- The state the debug overlay shows. Kept to plain values, so building it never changes what plays.
 local function overlay_snapshot()
 	if not enabled then
@@ -1428,6 +1433,8 @@ local function overlay_snapshot()
 		underneath = underneath and mod:localize("source_" .. underneath) or nil,
 		underneath_source = underneath and source_of(underneath) or nil,
 		enemies_near = Context.enemies_near(),
+		hordes_near = hordes_near,
+		horn = Hordes.horn(),
 		pending_seconds = pending_seconds,
 		song = song and song_name(song),
 		position = song_position(),
@@ -1530,6 +1537,7 @@ MissionProbe.init(log)
 Bosses.init(log)
 Dialogue.init(log_detail)
 Enemies.init(log)
+Hordes.init(log)
 Fonts.init(log)
 BossProbe.init(log_detail)
 Context.on_mission_change(MissionProbe.on_mission_change)
@@ -1554,6 +1562,16 @@ end)
 -- The game stops every mission sound there and destroys the level's Wwise world, so the cutscene music is forgotten too.
 mod:hook_safe(WwiseGameSyncManager, "on_gameplay_shutdown", function()
 	Suppression.forget_cutscene_music()
+end)
+
+-- The game starts a group's sound here, on a player's machine as the server asks, so Hordes learns each group's kind.
+mod:hook_safe("GroupSystem", "start_group_sfx", function(_, group_id, start_event_name)
+	Hordes.on_group_sound(group_id, start_event_name)
+end)
+
+-- Each level has its own group system, which numbers its groups from the start again.
+mod:hook_safe("GroupSystem", "destroy", function()
+	Hordes.forget()
 end)
 
 -- Level flow hands an event's IDs on to later nodes, which pass them to the engine unchecked, so a nil ID can raise an error.
@@ -1616,10 +1634,11 @@ mod.on_all_mods_loaded = function()
 		Messages.show_error("error_log_unavailable")
 	end
 
-	-- A mod can hook a method only once, so this one hook serves both Suppression and EventProbe.
+	-- A mod can hook a method only once, so this one hook serves Suppression, EventProbe, and Hordes.
 	-- EventProbe sees every event first, even one Suppression stops.
 	mod:hook(CLASS.WwiseWorld, "trigger_resource_event", function(func, wwise_world, event_name, ...)
 		EventProbe.observe(event_name, select("#", ...))
+		Hordes.on_sound(event_name)
 
 		return stop_if_suppressed(wwise_world, event_name, func(wwise_world, event_name, ...))
 	end)
@@ -1790,9 +1809,11 @@ mod.update = function(dt)
 		end
 	end
 
+	Hordes.update(dt)
 	local enemies = Enemies.update(dt)
 	if enemies ~= nil then
 		Context.on_enemies(mod, enemies)
+		hordes_near = enemies and Hordes.near(enemies) or nil
 	end
 
 	if Library.update(dt) then
