@@ -1374,6 +1374,7 @@ end
 
 -- Call with each read from Enemies.update: the enemies after the team, or false while there is nothing to read.
 -- A fight starts once at least Combat Enemies of them are within the Combat Distance, outside an Expedition.
+-- With Counts For set to Only You, only the enemies after the player count.
 -- It goes on until none of them are left within that distance, so the last few enemies of a fight still play Combat.
 -- The settings apply at the next read, so moving a slider mid-fight takes effect at once.
 function Context.on_enemies(mod, enemies)
@@ -1384,8 +1385,9 @@ function Context.on_enemies(mod, enemies)
 
 	local count, after_you, nearest = 0, 0, nil
 	local combat_distance = mod:get("combat_distance_meters")
+	local is_only_you = mod:get("combat_counts_for") == "you"
 	for _, enemy in ipairs(enemies or {}) do
-		if enemy.distance <= combat_distance then
+		if enemy.distance <= combat_distance and (enemy.targets_you or not is_only_you) then
 			count = count + 1
 			nearest = math.min(nearest or enemy.distance, enemy.distance)
 			if enemy.targets_you then

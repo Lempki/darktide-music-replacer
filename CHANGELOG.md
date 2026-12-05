@@ -9,6 +9,7 @@ What changes for players in each release of Music Replacer. The format follows [
 * Lower for Dialogue, off by default, lowers your songs to the Lowered Volume while someone speaks: the mission giver and other vox lines, the people of the Mourningstar, the NPCs in missions, a boss's story lines, and the voices in cutscenes. The operatives' own lines and the enemies' shouts leave the music as it is.
 * Lower for Menus, on by default, lowers your songs to the Lowered Volume while a menu is open, as the mod always did. Turn it off to keep your songs at full volume in menus while Lower for Dialogue still lowers them.
 * The debug overlay's new Mission section is a table of the enemies after your team: those within Combat Distance, then each horde, event horde, patrol, and hound pack, with how many enemies each has, the nearest one's distance, how many are after you, and the horn of the horde under way.
+* Counts For, in Combat Music, chooses whose fight Combat follows: Your Team, as before, or Only You, which counts only the enemies after you.
 * The debug overlay comes in three sections, the situation, the song, and the mission, which Show Situation, Show Song, and Show Mission under Debug Overlay each show or hide. Its key and Debug Overlay still hide all of it, and keep the sections you chose. The Waiting row now sits with the situation.
 
 ### Changes

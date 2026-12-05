@@ -139,10 +139,11 @@ These two come first in the group, above the Situation dropdown.
 
 ## Combat Music
 
-Combat starts once enough enemies near you are after your team, and plays until none of them are left. An enemy is after your team once it has picked one of you as its target. An enemy far away that targets you leaves the music as it is, and so does a fight your teammates have farther away than Combat Distance. Combat Music Hold, in [Music Holds](#music-holds), keeps Combat through the lulls between attacks.
+Combat starts once enough enemies near you are after your team, and plays until none of them are left. An enemy is after your team once it has picked one of you as its target. An enemy far away that targets you leaves the music as it is, and so does a fight your teammates have farther away than Combat Distance. Counts For set to Only You leaves out your teammates' fights altogether. Combat Music Hold, in [Music Holds](#music-holds), keeps Combat through the lulls between attacks.
 
 | Setting | Default | What it does |
 |---|---|---|
+| Counts For | Your Team | Whose fight Combat follows. Your Team counts the enemies within Combat Distance that are after any of you. Only You counts only those that are after you, so a teammate's fight beside you leaves your music as it is. |
 | Combat Enemies | 3 | How many enemies after your team have to be within Combat Distance for Combat to start, from 1 to 20. Once started, Combat plays until no enemy within Combat Distance is after your team. The default leaves out the one or two stray enemies that often linger near you with nothing going on. |
 | Combat Distance | 30 m | How close the enemies after your team have to be to count for Combat Enemies, from 10 m to 60 m. The default is the distance the game itself counts enemies within for its music. |
 

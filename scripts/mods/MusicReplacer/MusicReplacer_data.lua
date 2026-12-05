@@ -730,6 +730,16 @@ return {
 				type = "group",
 				sub_widgets = {
 					{
+						setting_id = "combat_counts_for",
+						type = "dropdown",
+						tooltip = "combat_counts_for_tooltip",
+						default_value = "team",
+						options = {
+							{ text = "combat_counts_for_team", value = "team" },
+							{ text = "combat_counts_for_you", value = "you" },
+						},
+					},
+					{
 						setting_id = "combat_enemies",
 						type = "numeric",
 						tooltip = "combat_enemies_tooltip",

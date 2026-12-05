@@ -182,6 +182,26 @@ describe("context.lua combat", function()
 		assert_equal(harness.Context.enemies_near(), nil)
 	end)
 
+	it("counts only the enemies after the player when Counts For is Only You", function()
+		local harness = in_mission(0)
+		local mod = harness.engine.mod
+		mod:set("combat_counts_for", "you")
+		local teammates_fight = {
+			{ distance = 5, targets_you = false },
+			{ distance = 6, targets_you = false },
+			{ distance = 7, targets_you = false },
+			{ distance = 8, targets_you = true },
+		}
+
+		harness.Context.on_enemies(mod, teammates_fight)
+		assert_deep_equal(harness.Context.enemies_near(), { count = 1, after_you = 1, nearest = 8, meters = 30 })
+		assert_equal(harness:current(), "explore")
+
+		mod:set("combat_counts_for", "team")
+		harness.Context.on_enemies(mod, teammates_fight)
+		assert_equal(harness:current(), "combat")
+	end)
+
 	it("has no enemies to tell of in the hub", function()
 		local harness = Harness.new({ combat_hold_seconds = 0 })
 		harness:cold_start_to_hub()

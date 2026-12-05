@@ -961,6 +961,20 @@ local strings = {
 	combat_music = {
 		en = "Combat Music",
 	},
+	combat_counts_for = {
+		en = "Counts For",
+	},
+	combat_counts_for_tooltip = {
+		en = "Whose fight " .. highlight("Combat") .. " follows.\n\n" ..
+			highlight("Your Team") .. " counts the enemies within " .. highlight("Combat Distance") .. " that are after any of you. " ..
+			highlight("Only You") .. " counts only those that are after you, so a teammate's fight beside you leaves your music as it is.",
+	},
+	combat_counts_for_team = {
+		en = "Your Team",
+	},
+	combat_counts_for_you = {
+		en = "Only You",
+	},
 	combat_distance_meters = {
 		en = "Combat Distance",
 	},
