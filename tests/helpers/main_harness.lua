@@ -283,6 +283,7 @@ local function new_overlay()
 
 	function overlay.init(_, options) overlay.options = options end
 	function overlay.set_enabled(on, scale, opacity) overlay.enabled, overlay.scale, overlay.opacity = on, scale, opacity end
+	function overlay.set_sections(sections) overlay.sections = sections end
 	function overlay.update() end
 	function overlay.shutdown() end
 

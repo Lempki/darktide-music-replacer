@@ -1466,7 +1466,22 @@ local function create_overlay_element(constant_elements, draw_layer)
 	return OverlayElement:new(constant_elements, draw_layer)
 end
 
+-- The settings that change how the debug overlay looks.
+local OVERLAY_SETTINGS = {
+	debug_overlay = true,
+	debug_overlay_situation = true,
+	debug_overlay_song = true,
+	debug_overlay_mission = true,
+	debug_overlay_scale = true,
+	debug_overlay_opacity = true,
+}
+
 local function apply_overlay_settings()
+	DebugOverlay.set_sections({
+		situation = mod:get("debug_overlay_situation"),
+		song = mod:get("debug_overlay_song"),
+		mission = mod:get("debug_overlay_mission"),
+	})
 	DebugOverlay.set_enabled(mod:get("debug_overlay") == true, mod:get("debug_overlay_scale") / 100, mod:get("debug_overlay_opacity") / 100)
 end
 
@@ -1723,7 +1738,7 @@ mod.on_setting_changed = function(setting_id)
 	end
 
 	local profile_base, profile = split_profile_setting(setting_id)
-	if setting_id == "debug_overlay" or setting_id == "debug_overlay_scale" or setting_id == "debug_overlay_opacity" then
+	if OVERLAY_SETTINGS[setting_id] then
 		apply_overlay_settings()
 	elseif ON_SCREEN_MESSAGE_SETTINGS[setting_id] then
 		apply_on_screen_message_settings()

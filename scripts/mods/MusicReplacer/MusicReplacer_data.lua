@@ -843,6 +843,24 @@ return {
 						default_value = false,
 						sub_widgets = {
 							{
+								setting_id = "debug_overlay_situation",
+								type = "checkbox",
+								tooltip = "debug_overlay_situation_tooltip",
+								default_value = true,
+							},
+							{
+								setting_id = "debug_overlay_song",
+								type = "checkbox",
+								tooltip = "debug_overlay_song_tooltip",
+								default_value = true,
+							},
+							{
+								setting_id = "debug_overlay_mission",
+								type = "checkbox",
+								tooltip = "debug_overlay_mission_tooltip",
+								default_value = true,
+							},
+							{
 								setting_id = "debug_overlay_scale",
 								type = "numeric",
 								tooltip = "debug_overlay_scale_tooltip",

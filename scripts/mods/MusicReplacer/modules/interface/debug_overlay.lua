@@ -19,6 +19,8 @@ local log = function() end
 local enabled = false
 local scale = 1 -- The Overlay Size setting, as a factor.
 local opacity = 0.7 -- The Backdrop Opacity setting, as a share.
+-- The sections the Show settings turn on, by name. Each keeps its own setting, so turning the overlay off and on again keeps them.
+local sections = { situation = true, song = true, mission = true }
 
 local function minutes(seconds)
 	seconds = math.max(0, math.floor(seconds or 0))
@@ -331,6 +333,16 @@ end
 
 function DebugOverlay.scale()
 	return scale
+end
+
+-- The sections shown, as { situation, song, mission }, each true while shown.
+function DebugOverlay.sections()
+	return sections
+end
+
+-- Shows or hides each section, by the Show settings, as { situation, song, mission }.
+function DebugOverlay.set_sections(shown)
+	sections = { situation = shown.situation == true, song = shown.song == true, mission = shown.mission == true }
 end
 
 -- `options.snapshot()` returns the state to show, and `options.meter()` how loud the music sounds now.

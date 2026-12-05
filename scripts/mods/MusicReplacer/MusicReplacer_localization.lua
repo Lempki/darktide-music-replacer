@@ -1087,6 +1087,26 @@ local strings = {
 	debug_overlay_keybind_tooltip = {
 		en = "Shows or hides the debug overlay, the same as turning Debug Overlay on or off.",
 	},
+	debug_overlay_situation = {
+		en = "Show Situation",
+	},
+	debug_overlay_situation_tooltip = {
+		en = "Shows the overlay's rows about the situation: its name and what plays there, its folder, " ..
+			"the override folders it looks for, the situation under a menu, and what the music waits for before it changes.",
+	},
+	debug_overlay_song = {
+		en = "Show Song",
+	},
+	debug_overlay_song_tooltip = {
+		en = "Shows the overlay's rows about the song playing: its name and time, the level meter, the fades, " ..
+			"and how many songs Even Out Loudness has measured.",
+	},
+	debug_overlay_mission = {
+		en = "Show Mission",
+	},
+	debug_overlay_mission_tooltip = {
+		en = "Shows the overlay's rows about the mission: the enemies near you that are after your team, the hordes, and the last horde horn.",
+	},
 	debug_overlay_scale = {
 		en = "Overlay Size",
 	},

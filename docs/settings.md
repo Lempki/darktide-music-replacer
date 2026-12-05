@@ -174,24 +174,34 @@ A hold is there for a signal that turns off and on again within what is one stre
 |---|---|---|
 | Detailed Logging | Off | Writes much more to `diagnostic.log`: every change in the game's music, each time the mod silences it, the game's sound events, and when each boss appears, picks or loses a target, and is gone. [wwise-events.md](wwise-events.md) explains these lines. The important events are always logged, which is enough for most bug reports. The extra lines add up quickly, so turn this on only while tracking down a problem. |
 | Debug Overlay | Off | Shows, in the top left corner of the screen, which situation the mod sees, the song playing, and how loud it plays. It shows on every screen, loading screens and the preparation screen included. It is useful for checking which music a moment counts as. |
+| Show Situation | On | Shows the debug overlay's rows about the situation, shown while the overlay is on. |
+| Show Song | On | Shows the debug overlay's rows about the song playing, shown while the overlay is on. |
+| Show Mission | On | Shows the debug overlay's rows about the mission, shown while the overlay is on. Turning the overlay off and on again, with its key too, keeps the sections you chose. |
 | Overlay Size | 100% | How big the debug overlay is, from 50% to 200% on top of the game's HUD Scale setting, shown while the overlay is on. It grows and shrinks away from the corner. |
 | Backdrop Opacity | 70% | How dark the backdrop behind the debug overlay is, from 0% to 100%, shown while the overlay is on. The text always stays fully visible, and 0% leaves out the backdrop. |
 | Toggle Debug Overlay | Unbound | Shows or hides the debug overlay, the same as turning Debug Overlay on or off, so the overlay can be checked in a mission without opening the mod options. The mod options keep the new choice. |
 
-The debug overlay keeps one width, and a name too long for its row is cut short with `...`. It shows, from the top:
+The debug overlay keeps one width, and a name too long for its row is cut short with `...`. Its rows come in three sections, which Show Situation, Show Song, and Show Mission each show or hide. A line sets apart each section shown from the one above it. The rows of a section shown always show, so the overlay keeps its height, and a row that does not apply is greyed out and says `none`.
 
 ![The debug overlay at the Barber-Chirurgeon: Menu with a green Custom tag, the menu/vendor_menu folder, Looks for with barber_vendor_background_view dimmed, vendor_menu bright, and hub plain, and Underneath naming Hub with a green Custom tag. Below a line come the song with its bar and time, the Level meter with Lowered unlit, Loudness lit, and -7.3 dB, Fade in and Fade out during a crossfade, with the outgoing song's name cut short with ..., a greyed-out Waiting row, and Measuring at 15 / 53.](images/debug-overlay.png)
+
+### Situation
 
 * **The situation,** by its name in the mod options, with a tag for what plays there. The tag is green for Custom, gold for Vanilla, and red for Silence. When the game's music plays for a reason, the tag says so, for example `Vanilla, no songs` or `Vanilla, its songs would not play`. It also names a skipped situation that is going on, such as `Custom, boss skipped`. While no situation applies, it names the reason instead. Unknown Music State means the game reports a music state the mod does not know, and No situation covers everything else.
 * **Folder,** the folder that plays.
 * **Looks for,** the [override folder](override-folders.md) names the moment looks for, best first. The names of the folder that plays are bright, names with a folder of songs are plain, and names with no folder are dimmed. They wrap onto a second and third line when they do not fit on one.
 * **Underneath,** the situation under the menu while Menu plays, with a tag for what that situation is set to.
-* **Enemies,** how many enemies within Combat Distance are after your team, and how many of them are after you, such as `3 within 30 m, 1 after you`.
-* **Hordes,** the groups of enemies after your team, each kind with how many enemies it has, the nearest one's distance, and how many are after you, such as `Horde 31 from 9 m, 12 after you`. The kinds are Horde, Event horde for an event's hordes, Patrol, and Hound pack. The mod tells them apart by the sound the game starts for each group.
-* **Horn,** the last horde horn in this level and how long ago it sounded, such as `warning, 3s ago`. A warning sounds 7 seconds before an ambush or a horde from far away spawns, an arrival as it spawns, and an event horn as an event's horde comes.
-* These six rows always show, so the overlay keeps its height. While one does not apply, as while the game's music plays, it is greyed out and says `none`. A line sets them apart from the rows about the song below.
+* **Waiting,** a bar and the seconds left of a hold, such as `combat hold 5.2s`, or of the short wait before the next situation's music starts, such as `explore in 0.4s`. With Let Songs Finish on, it also names the situation that waits for the song to end, such as `explore after this song`, and the bar shows how much of the song is left. While none of them counts down, it is greyed out and says `none`.
+
+### Song
+
 * **The song,** with a bar that shows how far it has played, and its time and length. While no song of yours plays, this line says what plays instead.
 * **Level,** a meter that moves with the music as you hear it, so it also follows the volume sliders, fades, and Lowered Volume. Beside it, the Lowered marker lights up blue while the music is lowered, and says why: Menu or Dialogue. A menu open during dialogue shows Menu. It keeps the reason while the music fades back up. The Loudness marker lights up gold while Even Out Loudness is on. With Even Out Loudness on, the song's level shows after them, such as `-6.1 dB`. A song not yet measured when it started shows `not measured` there instead. The row only shows while one of your songs plays.
 * **Fade in** and **Fade out,** a bar and the level of each fade under way, with its seconds left. Fade in is the song playing now as it comes in, and Fade out names the song going out, with how many more fade out with it, such as `(+2 more)` after quick key presses. Both rows always show, and while nothing fades they are greyed out and say `none`. A crossfade fills both, a song's own end fade and a pause fill only Fade out, and a song starting from silence fills only Fade in. They follow whichever fade applies: Fade Length, Key Fade Length, or the short fade of a stop.
-* **Waiting,** a bar and the seconds left of a hold, such as `combat hold 5.2s`, or of the short wait before the next situation's music starts, such as `explore in 0.4s`. With Let Songs Finish on, it also names the situation that waits for the song to end, such as `explore after this song`, and the bar shows how much of the song is left. While none of them counts down, it is greyed out and says `none`.
 * **Measuring,** a bar and the count of songs Even Out Loudness has measured, such as `12 / 40`. While no songs are left to measure, it is greyed out and says `all measured`, or `off` while Even Out Loudness is off. It counts only the songs that need measuring, not those measured before.
+
+### Mission
+
+* **Enemies,** how many enemies within Combat Distance are after your team, and how many of them are after you, such as `3 within 30 m, 1 after you`.
+* **Hordes,** the groups of enemies after your team, each kind with how many enemies it has, the nearest one's distance, and how many are after you, such as `Horde 31 from 9 m, 12 after you`. The kinds are Horde, Event horde for an event's hordes, Patrol, and Hound pack. The mod tells them apart by the sound the game starts for each group.
+* **Horn,** the last horde horn in this level and how long ago it sounded, such as `warning, 3s ago`. A warning sounds 7 seconds before an ambush or a horde from far away spawns, an arrival as it spawns, and an event horn as an event's horde comes.

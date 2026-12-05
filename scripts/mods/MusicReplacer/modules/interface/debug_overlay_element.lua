@@ -1,7 +1,8 @@
 -- The constant UI element that draws the debug overlay in the top left corner of the screen.
 -- debug_overlay.lua adds and removes it, and gives it a view to draw.
 -- The overlay is a stack of rows of fixed heights. Everything in a row is centered on the row's middle, so it all lines up.
--- The rows about the situation come first, and a divider sets them apart from the rows about the song playing.
+-- The rows come in three sections, the situation, the song playing, and the mission, which the Show settings each turn on or off.
+-- A divider sets apart each section shown from the one above it.
 -- The overlay keeps the width of its widest fixed row, so it does not jump as names change, and longer text is cut or wrapped to fit.
 -- The backdrop covers the rows and fades out to the right.
 
@@ -25,7 +26,7 @@ local LABEL_WIDTH = 78
 local LABEL_ROOM = 8
 -- The Looks for row wraps its names onto up to this many lines.
 local LOOKS_FOR_LINES = 3
--- The room above and below the divider between the situation's rows and the song's.
+-- The room above and below the divider between two sections.
 local DIVIDER_ROOM = 6
 local WAITING_BAR_WIDTH = 90
 
@@ -172,7 +173,9 @@ local passes = {
 	text_pass("horn_label", "proxima_nova_medium", 13, DIM_COLOR),
 	text_pass("horn", "proxima_nova_medium", 13, SOFT_COLOR),
 	text_pass("horn_none", "proxima_nova_medium", 13, MARKER_OFF.text),
-	rect_pass("divider", TRACK_COLOR, 1),
+	-- The sections are three at most, so two dividers set them apart.
+	rect_pass("divider_1", TRACK_COLOR, 1),
+	rect_pass("divider_2", TRACK_COLOR, 1),
 	text_pass("song", "proxima_nova_bold", 15, TEXT_COLOR),
 	rect_pass("progress_track", TRACK_COLOR, 1),
 	rect_pass("progress", TEXT_COLOR, 2),
@@ -461,18 +464,8 @@ return function(DebugOverlay, Fonts)
 		self:_text("title", x, y, row)
 		next_row(row)
 
-		row = 26 * s
-		self:_text("situation", x, y, row)
-		if view.tag then
-			local tag_x = x + situation_width + gap
-			self:_box("tag_background", tag_x, y, row, tag_width, 20 * s)
-			self:_text("tag", tag_x, y, row, tag_width)
-		end
-		next_row(row)
-
-		-- The situation's own rows: where it plays from, what it looks for, what it plays over, the enemies Combat counts, and the hordes.
-		-- They show whenever a situation does, greyed out with "none" while they do not apply, so the overlay keeps its height.
-		row = 16 * s
+		-- Places a steady row's label, greyed out with "none" after it while the row does not apply.
+		-- Returns whether it applies, so the caller places the row's own text.
 		local function steady_row(id, applies)
 			style[id .. "_label"].text_color = applies and DIM_COLOR or IDLE_ROW.label
 			self:_text(id .. "_label", x, y, row)
@@ -481,70 +474,6 @@ return function(DebugOverlay, Fonts)
 				next_row(row)
 			end
 			return applies
-		end
-
-		if view.tag then
-			if steady_row("folder", view.folder ~= nil) then
-				self:_text("folder", x + label_width, y, row)
-				next_row(row)
-			end
-
-			if steady_row("looks_for", view.looks_for ~= nil) then
-				for line = 1, #looks_for_lines do
-					self:_text("looks_for_" .. line, x + label_width, y, row)
-					next_row(row)
-				end
-			end
-
-			if steady_row("underneath", view.underneath ~= nil) then
-				self:_text("underneath", x + label_width, y, row)
-				local tag_x = x + label_width + underneath_width + gap
-				self:_box("underneath_tag_background", tag_x, y, row, underneath_tag_width, 15 * s)
-				self:_text("underneath_tag", tag_x, y, row, underneath_tag_width)
-				next_row(row)
-			end
-
-			for _, id in ipairs({ "enemies", "hordes", "horn" }) do
-				if steady_row(id, view[id] ~= nil) then
-					self:_text(id, x + label_width, y, row)
-					next_row(row)
-				end
-			end
-		end
-
-		-- The rows about the song playing follow the divider.
-		if view.tag then
-			y = y + DIVIDER_ROOM * s
-			self:_box("divider", x, y, 1 * s, inner, math.max(1, math.floor(s + 0.5)))
-			y = y + 1 * s + DIVIDER_ROOM * s
-			row = 18 * s
-			self:_text("song", x, y, row)
-			next_row(row)
-		end
-
-		row = 16 * s
-		if view.progress then
-			self:_box("progress_track", x, y, row, markers_end, 4 * s)
-			self:_box("progress", x, y, row, math.floor(markers_end * view.progress + 0.5), 4 * s)
-			self:_text("time", x + markers_end + gap, y, row)
-			next_row(row)
-		end
-
-		-- The meter only measures your songs, so its row is left out while none plays.
-		if view.song then
-			self:_text("level_label", x, y, row)
-			for index = 1, METER_SEGMENTS do
-				local segment_x = x + label_width + (index - 1) * (SEGMENT_WIDTH + SEGMENT_GAP) * s
-				self:_box("segment_" .. index, segment_x, y, row, SEGMENT_WIDTH * s, SEGMENT_HEIGHT * s)
-			end
-			local lowered_x = x + label_width + meter_width + gap
-			self:_box("lowered_background", lowered_x, y, row, lowered_width, 15 * s)
-			self:_text("lowered", lowered_x, y, row, lowered_width)
-			local evening_x = lowered_x + lowered_width + marker_gap
-			self:_box("evening_background", evening_x, y, row, evening_width, 15 * s)
-			self:_text("evening", evening_x, y, row, evening_width)
-			self:_text("loudness", x + markers_end + gap, y, row)
-			next_row(row)
 		end
 
 		-- Places a row's label and bar, greyed out with an empty bar while `share` is nil.
@@ -559,9 +488,107 @@ return function(DebugOverlay, Fonts)
 			return colors
 		end
 
-		-- These rows show whenever a situation does, so the overlay keeps its height, as the markers keep the meter's row steady.
-		-- The fades sit under the meter they move.
-		if view.tag then
+		-- Places a bar row whose text follows its bar, such as Waiting.
+		local function progress_row(id, idle_text)
+			if not view[id] then
+				content[id] = idle_text
+			end
+			local colors = bar_row(id, PROGRESS_ROW, view[id .. "_share"])
+			style[id].text_color = colors.text
+			self:_text(id, x + bar_text_x, y, row)
+			next_row(row)
+		end
+
+		-- Before the starting overlay has a situation, or while the mod is turned off, the situation row says so on its own.
+		if not view.tag then
+			row = 26 * s
+			self:_text("situation", x, y, row)
+			next_row(row)
+		end
+
+		-- Each section the Show settings turn on follows a divider, except the first one shown, so no divider sets apart nothing.
+		local sections = view.tag and DebugOverlay.sections() or {}
+		local is_first_section = true
+		local dividers = 0
+		local function begin_section()
+			if is_first_section then
+				is_first_section = false
+				return
+			end
+			dividers = dividers + 1
+			y = y + DIVIDER_ROOM * s
+			self:_box("divider_" .. dividers, x, y, 1 * s, inner, math.max(1, math.floor(s + 0.5)))
+			y = y + 1 * s + DIVIDER_ROOM * s
+		end
+
+		-- The situation's own rows: its name, where it plays from, what it looks for, what it plays over, and what it waits for.
+		-- They show whenever a situation does, greyed out with "none" while they do not apply, so the section keeps its height.
+		if sections.situation then
+			begin_section()
+			row = 26 * s
+			self:_text("situation", x, y, row)
+			local tag_x = x + situation_width + gap
+			self:_box("tag_background", tag_x, y, row, tag_width, 20 * s)
+			self:_text("tag", tag_x, y, row, tag_width)
+			next_row(row)
+
+			row = 16 * s
+			if steady_row("folder", view.folder ~= nil) then
+				self:_text("folder", x + label_width, y, row)
+				next_row(row)
+			end
+
+			if steady_row("looks_for", view.looks_for ~= nil) then
+				for line = 1, #looks_for_lines do
+					self:_text("looks_for_" .. line, x + label_width, y, row)
+					next_row(row)
+				end
+			end
+
+			if steady_row("underneath", view.underneath ~= nil) then
+				self:_text("underneath", x + label_width, y, row)
+				local underneath_tag_x = x + label_width + underneath_width + gap
+				self:_box("underneath_tag_background", underneath_tag_x, y, row, underneath_tag_width, 15 * s)
+				self:_text("underneath_tag", underneath_tag_x, y, row, underneath_tag_width)
+				next_row(row)
+			end
+
+			progress_row("waiting", IDLE_TEXT)
+		end
+
+		-- The song's rows: its name, how far it has played, the meter, the fades, and the loudness measuring.
+		if sections.song then
+			begin_section()
+			row = 18 * s
+			self:_text("song", x, y, row)
+			next_row(row)
+
+			row = 16 * s
+			if view.progress then
+				self:_box("progress_track", x, y, row, markers_end, 4 * s)
+				self:_box("progress", x, y, row, math.floor(markers_end * view.progress + 0.5), 4 * s)
+				self:_text("time", x + markers_end + gap, y, row)
+				next_row(row)
+			end
+
+			-- The meter only measures your songs, so its row is left out while none plays.
+			if view.song then
+				self:_text("level_label", x, y, row)
+				for index = 1, METER_SEGMENTS do
+					local segment_x = x + label_width + (index - 1) * (SEGMENT_WIDTH + SEGMENT_GAP) * s
+					self:_box("segment_" .. index, segment_x, y, row, SEGMENT_WIDTH * s, SEGMENT_HEIGHT * s)
+				end
+				local lowered_x = x + label_width + meter_width + gap
+				self:_box("lowered_background", lowered_x, y, row, lowered_width, 15 * s)
+				self:_text("lowered", lowered_x, y, row, lowered_width)
+				local evening_x = lowered_x + lowered_width + marker_gap
+				self:_box("evening_background", evening_x, y, row, evening_width, 15 * s)
+				self:_text("evening", evening_x, y, row, evening_width)
+				self:_text("loudness", x + markers_end + gap, y, row)
+				next_row(row)
+			end
+
+			-- The fades sit under the meter they move, and always show, as the markers keep the meter's row steady.
 			for _, id in ipairs({ "fade_in", "fade_out" }) do
 				local share = view[id .. "_share"]
 				local colors = bar_row(id, FADE_ROW, share)
@@ -581,17 +608,18 @@ return function(DebugOverlay, Fonts)
 			end
 
 			-- Even Out Loudness turned off measures nothing, which is not the same as having nothing left to measure.
-			if not view.waiting then
-				content.waiting = IDLE_TEXT
-			end
-			if not view.measuring then
-				content.measuring = view.evening_out and "all measured" or "off"
-			end
-			for _, id in ipairs({ "waiting", "measuring" }) do
-				local colors = bar_row(id, PROGRESS_ROW, view[id .. "_share"])
-				style[id].text_color = colors.text
-				self:_text(id, x + bar_text_x, y, row)
-				next_row(row)
+			progress_row("measuring", view.evening_out and "all measured" or "off")
+		end
+
+		-- The mission's rows: the game's signals that Combat and the hordes follow.
+		if sections.mission then
+			begin_section()
+			row = 16 * s
+			for _, id in ipairs({ "enemies", "hordes", "horn" }) do
+				if steady_row(id, view[id] ~= nil) then
+					self:_text(id, x + label_width, y, row)
+					next_row(row)
+				end
 			end
 		end
 

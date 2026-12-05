@@ -1475,6 +1475,19 @@ describe("MusicReplacer.lua debug overlay", function()
 		assert_equal(harness.overlay.opacity, 0.4)
 	end)
 
+	it("shows every section by default, follows each Show setting, and keeps them while its key hides and shows it", function()
+		local harness = in_hub()
+		assert_deep_equal(harness.overlay.sections, { situation = true, song = true, mission = true })
+
+		harness:set_setting("debug_overlay_song", false)
+		harness.mod.toggle_debug_overlay()
+		harness.mod.toggle_debug_overlay()
+		harness.mod.toggle_debug_overlay()
+
+		assert_equal(harness.overlay.enabled, true)
+		assert_deep_equal(harness.overlay.sections, { situation = true, song = false, mission = true })
+	end)
+
 	it("reports the fades under way, naming the song fading out by its file name", function()
 		local harness = in_hub()
 		harness.client.fading_in = { level = 0.2, seconds_left = 1.5 }
