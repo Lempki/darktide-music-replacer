@@ -163,6 +163,9 @@ local passes = {
 	text_pass("folder_none", "proxima_nova_medium", 13, MARKER_OFF.text),
 	text_pass("looks_for_label", "proxima_nova_medium", 13, DIM_COLOR),
 	text_pass("looks_for_none", "proxima_nova_medium", 13, MARKER_OFF.text),
+	text_pass("enemies_label", "proxima_nova_medium", 13, DIM_COLOR),
+	text_pass("enemies", "proxima_nova_medium", 13, SOFT_COLOR),
+	text_pass("enemies_none", "proxima_nova_medium", 13, MARKER_OFF.text),
 	rect_pass("divider", TRACK_COLOR, 1),
 	text_pass("song", "proxima_nova_bold", 15, TEXT_COLOR),
 	rect_pass("progress_track", TRACK_COLOR, 1),
@@ -344,6 +347,9 @@ return function(DebugOverlay, Fonts)
 		content.folder_none = IDLE_TEXT
 		content.looks_for_none = IDLE_TEXT
 		content.underneath_none = IDLE_TEXT
+		content.enemies_label = "Enemies"
+		content.enemies = view.enemies or ""
+		content.enemies_none = IDLE_TEXT
 		content.song = view.song or view.idle or ""
 		content.time = view.time or ""
 		content.level_label = "Level"
@@ -384,7 +390,7 @@ return function(DebugOverlay, Fonts)
 		style.evening.text_color = evening_colors.text
 
 		local label_width = LABEL_WIDTH * s
-		for _, id in ipairs({ "folder_label", "underneath_label", "looks_for_label", "measuring_label" }) do
+		for _, id in ipairs({ "folder_label", "underneath_label", "looks_for_label", "enemies_label", "measuring_label" }) do
 			label_width = math.max(label_width, self:_text_width(ui_renderer, id, content[id]) + LABEL_ROOM * s)
 		end
 		local meter_width = METER_SEGMENTS * (SEGMENT_WIDTH + SEGMENT_GAP) * s - SEGMENT_GAP * s
@@ -451,7 +457,7 @@ return function(DebugOverlay, Fonts)
 		end
 		next_row(row)
 
-		-- The situation's own rows: where it plays from, what it looks for, and what it plays over.
+		-- The situation's own rows: where it plays from, what it looks for, what it plays over, and the enemies Combat counts.
 		-- They show whenever a situation does, greyed out with "none" while they do not apply, so the overlay keeps its height.
 		row = 16 * s
 		local function steady_row(id, applies)
@@ -482,6 +488,11 @@ return function(DebugOverlay, Fonts)
 				local tag_x = x + label_width + underneath_width + gap
 				self:_box("underneath_tag_background", tag_x, y, row, underneath_tag_width, 15 * s)
 				self:_text("underneath_tag", tag_x, y, row, underneath_tag_width)
+				next_row(row)
+			end
+
+			if steady_row("enemies", view.enemies ~= nil) then
+				self:_text("enemies", x + label_width, y, row)
 				next_row(row)
 			end
 		end

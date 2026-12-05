@@ -1,17 +1,72 @@
--- Checks that enemies.lua reads the game twice a second, and only where there is a level to read.
+-- Checks that enemies.lua reads each enemy after the team twice a second, and only where there is a level to read.
 -- The game is stood in for by a reader, since the game reads need a running level.
 
 local FakeEngine = require("tests.helpers.fake_engine")
 
--- Returns the module, its log lines, and a table whose `distances` the reader returns.
+-- Returns the module, its log lines, and a table whose `enemies` the reader returns.
 local function new_enemies()
 	local Enemies = FakeEngine.new():load("modules/situations/enemies")
 	local lines = {}
-	local world = { distances = {} }
+	local world = { enemies = {} }
 	Enemies.init(function(line) lines[#lines + 1] = line end, {
-		read = function() return world.distances end,
+		read = function() return world.enemies end,
 	})
 	return Enemies, lines, world
+end
+
+local INVALID_ID = 0
+
+-- Stands in for the game's level with the player at x = 0 and each enemy on the x axis, as `minions` lists them.
+-- Each minion is { x = position, target = game object ID of its target, or INVALID_ID, or nil for no target field }.
+-- The player's game object ID is 1, and a teammate's is 2.
+-- Returns a function that removes the globals it adds, since the fake engine does not reset them.
+local function stand_in_level(minions)
+	local player_unit = { name = "player" }
+	local units_by_id = { [1] = player_unit, [2] = { name = "teammate" } }
+	local fields = {}
+	local listed = { size = #minions }
+	for index, minion in ipairs(minions) do
+		local unit = { x = minion.x }
+		listed[index] = unit
+		units_by_id[100 + index] = unit
+		fields[100 + index] = minion.target
+	end
+	player_unit.x = 0
+
+	local side = { alive_units_by_tag = function() return listed end }
+	local ids = {}
+	for id, unit in pairs(units_by_id) do
+		ids[unit] = id
+	end
+
+	rawset(Managers.state, "extension", {
+		has_system = function() return true end,
+		system = function() return { side_by_unit = { [player_unit] = side } } end,
+	})
+	rawset(Managers.state, "unit_spawner", {
+		game_object_id = function(_, unit) return ids[unit] end,
+		unit = function(_, id) return units_by_id[id] end,
+	})
+	rawset(Managers.state, "game_session", { game_session = function() return "session" end })
+	rawset(Managers, "player", { local_player = function() return { player_unit = player_unit } end })
+	local globals = {
+		GameSession = {
+			has_game_object_field = function(_, id) return fields[id] ~= nil end,
+			game_object_field = function(_, id) return fields[id] end,
+		},
+		NetworkConstants = { invalid_game_object_id = INVALID_ID },
+		Unit = { world_position = function(unit) return unit.x end },
+		Vector3 = { distance = function(a, b) return math.abs(a - b) end },
+	}
+	for name, global in pairs(globals) do
+		rawset(_G, name, global)
+	end
+
+	return function()
+		for name in pairs(globals) do
+			rawset(_G, name, nil)
+		end
+	end
 end
 
 describe("enemies.lua", function()
@@ -31,18 +86,38 @@ describe("enemies.lua", function()
 		assert_equal(asked_for_player, false)
 	end)
 
-	it("returns the distances twice a second, and nothing in between", function()
-		local Enemies, _, world = new_enemies()
-		world.distances = { 5, 40 }
+	it("reads each enemy with a target, with its distance and whether the player is its target", function()
+		local engine = FakeEngine.new()
+		local remove_level = stand_in_level({
+			{ x = 10, target = 1 },
+			{ x = -20, target = 2 },
+			{ x = 5, target = INVALID_ID },
+			{ x = 7 },
+		})
+		local Enemies = engine:load("modules/situations/enemies")
+		Enemies.init(function() end)
 
-		assert_deep_equal(Enemies.update(0.1), { 5, 40 })
+		local enemies = Enemies.update(0.5)
+		remove_level()
+
+		assert_deep_equal(enemies, {
+			{ distance = 10, targets_you = true },
+			{ distance = 20, targets_you = false },
+		})
+	end)
+
+	it("returns the enemies twice a second, and nothing in between", function()
+		local Enemies, _, world = new_enemies()
+		world.enemies = { { distance = 5, targets_you = true } }
+
+		assert_deep_equal(Enemies.update(0.1), { { distance = 5, targets_you = true } })
 		assert_equal(Enemies.update(0.3), nil)
-		assert_deep_equal(Enemies.update(0.3), { 5, 40 })
+		assert_deep_equal(Enemies.update(0.3), { { distance = 5, targets_you = true } })
 	end)
 
 	it("returns false where there is nothing to read, as on a loading screen", function()
 		local Enemies, _, world = new_enemies()
-		world.distances = nil
+		world.enemies = nil
 
 		assert_equal(Enemies.update(0.5), false)
 	end)

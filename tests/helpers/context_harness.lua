@@ -110,7 +110,16 @@ end
 -- Hands context.lua one read of the enemies after the team, as enemies.lua does twice a second.
 -- A fight is three enemies 5 m away, which the default Combat Enemies and Combat Distance count, and no fight is none.
 function Harness:fight(is_fighting)
-	self.Context.on_enemies(self.engine.mod, is_fighting and { 5, 5, 5 } or {})
+	self.Context.on_enemies(self.engine.mod, is_fighting and Harness.enemies_at(5, 5, 5) or {})
+end
+
+-- Enemies after the team at the given distances, none of them after the player, as Enemies.update reads them.
+function Harness.enemies_at(...)
+	local enemies = {}
+	for index = 1, select("#", ...) do
+		enemies[index] = { distance = select(index, ...), targets_you = false }
+	end
+	return enemies
 end
 
 -- Forgets the contexts recorded so far, so a spec can check only what follows.

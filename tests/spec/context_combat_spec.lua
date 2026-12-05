@@ -126,32 +126,32 @@ describe("context.lua combat", function()
 		local harness = in_mission(0)
 		local mod = harness.engine.mod
 
-		harness.Context.on_enemies(mod, { 5, 12, 31 })
+		harness.Context.on_enemies(mod, Harness.enemies_at(5, 12, 31))
 		assert_equal(harness:current(), "explore")
 
-		harness.Context.on_enemies(mod, { 5, 12, 29 })
+		harness.Context.on_enemies(mod, Harness.enemies_at(5, 12, 29))
 		assert_equal(harness:current(), "combat")
 	end)
 
 	it("keeps the fight going while one enemy within Combat Distance is still after the team", function()
 		local harness = in_mission(0)
 		local mod = harness.engine.mod
-		harness.Context.on_enemies(mod, { 5, 12, 20 })
+		harness.Context.on_enemies(mod, Harness.enemies_at(5, 12, 20))
 
-		harness.Context.on_enemies(mod, { 5, 40 })
+		harness.Context.on_enemies(mod, Harness.enemies_at(5, 40))
 		assert_equal(harness:current(), "combat")
 
-		harness.Context.on_enemies(mod, { 40 })
+		harness.Context.on_enemies(mod, Harness.enemies_at(40))
 		assert_equal(harness:current(), "explore")
 	end)
 
 	it("starts no fight for fewer than Combat Enemies, even right after one ended", function()
 		local harness = in_mission(0)
 		local mod = harness.engine.mod
-		harness.Context.on_enemies(mod, { 5, 12, 20 })
+		harness.Context.on_enemies(mod, Harness.enemies_at(5, 12, 20))
 		harness.Context.on_enemies(mod, {})
 
-		harness.Context.on_enemies(mod, { 5 })
+		harness.Context.on_enemies(mod, Harness.enemies_at(5))
 		assert_equal(harness:current(), "explore")
 	end)
 
@@ -159,12 +159,27 @@ describe("context.lua combat", function()
 		local harness = in_mission(0)
 		local mod = harness.engine.mod
 		harness.settings.combat_enemies = 1
-		harness.Context.on_enemies(mod, { 50 })
+		harness.Context.on_enemies(mod, Harness.enemies_at(50))
 		assert_equal(harness:current(), "explore")
 
 		harness.settings.combat_distance_meters = 60
-		harness.Context.on_enemies(mod, { 50 })
+		harness.Context.on_enemies(mod, Harness.enemies_at(50))
 		assert_equal(harness:current(), "combat")
+	end)
+
+	it("tells how many enemies within Combat Distance are after the team, and how many of them are after the player", function()
+		local harness = in_mission(0)
+		local mod = harness.engine.mod
+
+		harness.Context.on_enemies(mod, {
+			{ distance = 5, targets_you = true },
+			{ distance = 12, targets_you = false },
+			{ distance = 40, targets_you = true },
+		})
+		assert_deep_equal(harness.Context.enemies_near(), { count = 2, after_you = 1, meters = 30 })
+
+		harness.Context.on_enemies(mod, false)
+		assert_equal(harness.Context.enemies_near(), nil)
 	end)
 
 	it("ends the fight, then holds combat, where there are no enemies to read, as on a loading screen", function()

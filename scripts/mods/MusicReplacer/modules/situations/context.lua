@@ -134,6 +134,8 @@ local near_bosses = {} -- Boss unit -> { breed = name, order = n } for every bos
 local finished_bosses = {}
 local boss_near_order = 0 -- Counts up with every boss that comes near, so the first one can be found.
 local is_fight_near = false -- True while enough enemies near the player are after the team, by the Combat Music settings.
+-- The enemies after the team within Combat Distance at the last read, as { count, after_you, meters }, or nil with nothing to read.
+local enemies_near = nil
 
 local resolved_context = nil -- Last computed context string, for example "hub".
 
@@ -1370,21 +1372,25 @@ function Context.on_bosses(mod, bosses)
 	end
 end
 
--- Call with each read from Enemies.update: the distances of the enemies after the team, or false while there is nothing to read.
+-- Call with each read from Enemies.update: the enemies after the team, or false while there is nothing to read.
 -- A fight starts once at least Combat Enemies of them are within the Combat Distance, outside an Expedition.
 -- It goes on until none of them are left within that distance, so the last few enemies of a fight still play Combat.
 -- The settings apply at the next read, so moving a slider mid-fight takes effect at once.
-function Context.on_enemies(mod, distances)
-	local count = 0
+function Context.on_enemies(mod, enemies)
+	local count, after_you = 0, 0
 	local combat_distance = mod:get("combat_distance_meters")
-	for _, distance in ipairs(distances or {}) do
-		if distance <= combat_distance then
+	for _, enemy in ipairs(enemies or {}) do
+		if enemy.distance <= combat_distance then
 			count = count + 1
+			if enemy.targets_you then
+				after_you = after_you + 1
+			end
 		end
 	end
+	enemies_near = enemies ~= false and { count = count, after_you = after_you, meters = combat_distance } or nil
 
 	local enemies_needed = is_fight_near and 1 or mod:get("combat_enemies")
-	local is_fight_near_now = distances ~= false and mission_mode ~= "expeditions" and count >= enemies_needed
+	local is_fight_near_now = enemies ~= false and mission_mode ~= "expeditions" and count >= enemies_needed
 	if is_fight_near_now == is_fight_near then
 		return
 	end
@@ -1393,6 +1399,12 @@ function Context.on_enemies(mod, distances)
 	log_detail(string.format("[fight] %s, %d enemies within %d m are after the team",
 		is_fight_near and "started" or "quiet", count, combat_distance))
 	recompute(mod)
+end
+
+-- The enemies after the team within Combat Distance at the last read, for the debug overlay.
+-- Returns { count, after_you, meters }, where after_you counts those whose target is the player, or nil while there is nothing to read.
+function Context.enemies_near()
+	return enemies_near
 end
 
 -- `borrows(context_name)` returns true while that context's own folders have no songs, so it borrows its fallback's.

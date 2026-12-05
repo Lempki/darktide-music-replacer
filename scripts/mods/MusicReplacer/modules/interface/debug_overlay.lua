@@ -160,6 +160,12 @@ function DebugOverlay.view(snapshot)
 		view.folder = plain(snapshot.folder)
 	end
 
+	-- The enemies Combat counts, so a player can judge Combat Enemies and Combat Distance against a fight.
+	local enemies_near = snapshot.enemies_near
+	if enemies_near then
+		view.enemies = string.format("%d within %d m, %d after you", enemies_near.count, enemies_near.meters, enemies_near.after_you)
+	end
+
 	-- The override names the context looks for, best first, so a player can see which folder to make.
 	-- Each keeps whether it plays now, has a folder, or has none, which the element colors.
 	if snapshot.context and snapshot.overrides then
@@ -262,6 +268,9 @@ function DebugOverlay.text(snapshot)
 	end
 	if view.underneath then
 		rows[#rows + 1] = "Underneath: " .. view.underneath .. " (" .. view.underneath_tag .. ")"
+	end
+	if view.enemies then
+		rows[#rows + 1] = "Enemies: " .. view.enemies
 	end
 	if view.waiting then
 		rows[#rows + 1] = "Waiting: " .. view.waiting

@@ -372,9 +372,9 @@ function MainHarness.new(options)
 			enemies = {
 				init = noop,
 				update = function()
-					local distances = enemy_read.distances
-					enemy_read.distances = nil
-					return distances
+					local enemies = enemy_read.enemies
+					enemy_read.enemies = nil
+					return enemies
 				end,
 			},
 			diagnostic_log = {
@@ -433,7 +433,8 @@ end
 -- Hands the mod one read of the enemies after the team, through its update, as enemies.lua does twice a second.
 -- A fight is three enemies 5 m away, which the default Combat Enemies and Combat Distance count, and no fight is none.
 function MainHarness:fight(is_fighting)
-	self.enemy_read.distances = is_fighting and { 5, 5, 5 } or {}
+	local enemy = { distance = 5, targets_you = false }
+	self.enemy_read.enemies = is_fighting and { enemy, enemy, enemy } or {}
 	self:tick(0)
 end
 

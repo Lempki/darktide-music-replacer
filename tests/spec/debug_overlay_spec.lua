@@ -375,6 +375,23 @@ describe("debug_overlay.lua view", function()
 		assert_equal(DebugOverlay.view(snapshot).underneath, nil)
 	end)
 
+	it("names how many enemies within Combat Distance are after the team, and how many of them are after you, in a row of its own", function()
+		local DebugOverlay = load_overlay(new_constant_elements())
+		local snapshot = full_snapshot()
+		snapshot.enemies_near = { count = 3, after_you = 1, meters = 30 }
+
+		assert_equal(DebugOverlay.view(snapshot).enemies, "3 within 30 m, 1 after you")
+		assert_equal(DebugOverlay.text(snapshot),
+			"Combat (Custom)\n" ..
+			"Folder: combat\n" ..
+			"Enemies: 3 within 30 m, 1 after you\n" ..
+			"Song: Antagonist - Valfaris.mp3  1:23 / 4:25\n" ..
+			"Level: -7.9 dB")
+
+		snapshot.enemies_near = nil
+		assert_equal(DebugOverlay.view(snapshot).enemies, nil)
+	end)
+
 	it("falls back to the context's own name when the dropdown has no text", function()
 		local DebugOverlay = load_overlay(new_constant_elements())
 		local snapshot = full_snapshot()

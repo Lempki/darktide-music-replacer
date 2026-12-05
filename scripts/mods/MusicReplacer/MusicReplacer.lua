@@ -1427,6 +1427,7 @@ local function overlay_snapshot()
 		overrides = override_names(),
 		underneath = underneath and mod:localize("source_" .. underneath) or nil,
 		underneath_source = underneath and source_of(underneath) or nil,
+		enemies_near = Context.enemies_near(),
 		pending_seconds = pending_seconds,
 		song = song and song_name(song),
 		position = song_position(),
@@ -1789,9 +1790,9 @@ mod.update = function(dt)
 		end
 	end
 
-	local enemy_distances = Enemies.update(dt)
-	if enemy_distances ~= nil then
-		Context.on_enemies(mod, enemy_distances)
+	local enemies = Enemies.update(dt)
+	if enemies ~= nil then
+		Context.on_enemies(mod, enemies)
 	end
 
 	if Library.update(dt) then
