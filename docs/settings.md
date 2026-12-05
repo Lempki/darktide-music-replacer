@@ -204,4 +204,4 @@ The debug overlay keeps one width, and a name too long for its row is cut short 
 
 * **Enemies,** how many enemies within Combat Distance are after your team, and how many of them are after you, such as `3 within 30 m, 1 after you`.
 * **Hordes,** the groups of enemies after your team, each kind with how many enemies it has, the nearest one's distance, and how many are after you, such as `Horde 31 from 9 m, 12 after you`. The kinds are Horde, Event horde for an event's hordes, Patrol, and Hound pack. The mod tells them apart by the sound the game starts for each group.
-* **Horn,** the last horde horn in this level and how long ago it sounded, such as `warning, 3s ago`. A warning sounds 7 seconds before an ambush or a horde from far away spawns, an arrival as it spawns, and an event horn as an event's horde comes.
+* **Horde horn,** the last horde horn in this level and how long ago it sounded, such as `warning, 3s ago`. The game sends a warning a few seconds before an ambush or a horde from far away spawns, an arrival as it spawns, and an event horn as an event's horde comes.

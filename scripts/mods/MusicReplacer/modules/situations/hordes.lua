@@ -17,7 +17,8 @@ local GROUP_KINDS = {
 }
 
 -- The horns the game plays for a horde, by their sound's name.
--- The game plays the warning 7 seconds before an ambush or a horde from far away spawns, and the arrival as it spawns.
+-- The game plays the warning before an ambush or a horde from far away spawns, and the arrival as it spawns.
+-- The warning's lead is 7 seconds on the game's horde timer, which runs at the game's pacing rate, so it is often shorter in real time.
 -- During an event, it plays its own horn as an event's horde comes.
 local HORNS = {
 	["wwise/events/minions/play_signal_horde_poxwalkers_2d"] = "warning",

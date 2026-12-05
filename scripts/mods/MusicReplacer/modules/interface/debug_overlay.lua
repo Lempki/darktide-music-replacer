@@ -294,7 +294,7 @@ function DebugOverlay.text(snapshot)
 		rows[#rows + 1] = "Hordes: " .. view.hordes
 	end
 	if view.horn then
-		rows[#rows + 1] = "Horn: " .. view.horn
+		rows[#rows + 1] = "Horde horn: " .. view.horn
 	end
 	if view.waiting then
 		rows[#rows + 1] = "Waiting: " .. view.waiting

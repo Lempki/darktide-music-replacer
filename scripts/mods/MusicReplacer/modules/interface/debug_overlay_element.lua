@@ -362,7 +362,7 @@ return function(DebugOverlay, Fonts)
 		content.hordes_label = "Hordes"
 		content.hordes = view.hordes or ""
 		content.hordes_none = IDLE_TEXT
-		content.horn_label = "Horn"
+		content.horn_label = "Horde horn"
 		content.horn = view.horn or ""
 		content.horn_none = IDLE_TEXT
 		content.song = view.song or view.idle or ""
