@@ -93,6 +93,47 @@ describe("hordes.lua", function()
 		assert_equal(Hordes.horn().kind, "event")
 	end)
 
+	it("clears a horde's horn once every horde group that came after its warning or arrival is gone, and logs each group that ends", function()
+		local Hordes, lines = new_hordes()
+		Hordes.on_sound(SOUNDS .. "play_signal_horde_poxwalkers_2d")
+		Hordes.on_group_sound(1, SOUNDS .. "play_horde_group_sfx_poxwalkers")
+		Hordes.on_sound(SOUNDS .. "play_signal_horde_poxwalkers_3d")
+		Hordes.on_group_sound(2, SOUNDS .. "play_horde_group_sfx_poxwalkers")
+		Hordes.on_group_sound(3, SOUNDS .. "play_minion_group_sfx_elite_patrole_traitor")
+
+		Hordes.on_group_gone(1)
+		Hordes.on_group_gone(3)
+		assert_equal(Hordes.horn().kind, "arrival")
+
+		Hordes.on_group_gone(2)
+		assert_equal(Hordes.horn(), nil)
+		assert_equal(Hordes.kind_of(2), nil)
+		assert_equal(lines[#lines], "[hordes] group 2 ended: horde")
+	end)
+
+	it("keeps a horde's horn while no horde group has come after it yet", function()
+		local Hordes = new_hordes()
+		Hordes.on_group_sound(1, SOUNDS .. "play_horde_group_sfx_poxwalkers")
+		Hordes.on_sound(SOUNDS .. "play_signal_horde_poxwalkers_2d")
+
+		Hordes.on_group_gone(1)
+		Hordes.on_event_end()
+
+		assert_equal(Hordes.horn().kind, "warning")
+	end)
+
+	it("clears the horn of an event's horde when the event ends, whatever its groups do", function()
+		local Hordes = new_hordes()
+		Hordes.on_sound(SOUNDS .. "play_mid_event_horde_signal")
+		Hordes.on_group_sound(1, SOUNDS .. "play_horde_group_sfx_poxwalkers")
+		Hordes.on_group_gone(1)
+		assert_equal(Hordes.horn().kind, "event")
+
+		Hordes.on_event_end()
+
+		assert_equal(Hordes.horn(), nil)
+	end)
+
 	it("forgets the groups and the horn when the level ends, since the next level numbers its groups again", function()
 		local Hordes = new_hordes()
 		Hordes.on_group_sound(1, SOUNDS .. "play_horde_group_sfx_poxwalkers")

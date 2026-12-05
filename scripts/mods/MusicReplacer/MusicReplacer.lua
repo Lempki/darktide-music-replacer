@@ -1561,6 +1561,11 @@ Playlist.init({ usable_entries = Library.usable_entries, find_file = Library.fin
 follow_shuffle(nil)
 Context.on_state_change(Suppression.on_state_change)
 Context.on_state_change(ResumePoints.on_state_change)
+Context.on_state_change(function(group_name, new_state)
+	if group_name == "music_objective" and new_state == "None" then
+		Hordes.on_event_end()
+	end
+end)
 Context.on_failure(function() Messages.show_error("error_game_change") end)
 Context.init(mod, log_detail, log)
 Context.set_borrowing(borrows_folders)
@@ -1582,6 +1587,11 @@ end)
 -- The game starts a group's sound here, on a player's machine as the server asks, so Hordes learns each group's kind.
 mod:hook_safe("GroupSystem", "start_group_sfx", function(_, group_id, start_event_name)
 	Hordes.on_group_sound(group_id, start_event_name)
+end)
+
+-- The game removes a group here once its last enemy is gone, on a player's machine as on the server.
+mod:hook_safe("GroupSystem", "_remove_group", function(_, group_id)
+	Hordes.on_group_gone(group_id)
 end)
 
 -- Each level has its own group system, which numbers its groups from the start again.

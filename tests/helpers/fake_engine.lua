@@ -238,6 +238,7 @@ function FakeEngine.new(options)
 	-- The game's group system, with the methods the mod hooks.
 	local GroupSystem = {
 		start_group_sfx = function() end,
+		_remove_group = function() end,
 		destroy = function() end,
 	}
 

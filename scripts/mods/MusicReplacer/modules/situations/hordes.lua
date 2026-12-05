@@ -32,7 +32,10 @@ local log = function() end -- It does nothing unless Hordes.init is given a real
 
 local kinds_by_group = {} -- Group ID -> its kind, for every group whose sound started in this level.
 local reported_sounds = {} -- Sound name -> true, so a group sound the mod does not know is logged once.
-local horn = nil -- The last horn in this level, as { kind, seconds_ago }, or nil before the first one.
+local horn = nil -- The horn of the horde under way, as { kind, seconds_ago }, or nil while none is.
+-- Horde group ID -> true for the groups that came after the horn, so the horn clears once its horde is gone.
+local horn_groups = {}
+local horn_has_groups = false -- True once a horde group came after the horn.
 
 local function kind_of_sound(sound_name)
 	for _, group_kind in ipairs(GROUP_KINDS) do
@@ -64,12 +67,49 @@ function Hordes.on_group_sound(group_id, sound_name)
 		log(string.format("[hordes] new group %s: %s, from %s", tostring(group_id), kind, sound_name:match("[^/]+$")))
 	end
 	kinds_by_group[group_id] = kind
+
+	if kind == "horde" and horn and horn.kind ~= "event" then
+		horn_groups[group_id] = true
+		horn_has_groups = true
+	end
+end
+
+-- Call when the game removes a group, which it does once the group's last enemy is gone.
+-- The horn of a horde clears once every horde group that came after it is gone.
+function Hordes.on_group_gone(group_id)
+	local kind = kinds_by_group[group_id]
+	if kind == nil then
+		return
+	end
+
+	kinds_by_group[group_id] = nil
+	log(string.format("[hordes] group %s ended: %s", tostring(group_id), kind))
+
+	horn_groups[group_id] = nil
+	if horn_has_groups and next(horn_groups) == nil then
+		horn = nil
+		horn_has_groups = false
+	end
+end
+
+-- Call when an event ends.
+-- The horn of an event's horde has no groups to follow, since some events send that horn and no group sounds, so it clears with its event.
+function Hordes.on_event_end()
+	if horn and horn.kind == "event" then
+		horn = nil
+	end
 end
 
 -- Call for every sound the game plays. Only the horde horns count.
 function Hordes.on_sound(sound_name)
 	local kind = HORNS[sound_name]
 	if kind then
+		-- The arrival belongs to the same horde as the warning before it, so the groups that came with either still count.
+		local is_same_horde = kind == "arrival" and horn and horn.kind == "warning"
+		if not is_same_horde then
+			horn_groups = {}
+			horn_has_groups = false
+		end
 		horn = { kind = kind, seconds_ago = 0 }
 		log(string.format("[hordes] %s horn, %s", kind, sound_name:match("[^/]+$")))
 	end
@@ -79,6 +119,8 @@ end
 function Hordes.forget()
 	kinds_by_group = {}
 	horn = nil
+	horn_groups = {}
+	horn_has_groups = false
 end
 
 -- Call every update with the seconds since the last one, so the horn's age keeps counting.
@@ -93,7 +135,7 @@ function Hordes.kind_of(group_id)
 	return group_id and kinds_by_group[group_id]
 end
 
--- The last horde horn in this level, as { kind = "warning", "arrival", or "event", seconds_ago }, or nil.
+-- The horn of the horde under way, as { kind = "warning", "arrival", or "event" for a horde an event sends, seconds_ago }, or nil.
 function Hordes.horn()
 	return horn
 end

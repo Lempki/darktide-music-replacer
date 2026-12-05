@@ -3832,6 +3832,21 @@ describe("MusicReplacer.lua hordes", function()
 		assert_equal(snapshot.horn.kind, "warning")
 	end)
 
+	it("clears a horde's horn once the game removes its last group, and the horn of an event's horde once the event ends", function()
+		local harness = in_mission()
+		CLASS.WwiseWorld.trigger_resource_event({}, SOUNDS .. "play_signal_horde_poxwalkers_3d")
+		CLASS.GroupSystem.start_group_sfx({}, 7, SOUNDS .. "play_horde_group_sfx_poxwalkers")
+
+		CLASS.GroupSystem._remove_group({}, 7)
+		assert_equal(harness.overlay.options.snapshot().horn, nil)
+
+		harness:state("music_objective", "kill_event")
+		CLASS.WwiseWorld.trigger_resource_event({}, SOUNDS .. "play_mid_event_horde_signal")
+		assert_equal(harness.overlay.options.snapshot().horn.kind, "event")
+		harness:state("music_objective", "None")
+		assert_equal(harness.overlay.options.snapshot().horn, nil)
+	end)
+
 	it("forgets the groups and the horn once the level's group system goes, and shows no hordes where there is nothing to read", function()
 		local harness = in_mission()
 		CLASS.WwiseWorld.trigger_resource_event({}, SOUNDS .. "play_signal_horde_poxwalkers_2d")
