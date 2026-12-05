@@ -176,7 +176,7 @@ describe("context.lua combat", function()
 			{ distance = 12, targets_you = false },
 			{ distance = 40, targets_you = true },
 		})
-		assert_deep_equal(harness.Context.enemies_near(), { count = 2, after_you = 1, meters = 30 })
+		assert_deep_equal(harness.Context.enemies_near(), { count = 2, after_you = 1, nearest = 5, meters = 30 })
 
 		harness.Context.on_enemies(mod, false)
 		assert_equal(harness.Context.enemies_near(), nil)

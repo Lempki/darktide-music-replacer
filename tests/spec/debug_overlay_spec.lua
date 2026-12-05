@@ -375,41 +375,47 @@ describe("debug_overlay.lua view", function()
 		assert_equal(DebugOverlay.view(snapshot).underneath, nil)
 	end)
 
-	it("names how many enemies within Combat Distance are after the team, and how many of them are after you, in a row of its own", function()
+	it("puts the enemies within Combat Distance after the team in the Mission table's first row, labeled with that distance", function()
 		local DebugOverlay = load_overlay(new_constant_elements())
 		local snapshot = full_snapshot()
-		snapshot.enemies_near = { count = 3, after_you = 1, meters = 30 }
+		snapshot.combat_meters = 30
+		snapshot.enemies_near = { count = 3, after_you = 1, nearest = 4.4, meters = 30 }
 
-		assert_equal(DebugOverlay.view(snapshot).enemies, "3 within 30 m, 1 after you")
+		assert_deep_equal(DebugOverlay.view(snapshot).mission[1], { label = "Within 30 m", enemies = "3", nearest = "4 m", after_you = "1" })
 		assert_equal(DebugOverlay.text(snapshot),
 			"Combat (Custom)\n" ..
 			"Folder: combat\n" ..
-			"Enemies: 3 within 30 m, 1 after you\n" ..
+			"Within 30 m: 3 enemies, nearest 4 m, 1 after you\n" ..
 			"Song: Antagonist - Valfaris.mp3  1:23 / 4:25\n" ..
 			"Level: -7.9 dB")
 
+		snapshot.enemies_near = { count = 1, after_you = 1, nearest = 0.4, meters = 30 }
+		assert_equal(DebugOverlay.view(snapshot).mission[1].nearest, "<1 m")
+
 		snapshot.enemies_near = nil
-		assert_equal(DebugOverlay.view(snapshot).enemies, nil)
+		assert_deep_equal(DebugOverlay.view(snapshot).mission[1], { label = "Within 30 m" })
 	end)
 
-	it("names each kind of horde after the team, nearest first, and the last horde horn, in rows of their own", function()
+	it("gives each kind of group a row of its own in a steady order, with the horn in the row of the horde it belongs to", function()
 		local DebugOverlay = load_overlay(new_constant_elements())
 		local snapshot = full_snapshot()
 		snapshot.hordes_near = {
-			{ kind = "horde", count = 31, after_you = 12, nearest = 8.6 },
 			{ kind = "hounds", count = 4, after_you = 0, nearest = 40 },
+			{ kind = "horde", count = 31, after_you = 12, nearest = 8.6 },
 		}
-		snapshot.horn = { kind = "warning", seconds_ago = 3.2 }
+		snapshot.horn = { kind = "arrival", seconds_ago = 3.2 }
 
-		local view = DebugOverlay.view(snapshot)
-		assert_equal(view.hordes, "Horde 31 from 9 m, 12 after you; Hound pack 4 from 40 m, 0 after you")
-		assert_equal(view.horn, "warning, 3s ago")
+		local mission = DebugOverlay.view(snapshot).mission
+		assert_deep_equal(mission[2], { label = "Horde", enemies = "31", nearest = "9 m", after_you = "12", horn = "arrival, 3s ago" })
+		assert_deep_equal(mission[3], { label = "Event horde" })
+		assert_deep_equal(mission[4], { label = "Patrol" })
+		assert_deep_equal(mission[5], { label = "Hound pack", enemies = "4", nearest = "40 m", after_you = "0" })
 
 		snapshot.hordes_near = {}
-		snapshot.horn = nil
-		view = DebugOverlay.view(snapshot)
-		assert_equal(view.hordes, nil)
-		assert_equal(view.horn, nil)
+		snapshot.horn = { kind = "event", seconds_ago = 1 }
+		mission = DebugOverlay.view(snapshot).mission
+		assert_deep_equal(mission[2], { label = "Horde" })
+		assert_deep_equal(mission[3], { label = "Event horde", horn = "event, 1s ago" })
 	end)
 
 	it("falls back to the context's own name when the dropdown has no text", function()

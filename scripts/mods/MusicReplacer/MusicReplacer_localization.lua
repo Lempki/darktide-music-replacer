@@ -1105,7 +1105,7 @@ local strings = {
 		en = "Show Mission",
 	},
 	debug_overlay_mission_tooltip = {
-		en = "Shows the overlay's rows about the mission: the enemies near you that are after your team, the hordes, and the last horde horn.",
+		en = "Shows the overlay's table of the mission: the enemies near you that are after your team, each kind of horde, and the horn of the horde under way.",
 	},
 	debug_overlay_scale = {
 		en = "Overlay Size",

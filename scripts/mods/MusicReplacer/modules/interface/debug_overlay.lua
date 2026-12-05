@@ -118,8 +118,25 @@ local function level_words(snapshot)
 	return table.concat(words, ", ")
 end
 
--- What the overlay calls each kind of group that hordes.lua tells apart.
-local GROUP_NAMES = { horde = "Horde", event_horde = "Event horde", patrol = "Patrol", hounds = "Hound pack", other = "Other group" }
+-- The Mission table's rows after the enemies within Combat Distance: each kind of group that hordes.lua tells apart, in a steady order.
+-- A group whose sound the mod does not know has no row, and diagnostic.log names its sound.
+local GROUP_ROWS = {
+	{ kind = "horde", label = "Horde" },
+	{ kind = "event_horde", label = "Event horde" },
+	{ kind = "patrol", label = "Patrol" },
+	{ kind = "hounds", label = "Hound pack" },
+}
+
+-- The table row each kind of horde horn belongs to: an ordinary horde's warning and arrival, and the horn of an event's horde.
+local HORN_ROWS = { warning = "horde", arrival = "horde", event = "event_horde" }
+
+-- An enemy closer than a meter would round to 0 m, which reads as if it stood inside the player.
+local function meters(distance)
+	if distance < 1 then
+		return "<1 m"
+	end
+	return string.format("%d m", math.floor(distance + 0.5))
+end
 
 -- The tag text of each choice the situation under Menu can be set to, by the source_ settings' values.
 local SOURCE_TAGS = { custom = "Custom", game = "Vanilla", silence = "Silence" }
@@ -165,23 +182,38 @@ function DebugOverlay.view(snapshot)
 		view.folder = plain(snapshot.folder)
 	end
 
-	-- The enemies Combat counts, so a player can judge Combat Enemies and Combat Distance against a fight.
+	-- The Mission table starts with the enemies Combat counts, so a player can judge Combat Enemies and Combat Distance against a fight.
+	-- Then come each kind of group after the team and the horn of its horde, so a player can see what the game sends for a horde.
+	-- Each row has its label and its cells, enemies, nearest, after_you, and horn, each nil while it is empty.
+	-- A row with no cells does not apply, and the overlay greys it out.
+	local near_row = { label = snapshot.combat_meters and string.format("Within %d m", snapshot.combat_meters) or "Near you" }
 	local enemies_near = snapshot.enemies_near
 	if enemies_near then
-		view.enemies = string.format("%d within %d m, %d after you", enemies_near.count, enemies_near.meters, enemies_near.after_you)
+		near_row.enemies = tostring(enemies_near.count)
+		near_row.nearest = enemies_near.nearest and meters(enemies_near.nearest) or nil
+		near_row.after_you = tostring(enemies_near.after_you)
 	end
+	view.mission = { near_row }
 
-	-- The hordes, patrols, and hound packs after the team, and the last horde horn, so a player can see what the game sends for a horde.
-	if snapshot.hordes_near and #snapshot.hordes_near > 0 then
-		local groups = {}
-		for _, group in ipairs(snapshot.hordes_near) do
-			groups[#groups + 1] = string.format("%s %d from %d m, %d after you",
-				GROUP_NAMES[group.kind] or group.kind, group.count, math.floor(group.nearest + 0.5), group.after_you)
+	local rows_by_kind = {}
+	for _, group_row in ipairs(GROUP_ROWS) do
+		local row = { label = group_row.label }
+		rows_by_kind[group_row.kind] = row
+		view.mission[#view.mission + 1] = row
+	end
+	for _, group in ipairs(snapshot.hordes_near or {}) do
+		local row = rows_by_kind[group.kind]
+		if row then
+			row.enemies = tostring(group.count)
+			row.nearest = meters(group.nearest)
+			row.after_you = tostring(group.after_you)
 		end
-		view.hordes = table.concat(groups, "; ")
 	end
 	if snapshot.horn then
-		view.horn = string.format("%s, %.0fs ago", snapshot.horn.kind, snapshot.horn.seconds_ago)
+		local row = rows_by_kind[HORN_ROWS[snapshot.horn.kind]]
+		if row then
+			row.horn = string.format("%s, %.0fs ago", snapshot.horn.kind, snapshot.horn.seconds_ago)
+		end
 	end
 
 	-- The override names the context looks for, best first, so a player can see which folder to make.
@@ -287,14 +319,23 @@ function DebugOverlay.text(snapshot)
 	if view.underneath then
 		rows[#rows + 1] = "Underneath: " .. view.underneath .. " (" .. view.underneath_tag .. ")"
 	end
-	if view.enemies then
-		rows[#rows + 1] = "Enemies: " .. view.enemies
-	end
-	if view.hordes then
-		rows[#rows + 1] = "Hordes: " .. view.hordes
-	end
-	if view.horn then
-		rows[#rows + 1] = "Horde horn: " .. view.horn
+	for _, row in ipairs(view.mission) do
+		local cells = {}
+		if row.enemies then
+			cells[#cells + 1] = row.enemies .. " enemies"
+		end
+		if row.nearest then
+			cells[#cells + 1] = "nearest " .. row.nearest
+		end
+		if row.after_you then
+			cells[#cells + 1] = row.after_you .. " after you"
+		end
+		if row.horn then
+			cells[#cells + 1] = "horn " .. row.horn
+		end
+		if #cells > 0 then
+			rows[#rows + 1] = row.label .. ": " .. table.concat(cells, ", ")
+		end
 	end
 	if view.waiting then
 		rows[#rows + 1] = "Waiting: " .. view.waiting

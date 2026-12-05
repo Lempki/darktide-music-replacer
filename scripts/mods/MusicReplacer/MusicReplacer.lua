@@ -1433,6 +1433,7 @@ local function overlay_snapshot()
 		underneath = underneath and mod:localize("source_" .. underneath) or nil,
 		underneath_source = underneath and source_of(underneath) or nil,
 		enemies_near = Context.enemies_near(),
+		combat_meters = mod:get("combat_distance_meters"),
 		hordes_near = hordes_near,
 		horn = Hordes.horn(),
 		pending_seconds = pending_seconds,

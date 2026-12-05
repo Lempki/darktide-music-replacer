@@ -1382,17 +1382,18 @@ function Context.on_enemies(mod, enemies)
 		enemies = false
 	end
 
-	local count, after_you = 0, 0
+	local count, after_you, nearest = 0, 0, nil
 	local combat_distance = mod:get("combat_distance_meters")
 	for _, enemy in ipairs(enemies or {}) do
 		if enemy.distance <= combat_distance then
 			count = count + 1
+			nearest = math.min(nearest or enemy.distance, enemy.distance)
 			if enemy.targets_you then
 				after_you = after_you + 1
 			end
 		end
 	end
-	enemies_near = enemies ~= false and { count = count, after_you = after_you, meters = combat_distance } or nil
+	enemies_near = enemies ~= false and { count = count, after_you = after_you, nearest = nearest, meters = combat_distance } or nil
 
 	local enemies_needed = is_fight_near and 1 or mod:get("combat_enemies")
 	local is_fight_near_now = enemies ~= false and mission_mode ~= "expeditions" and count >= enemies_needed
@@ -1407,7 +1408,9 @@ function Context.on_enemies(mod, enemies)
 end
 
 -- The enemies after the team within Combat Distance at the last read, for the debug overlay.
--- Returns { count, after_you, meters }, where after_you counts those whose target is the player, or nil while there is nothing to read.
+-- Returns { count, after_you, nearest, meters }, or nil while there is nothing to read.
+-- after_you counts those whose target is the player.
+-- nearest is the nearest one's distance in meters, or nil while none is within Combat Distance.
 function Context.enemies_near()
 	return enemies_near
 end

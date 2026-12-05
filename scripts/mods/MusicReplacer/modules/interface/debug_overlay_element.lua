@@ -31,6 +31,20 @@ local LOOKS_FOR_LINES = 3
 local DIVIDER_ROOM = 6
 local WAITING_BAR_WIDTH = 90
 
+-- The Mission table's rows, as debug_overlay.lua orders them: the enemies within Combat Distance, then each kind of group.
+local MISSION_ROWS = { "near", "horde", "event_horde", "patrol", "hounds" }
+-- The table's columns after the label, with their headers.
+-- Each column is as wide as its header or its longest value, so the values keep their place as they change.
+-- The numbers align right, so their digits line up, and the horn's text aligns left. Each header aligns like its values.
+local MISSION_COLUMNS = {
+	{ id = "enemies", header = "Enemies", longest = "000", alignment = "right" },
+	{ id = "nearest", header = "Nearest", longest = "000 m", alignment = "right" },
+	{ id = "after_you", header = "After you", longest = "000", alignment = "right" },
+	{ id = "horn", header = "Horn", longest = "arrival, 000s ago", alignment = "left" },
+}
+-- The room between two of the table's columns.
+local COLUMN_GAP = 18
+
 -- The game measures text a little narrower than it draws it, so measured widths get this much extra.
 local MEASURE_SLACK = 6
 
@@ -85,6 +99,8 @@ local FADE_ROW = { label = DIM_COLOR, track = TRACK_COLOR, text = SOFT_COLOR }
 local PROGRESS_ROW = { label = TITLE_COLOR, track = WAITING_TRACK_COLOR, text = TITLE_COLOR }
 local IDLE_ROW = { label = MARKER_OFF.text, track = MARKER_OFF.background, text = MARKER_OFF.text }
 local IDLE_TEXT = "none"
+-- The Mission table's empty cells show this, dimmed and aligned like its column's values, so every empty cell looks alike.
+local EMPTY_CELL = "–"
 
 -- The colors of the Looks for row's names: the one playing now, one with a folder of songs, and one with no folder.
 local LOOKS_FOR_COLORS = { playing = TEXT_COLOR, folder = SOFT_COLOR, none = MARKER_OFF.text }
@@ -166,15 +182,6 @@ local passes = {
 	text_pass("folder_none", "proxima_nova_medium", 13, MARKER_OFF.text),
 	text_pass("looks_for_label", "proxima_nova_medium", 13, DIM_COLOR),
 	text_pass("looks_for_none", "proxima_nova_medium", 13, MARKER_OFF.text),
-	text_pass("enemies_label", "proxima_nova_medium", 13, DIM_COLOR),
-	text_pass("enemies", "proxima_nova_medium", 13, SOFT_COLOR),
-	text_pass("enemies_none", "proxima_nova_medium", 13, MARKER_OFF.text),
-	text_pass("hordes_label", "proxima_nova_medium", 13, DIM_COLOR),
-	text_pass("hordes", "proxima_nova_medium", 13, SOFT_COLOR),
-	text_pass("hordes_none", "proxima_nova_medium", 13, MARKER_OFF.text),
-	text_pass("horn_label", "proxima_nova_medium", 13, DIM_COLOR),
-	text_pass("horn", "proxima_nova_medium", 13, SOFT_COLOR),
-	text_pass("horn_none", "proxima_nova_medium", 13, MARKER_OFF.text),
 	-- The sections are three at most, so two dividers set them apart.
 	rect_pass("divider_1", TRACK_COLOR, 1),
 	rect_pass("divider_2", TRACK_COLOR, 1),
@@ -214,6 +221,15 @@ for index = 1, METER_SEGMENTS do
 end
 for line = 1, LOOKS_FOR_LINES do
 	passes[#passes + 1] = text_pass("looks_for_" .. line, "mono_tide_medium", 11, SOFT_COLOR)
+end
+for _, column in ipairs(MISSION_COLUMNS) do
+	passes[#passes + 1] = text_pass("mission_header_" .. column.id, "proxima_nova_medium", 11, MARKER_OFF.text, column.alignment)
+end
+for _, row in ipairs(MISSION_ROWS) do
+	passes[#passes + 1] = text_pass(row .. "_label", "proxima_nova_medium", 13, DIM_COLOR)
+	for _, column in ipairs(MISSION_COLUMNS) do
+		passes[#passes + 1] = text_pass(row .. "_" .. column.id, "proxima_nova_medium", 13, SOFT_COLOR, column.alignment)
+	end
 end
 
 local FONT_SIZES = {}
@@ -358,15 +374,19 @@ return function(DebugOverlay, Fonts)
 		content.folder_none = IDLE_TEXT
 		content.looks_for_none = IDLE_TEXT
 		content.underneath_none = IDLE_TEXT
-		content.enemies_label = "Enemies"
-		content.enemies = view.enemies or ""
-		content.enemies_none = IDLE_TEXT
-		content.hordes_label = "Hordes"
-		content.hordes = view.hordes or ""
-		content.hordes_none = IDLE_TEXT
-		content.horn_label = "Horde horn"
-		content.horn = view.horn or ""
-		content.horn_none = IDLE_TEXT
+		for _, column in ipairs(MISSION_COLUMNS) do
+			content["mission_header_" .. column.id] = column.header
+		end
+		local mission = view.mission or {}
+		for index, id in ipairs(MISSION_ROWS) do
+			local cells = mission[index] or {}
+			content[id .. "_label"] = cells.label or ""
+			for _, column in ipairs(MISSION_COLUMNS) do
+				local cell = id .. "_" .. column.id
+				content[cell] = cells[column.id] or EMPTY_CELL
+				style[cell].text_color = cells[column.id] and SOFT_COLOR or MARKER_OFF.text
+			end
+		end
 		content.song = view.song or view.idle or ""
 		content.time = view.time or ""
 		content.level_label = "Level"
@@ -407,7 +427,11 @@ return function(DebugOverlay, Fonts)
 		style.evening.text_color = evening_colors.text
 
 		local label_width = LABEL_WIDTH * s
-		for _, id in ipairs({ "folder_label", "underneath_label", "looks_for_label", "enemies_label", "hordes_label", "horn_label", "measuring_label" }) do
+		local label_ids = { "folder_label", "underneath_label", "looks_for_label", "measuring_label" }
+		for _, id in ipairs(MISSION_ROWS) do
+			label_ids[#label_ids + 1] = id .. "_label"
+		end
+		for _, id in ipairs(label_ids) do
 			label_width = math.max(label_width, self:_text_width(ui_renderer, id, content[id]) + LABEL_ROOM * s)
 		end
 		local meter_width = METER_SEGMENTS * (SEGMENT_WIDTH + SEGMENT_GAP) * s - SEGMENT_GAP * s
@@ -452,7 +476,6 @@ return function(DebugOverlay, Fonts)
 
 		-- The player's names and the waiting changes are cut to the room their row has.
 		content.folder = self:_fit(ui_renderer, "folder", content.folder, inner - label_width)
-		content.hordes = self:_fit(ui_renderer, "hordes", content.hordes, inner - label_width)
 		content.song = self:_fit(ui_renderer, "song", content.song, inner)
 		content.waiting = self:_fit(ui_renderer, "waiting", content.waiting, inner - bar_text_x)
 		content.fade_out_song = self:_fit(ui_renderer, "fade_out_song", content.fade_out_song, inner - fade_song_x)
@@ -621,15 +644,41 @@ return function(DebugOverlay, Fonts)
 			progress_row("measuring", view.evening_out and "all measured" or "off")
 		end
 
-		-- The mission's rows: the game's signals that Combat and the hordes follow.
+		-- The mission's rows: the game's signals that Combat and the hordes follow, as a table under a header that names its columns.
 		if sections.mission then
 			begin_section()
+			local columns = {}
+			local column_x = x + label_width
+			for _, column in ipairs(MISSION_COLUMNS) do
+				local cell_width = math.max(
+					self:_text_width(ui_renderer, "mission_header_" .. column.id, column.header),
+					self:_text_width(ui_renderer, MISSION_ROWS[1] .. "_" .. column.id, column.longest))
+				columns[column.id] = { x = column_x, width = cell_width }
+				column_x = column_x + cell_width + COLUMN_GAP * s
+			end
+
+			row = 14 * s
+			for _, column in ipairs(MISSION_COLUMNS) do
+				local place = columns[column.id]
+				self:_text("mission_header_" .. column.id, place.x, y, row, place.width)
+			end
+			next_row(row)
+
 			row = 16 * s
-			for _, id in ipairs({ "enemies", "hordes", "horn" }) do
-				if steady_row(id, view[id] ~= nil) then
-					self:_text(id, x + label_width, y, row)
-					next_row(row)
+			for index, id in ipairs(MISSION_ROWS) do
+				local cells = mission[index] or {}
+				local applies = false
+				for _, column in ipairs(MISSION_COLUMNS) do
+					applies = applies or cells[column.id] ~= nil
 				end
+				-- A row that does not apply greys its label, and its cells show the empty cell's dash like any other empty cell.
+				style[id .. "_label"].text_color = applies and DIM_COLOR or IDLE_ROW.label
+				self:_text(id .. "_label", x, y, row)
+				for _, column in ipairs(MISSION_COLUMNS) do
+					local place = columns[column.id]
+					self:_text(id .. "_" .. column.id, place.x, y, row, place.width)
+				end
+				next_row(row)
 			end
 		end
 

@@ -181,7 +181,7 @@ A hold is there for a signal that turns off and on again within what is one stre
 | Backdrop Opacity | 70% | How dark the backdrop behind the debug overlay is, from 0% to 100%, shown while the overlay is on. The text always stays fully visible, and 0% leaves out the backdrop. |
 | Toggle Debug Overlay | Unbound | Shows or hides the debug overlay, the same as turning Debug Overlay on or off, so the overlay can be checked in a mission without opening the mod options. The mod options keep the new choice. |
 
-The debug overlay keeps one width, and a name too long for its row is cut short with `...`. Its rows come in three sections, which Show Situation, Show Song, and Show Mission each show or hide. A line sets apart each section shown from the one above it. The rows of a section shown always show, so the overlay keeps its height, and a row that does not apply is greyed out and says `none`.
+The debug overlay keeps one width, and a name too long for its row is cut short with `...`. Its rows come in three sections, which Show Situation, Show Song, and Show Mission each show or hide. A line sets apart each section shown from the one above it. The rows of a section shown always show, so the overlay keeps its height, and a row that does not apply is greyed out and says `none`, or in the Mission table shows a dash in each cell.
 
 ![The debug overlay at the Barber-Chirurgeon: Menu with a green Custom tag, the menu/vendor_menu folder, Looks for with barber_vendor_background_view dimmed, vendor_menu bright, and hub plain, and Underneath naming Hub with a green Custom tag. Below a line come the song with its bar and time, the Level meter with Lowered unlit, Loudness lit, and -7.3 dB, Fade in and Fade out during a crossfade, with the outgoing song's name cut short with ..., a greyed-out Waiting row, and Measuring at 15 / 53.](images/debug-overlay.png)
 
@@ -202,6 +202,8 @@ The debug overlay keeps one width, and a name too long for its row is cut short 
 
 ### Mission
 
-* **Enemies,** how many enemies within Combat Distance are after your team, and how many of them are after you, such as `3 within 30 m, 1 after you`.
-* **Hordes,** the groups of enemies after your team, each kind with how many enemies it has, the nearest one's distance, and how many are after you, such as `Horde 31 from 9 m, 12 after you`. The kinds are Horde, Event horde for an event's hordes, Patrol, and Hound pack. The mod tells them apart by the sound the game starts for each group.
-* **Horde horn,** the horn of the horde under way and how long ago it sounded, such as `warning, 3s ago`. The game sends a warning a few seconds before an ambush or a horde from far away spawns, and an arrival as it spawns. A horde that an event sends has a horn of its own, which shows as `event`. A horde's horn clears once the last of that horde's enemies is gone, and the horn of an event's horde once the event ends.
+The Mission section is a table of the enemies after your team. Its columns are Enemies, how many there are, Nearest, the nearest one's distance, After you, how many of them are after you, and Horn. The numbers align right and the horn aligns left, and an empty cell shows a dim `–` aligned the same way, and a row with nothing after your team has its label greyed out.
+
+* **Within 30 m,** named after your Combat Distance, the enemies within it that Combat counts.
+* **Horde,** **Event horde,** **Patrol,** and **Hound pack,** each kind of group of enemies after your team. Event horde is the hordes an event sends. The mod tells the kinds apart by the sound the game starts for each group.
+* **Horn,** in the Horde and Event horde rows, the horn of the horde under way and how long ago it sounded, such as `warning, 3s ago`. The game sends a warning a few seconds before an ambush or a horde from far away spawns, and an arrival as it spawns. A horde that an event sends has a horn of its own, which shows as `event`. A horde's horn clears once the last of that horde's enemies is gone, and the horn of an event's horde once the event ends. Before a horde spawns, its row shows only its horn.
