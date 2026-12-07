@@ -740,6 +740,18 @@ return {
 						},
 					},
 					{
+						setting_id = "combat_hits",
+						type = "dropdown",
+						tooltip = "combat_hits_tooltip",
+						default_value = "off",
+						options = {
+							{ text = "combat_hits_off", value = "off" },
+							{ text = "combat_hits_melee", value = "melee" },
+							{ text = "combat_hits_ranged", value = "ranged" },
+							{ text = "combat_hits_both", value = "both" },
+						},
+					},
+					{
 						setting_id = "combat_enemies",
 						type = "numeric",
 						tooltip = "combat_enemies_tooltip",

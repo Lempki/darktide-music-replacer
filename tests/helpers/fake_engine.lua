@@ -242,7 +242,12 @@ function FakeEngine.new(options)
 		destroy = function() end,
 	}
 
-	CLASS = { WwiseWorld = WwiseWorld, GroupSystem = GroupSystem }
+	-- The game's attack report manager, with the method the mod hooks.
+	local AttackReportManager = {
+		add_attack_result = function() end,
+	}
+
+	CLASS = { WwiseWorld = WwiseWorld, GroupSystem = GroupSystem, AttackReportManager = AttackReportManager }
 
 	Application = {
 		user_setting = function(_, name) return engine.user_settings[name] end,

@@ -975,6 +975,31 @@ local strings = {
 	combat_counts_for_you = {
 		en = "Only You",
 	},
+	combat_hits = {
+		en = "Hits Start Combat",
+	},
+	combat_hits_tooltip = {
+		en = "Whether a hit by an enemy starts " .. highlight("Combat") .. ", even with fewer enemies near than " .. highlight("Combat Enemies") .. ".\n\n" ..
+			highlight("Melee") .. " counts blows, grabs, pounces, and shoves. " ..
+			highlight("Ranged") .. " counts shots, explosions, and nets. " ..
+			"Damage of neither kind, such as burning, counts with Melee and with Ranged alike. A blocked hit counts, and a dodged one does not. " ..
+			"Damage from the level, such as a mission's gas or an exploding barrel, never counts.\n\n" ..
+			"With " .. highlight("Counts For") .. " set to " .. highlight("Your Team") .. ", a hit on a teammate counts when the enemy that dealt it is within " ..
+			highlight("Combat Distance") .. ". " ..
+			highlight("Combat") .. " then plays for " .. highlight("Combat Music Hold") .. ", so at 0 seconds a hit starts none.",
+	},
+	combat_hits_off = {
+		en = "Off",
+	},
+	combat_hits_melee = {
+		en = "Melee",
+	},
+	combat_hits_ranged = {
+		en = "Ranged",
+	},
+	combat_hits_both = {
+		en = "Melee and Ranged",
+	},
 	combat_distance_meters = {
 		en = "Combat Distance",
 	},

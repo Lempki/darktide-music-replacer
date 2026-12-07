@@ -14,6 +14,7 @@ local MissionProbe = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/mod
 local Bosses = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/bosses")
 local Dialogue = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/dialogue")
 local Enemies = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/enemies")
+local Hits = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/hits")
 local Hordes = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/hordes")
 local Fonts = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/interface/fonts")
 local OldFiles = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/songs/old_files")
@@ -1553,6 +1554,7 @@ MissionProbe.init(log)
 Bosses.init(log)
 Dialogue.init(log_detail)
 Enemies.init(log)
+Hits.init(log)
 Hordes.init(log)
 Fonts.init(log)
 BossProbe.init(log_detail)
@@ -1593,6 +1595,17 @@ end)
 -- The game removes a group here once its last enemy is gone, on a player's machine as on the server.
 mod:hook_safe("GroupSystem", "_remove_group", function(_, group_id)
 	Hordes.on_group_gone(group_id)
+end)
+
+-- The game reports each attack's result here, on the server as it happens, and on a player's machine as the server sends it.
+mod:hook_safe("AttackReportManager", "add_attack_result", function(_, damage_profile, attacked_unit, attacking_unit, _, _, _, _, attack_result, attack_type)
+	if mod:get("combat_hits") == "off" then
+		return
+	end
+	local hit = Hits.read(damage_profile and damage_profile.name, attacked_unit, attacking_unit, attack_result, attack_type)
+	if hit then
+		Context.on_hit(mod, hit)
+	end
 end)
 
 -- Each level has its own group system, which numbers its groups from the start again.

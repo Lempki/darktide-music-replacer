@@ -1,0 +1,131 @@
+-- Checks that hits.lua reads each attack the game reports into a hit on the player's team by an enemy.
+-- The game is stood in for by globals, since the game reads need a running level.
+
+local FakeEngine = require("tests.helpers.fake_engine")
+
+-- Stands in for the game's level with the player at x = 0, a teammate, an enemy at x = 12, a dead enemy, and a stranger on neither side.
+-- Returns the units by name, and a function that removes the globals it adds, since the fake engine does not reset them.
+local function stand_in_level()
+	local units = {
+		player = { x = 0 },
+		teammate = { x = 40 },
+		enemy = { x = 12, alive = true },
+		dead_enemy = { x = 3, alive = false },
+		stranger = { x = 5, alive = true },
+	}
+	local allies = { [units.teammate] = true }
+	local enemies = { [units.enemy] = true, [units.dead_enemy] = true }
+	local side_system = {
+		is_ally = function(_, _, unit) return allies[unit] == true end,
+		is_enemy = function(_, _, unit) return enemies[unit] == true end,
+	}
+
+	rawset(Managers.state, "extension", {
+		has_system = function() return true end,
+		system = function() return side_system end,
+	})
+	rawset(Managers, "player", { local_player = function() return { player_unit = units.player } end })
+	local globals = {
+		Unit = {
+			world_position = function(unit) return unit.x end,
+			alive = function(unit) return unit.alive end,
+		},
+		Vector3 = { distance = function(a, b) return math.abs(a - b) end },
+	}
+	for name, global in pairs(globals) do
+		rawset(_G, name, global)
+	end
+
+	return units, function()
+		for name in pairs(globals) do
+			rawset(_G, name, nil)
+		end
+	end
+end
+
+local function new_hits()
+	local Hits = FakeEngine.new():load("modules/situations/hits")
+	local lines = {}
+	Hits.init(function(line) lines[#lines + 1] = line end)
+	return Hits, lines
+end
+
+describe("hits.lua", function()
+	it("reads a hit by an enemy on the player or a teammate, with the enemy's distance from the player", function()
+		local Hits = new_hits()
+		local units, remove_level = stand_in_level()
+
+		local on_you = Hits.read("default", units.player, units.enemy, "damaged", "melee")
+		local on_teammate = Hits.read("default", units.teammate, units.enemy, "toughness_absorbed", "ranged")
+		remove_level()
+
+		assert_deep_equal(on_you, { kind = "melee", distance = 12, on_you = true })
+		assert_deep_equal(on_teammate, { kind = "ranged", distance = 12, on_you = false })
+	end)
+
+	it("sorts each attack type into melee, ranged, or other", function()
+		local Hits = new_hits()
+		local units, remove_level = stand_in_level()
+
+		local kinds = {}
+		for _, attack_type in ipairs({ "melee", "push", "incapacitating_grab", "explosion", "incapacitating_net", "buff" }) do
+			kinds[#kinds + 1] = Hits.read("default", units.player, units.enemy, "damaged", attack_type).kind
+		end
+		local untyped = Hits.read("default", units.player, units.enemy, "damaged", nil)
+		remove_level()
+
+		assert_deep_equal(kinds, { "melee", "melee", "melee", "ranged", "ranged", "other" })
+		assert_equal(untyped.kind, "other")
+	end)
+
+	it("counts a blocked hit, and no dodged one", function()
+		local Hits = new_hits()
+		local units, remove_level = stand_in_level()
+
+		local blocked = Hits.read("default", units.player, units.enemy, "blocked", "melee")
+		local dodged = Hits.read("default", units.player, units.enemy, "dodged", "melee")
+		remove_level()
+
+		assert_equal(blocked.kind, "melee")
+		assert_equal(dodged, nil)
+	end)
+
+	it("reads no hit on an enemy, by a non-enemy, or by an enemy that died in its attack", function()
+		local Hits = new_hits()
+		local units, remove_level = stand_in_level()
+
+		local on_enemy = Hits.read("default", units.enemy, units.player, "damaged", "melee")
+		local by_stranger = Hits.read("default", units.player, units.stranger, "damaged", "melee")
+		local by_dead_enemy = Hits.read("default", units.player, units.dead_enemy, "damaged", "explosion")
+		local by_nobody = Hits.read("default", units.player, nil, "damaged", "buff")
+		remove_level()
+
+		assert_equal(on_enemy, nil)
+		assert_equal(by_stranger, nil)
+		assert_equal(by_dead_enemy, nil)
+		assert_equal(by_nobody, nil)
+	end)
+
+	it("reads no hit from the level's barrels, even when an enemy set one off", function()
+		local Hits = new_hits()
+		local units, remove_level = stand_in_level()
+
+		local explosion = Hits.read("barrel_explosion_close", units.player, units.enemy, "damaged", "ranged")
+		local fire = Hits.read("liquid_area_fire_burning_barrel", units.player, units.enemy, "damaged", nil)
+		remove_level()
+
+		assert_equal(explosion, nil)
+		assert_equal(fire, nil)
+	end)
+
+	it("logs a failure to read the game once, and reads no hit", function()
+		local Hits, lines = new_hits()
+		rawset(Managers, "player", { local_player = function() error("no player") end })
+
+		assert_equal(Hits.read("default", {}, {}, "damaged", "melee"), nil)
+		assert_equal(Hits.read("default", {}, {}, "damaged", "melee"), nil)
+
+		assert_equal(#lines, 1)
+		assert_equal(lines[1]:find("[hits] could not read a hit", 1, true), 1)
+	end)
+end)

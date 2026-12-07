@@ -202,6 +202,63 @@ describe("context.lua combat", function()
 		assert_equal(harness:current(), "combat")
 	end)
 
+	it("starts combat at a hit of the kind Hits Start Combat counts, and holds it for the combat hold", function()
+		local harness = in_mission(8)
+		local mod = harness.engine.mod
+
+		harness.Context.on_hit(mod, { kind = "melee", distance = 2, on_you = true })
+		assert_equal(harness:current(), "explore")
+
+		mod:set("combat_hits", "ranged")
+		harness.Context.on_hit(mod, { kind = "melee", distance = 2, on_you = true })
+		assert_equal(harness:current(), "explore")
+
+		harness.Context.on_hit(mod, { kind = "ranged", distance = 25, on_you = true })
+		assert_equal(harness:current(), "combat")
+		harness:wait(7.9)
+		assert_equal(harness:current(), "combat")
+		harness:wait(0.2)
+		assert_equal(harness:current(), "explore")
+	end)
+
+	it("counts a hit of neither kind, such as burning, with Melee and with Ranged alike", function()
+		local harness = in_mission(8)
+		local mod = harness.engine.mod
+
+		mod:set("combat_hits", "melee")
+		harness.Context.on_hit(mod, { kind = "other", distance = 2, on_you = true })
+
+		assert_equal(harness:current(), "combat")
+	end)
+
+	it("counts a hit on a teammate only from an enemy within Combat Distance, and never with Counts For set to Only You", function()
+		local harness = in_mission(8)
+		local mod = harness.engine.mod
+		mod:set("combat_hits", "both")
+
+		harness.Context.on_hit(mod, { kind = "melee", distance = 31, on_you = false })
+		assert_equal(harness:current(), "explore")
+
+		mod:set("combat_counts_for", "you")
+		harness.Context.on_hit(mod, { kind = "melee", distance = 10, on_you = false })
+		assert_equal(harness:current(), "explore")
+
+		mod:set("combat_counts_for", "team")
+		harness.Context.on_hit(mod, { kind = "melee", distance = 10, on_you = false })
+		assert_equal(harness:current(), "combat")
+	end)
+
+	it("starts nothing at a hit with no combat hold", function()
+		local harness = in_mission(0)
+		local mod = harness.engine.mod
+		mod:set("combat_hits", "both")
+
+		harness.Context.on_hit(mod, { kind = "melee", distance = 2, on_you = true })
+
+		assert_equal(harness:current(), "explore")
+		assert_deep_equal(harness.changes, {})
+	end)
+
 	it("has no enemies to tell of in the hub", function()
 		local harness = Harness.new({ combat_hold_seconds = 0 })
 		harness:cold_start_to_hub()
