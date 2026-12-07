@@ -1620,6 +1620,23 @@ mod:hook_safe("PlayerUnitFxExtension", "trigger_exclusive_wwise_event", function
 	end
 end)
 
+-- The server counts each player's suppression in add_suppression.
+-- It sends the new count to every player's machine through rpc_player_suppressed.
+-- Only a rise is a new suppressing shot, since the count also falls back over time.
+local function on_suppression_count(func, self, ...)
+	local count_before = self._num_suppression_hits
+	func(self, ...)
+	if not mod:get("combat_suppression") or self._num_suppression_hits <= count_before then
+		return
+	end
+	local suppression = Hits.read_suppression(self._unit, self._num_suppression_hits)
+	if suppression then
+		Context.on_suppression(mod, suppression)
+	end
+end
+mod:hook("PlayerSuppressionExtension", "add_suppression", on_suppression_count)
+mod:hook("PlayerSuppressionExtension", "rpc_player_suppressed", on_suppression_count)
+
 -- Each level has its own group system, which numbers its groups from the start again.
 mod:hook_safe("GroupSystem", "destroy", function()
 	Hordes.forget()

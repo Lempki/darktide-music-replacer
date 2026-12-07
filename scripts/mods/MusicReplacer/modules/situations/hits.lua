@@ -1,4 +1,5 @@
--- Reads each attack the game reports into a hit on the player's team by an enemy, and each dodge of an enemy's attack.
+-- Reads each attack the game reports into a hit on the player's team by an enemy.
+-- It also reads each dodge of an enemy's attack, and each shot that leaves a player suppressed.
 -- It knows nothing about music, and only reports what the game sends to every player.
 -- The server reports every attack's result to every player, so this works in someone else's game too.
 
@@ -34,6 +35,11 @@ local DODGE_SOUNDS = {
 	["wwise/events/player/play_player_dodge_melee_success"] = true,
 	["wwise/events/player/play_player_dodge_melee_success_specials"] = true,
 }
+
+-- The game's suppression count at which a player is suppressed, its NUM_HITS_FOR_LOW_SUPPRESSION in player_suppression_extension.lua.
+-- From there on, the player's aim sways and the player calls out being pinned down.
+-- Below it, a few stray shots passing by suppress no one.
+local SUPPRESSED_HITS = 3
 
 -- The damage profiles of the level's explosive and fire barrels, from the game's prop_damage_profile_templates.lua and its barrel fire.
 -- The game reports a barrel's damage as dealt by whoever last damaged the barrel, which can be an enemy.
@@ -82,15 +88,17 @@ local function read_hit(damage_profile_name, attacked_unit, attacking_unit, atta
 	}
 end
 
--- The dodge by `dodging_unit`, as { distance, on_you }, or nil when it is no dodge by the player or a teammate.
--- `distance` is the dodging player's distance from the player in meters, and `on_you` is true when the player dodged.
-local function read_dodge(dodging_unit)
+-- A dodge or a suppressing shot on `team_unit`, as { distance, on_you }.
+-- Returns nil when that unit is neither the player nor a teammate.
+-- `distance` is that unit's distance from the player in meters, and `on_you` is true when it is the player.
+-- The game names no enemy for either, so the teammate's own distance stands in for the enemy's.
+local function read_on_team(team_unit)
 	local player = Managers.player and Managers.player:local_player(1)
 	local player_unit = player and player.player_unit
 	if not player_unit then
 		return nil
 	end
-	if dodging_unit == player_unit then
+	if team_unit == player_unit then
 		return { distance = 0, on_you = true }
 	end
 
@@ -98,12 +106,12 @@ local function read_dodge(dodging_unit)
 	if not (extension_manager and extension_manager:has_system("side_system")) then
 		return nil
 	end
-	if not extension_manager:system("side_system"):is_ally(player_unit, dodging_unit) then
+	if not extension_manager:system("side_system"):is_ally(player_unit, team_unit) then
 		return nil
 	end
 
 	return {
-		distance = Vector3.distance(Unit.world_position(dodging_unit, 1), Unit.world_position(player_unit, 1)),
+		distance = Vector3.distance(Unit.world_position(team_unit, 1), Unit.world_position(player_unit, 1)),
 		on_you = false,
 	}
 end
@@ -136,20 +144,37 @@ function Hits.read(damage_profile_name, attacked_unit, attacking_unit, attack_re
 end
 
 -- Call with each sound the game plays for one player alone, with the unit of the player it plays for.
--- Returns the dodge, as read_dodge describes it, or nil when the sound is no dodge by the player or a teammate.
+-- Returns the dodge, as read_on_team describes it, or nil when the sound is no dodge by the player or a teammate.
 -- A failure to read the game is logged once for each kind, and counts as no dodge.
 function Hits.read_dodge(player_unit, event_name)
 	if not DODGE_SOUNDS[event_name] then
 		return nil
 	end
 
-	local ok, dodge = pcall(read_dodge, player_unit)
+	local ok, dodge = pcall(read_on_team, player_unit)
 	if not ok then
 		report_failure(dodge)
 		return nil
 	end
 
 	return dodge
+end
+
+-- Call with each rise in a player's suppression count, with the unit of that player.
+-- Returns the suppressing shot, as read_on_team describes it, or nil when the player or teammate is not suppressed by it.
+-- A failure to read the game is logged once for each kind, and counts as no suppression.
+function Hits.read_suppression(player_unit, num_suppression_hits)
+	if num_suppression_hits < SUPPRESSED_HITS then
+		return nil
+	end
+
+	local ok, suppression = pcall(read_on_team, player_unit)
+	if not ok then
+		report_failure(suppression)
+		return nil
+	end
+
+	return suppression
 end
 
 return Hits

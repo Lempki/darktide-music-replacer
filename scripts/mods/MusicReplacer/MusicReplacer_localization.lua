@@ -998,6 +998,17 @@ local strings = {
 			highlight("Combat Distance") .. ". " ..
 			highlight("Combat") .. " then plays for " .. highlight("Combat Music Hold") .. ", so at 0 seconds a dodge starts none.",
 	},
+	combat_suppression = {
+		en = "Suppression Starts Combat",
+	},
+	combat_suppression_tooltip = {
+		en = "Whether being suppressed by enemy fire starts " .. highlight("Combat") .. ", even with fewer enemies near than " .. highlight("Combat Enemies") .. ". " ..
+			"You are suppressed once enough shots land near you that your aim sways, and each shot from then on counts. " ..
+			"A few stray shots passing by do not.\n\n" ..
+			"With " .. highlight("Counts For") .. " set to " .. highlight("Your Team") .. ", a teammate's suppression counts when the teammate is within " ..
+			highlight("Combat Distance") .. ". " ..
+			highlight("Combat") .. " then plays for " .. highlight("Combat Music Hold") .. ", so at 0 seconds suppression starts none.",
+	},
 	combat_hits_off = {
 		en = "Off",
 	},

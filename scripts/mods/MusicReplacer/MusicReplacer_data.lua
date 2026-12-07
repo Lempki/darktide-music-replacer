@@ -758,6 +758,12 @@ return {
 						default_value = false,
 					},
 					{
+						setting_id = "combat_suppression",
+						type = "checkbox",
+						tooltip = "combat_suppression_tooltip",
+						default_value = false,
+					},
+					{
 						setting_id = "combat_enemies",
 						type = "numeric",
 						tooltip = "combat_enemies_tooltip",

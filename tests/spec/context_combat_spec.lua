@@ -271,6 +271,29 @@ describe("context.lua combat", function()
 		assert_equal(harness:current(), "combat")
 	end)
 
+	it("starts combat at suppression with Suppression Starts Combat on, and a teammate's only within Combat Distance", function()
+		local harness = in_mission(8)
+		local mod = harness.engine.mod
+
+		harness.Context.on_suppression(mod, { distance = 0, on_you = true })
+		assert_equal(harness:current(), "explore")
+
+		mod:set("combat_suppression", true)
+		harness.Context.on_suppression(mod, { distance = 31, on_you = false })
+		assert_equal(harness:current(), "explore")
+
+		harness.Context.on_suppression(mod, { distance = 12, on_you = false })
+		assert_equal(harness:current(), "combat")
+		harness:wait(8.1)
+		assert_equal(harness:current(), "explore")
+
+		mod:set("combat_counts_for", "you")
+		harness.Context.on_suppression(mod, { distance = 12, on_you = false })
+		assert_equal(harness:current(), "explore")
+		harness.Context.on_suppression(mod, { distance = 0, on_you = true })
+		assert_equal(harness:current(), "combat")
+	end)
+
 	it("starts nothing at a hit with no combat hold", function()
 		local harness = in_mission(0)
 		local mod = harness.engine.mod

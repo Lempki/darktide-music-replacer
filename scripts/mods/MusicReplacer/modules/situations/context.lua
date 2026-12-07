@@ -30,7 +30,8 @@
 --	  Entering combat is never delayed.
 --	* With `combat_hits` on, a hit of its kind by an enemy within `combat_distance_meters` starts combat too, and the combat hold keeps it.
 --	  With `combat_dodges` on, a dodge of an enemy's attack does the same.
---	  A hit or a dodge lasts no time of its own, so with no combat hold it starts nothing.
+--	  With `combat_suppression` on, so does each shot that leaves a player suppressed, by the game's own count.
+--	  A hit, a dodge, or a shot lasts no time of its own, so with no combat hold it starts nothing.
 --	* A boss within the Boss Distance of the player resolves "boss_near", between horde and boss.
 --	  It outranks a horde, as the game's own boss music does.
 --	  It stays near until it is LET_GO_MARGIN_METERS farther away than that.
@@ -137,7 +138,7 @@ local near_bosses = {} -- Boss unit -> { breed = name, order = n } for every bos
 local finished_bosses = {}
 local boss_near_order = 0 -- Counts up with every boss that comes near, so the first one can be found.
 local is_fight_near = false -- True while enough enemies near the player are after the team, by the Combat Music settings.
-local is_hit_now = false -- True only while the context resolves for a hit or a dodge that starts combat.
+local is_hit_now = false -- True only while the context resolves for a hit, a dodge, or a suppressing shot that starts combat.
 -- The enemies after the team within Combat Distance at the last read, as { count, after_you, meters }, or nil with nothing to read.
 local enemies_near = nil
 
@@ -1413,7 +1414,7 @@ function Context.on_enemies(mod, enemies)
 	recompute(mod)
 end
 
--- Starts combat for a hit or a dodge, outside an Expedition, and the combat hold keeps it.
+-- Starts combat for a hit, a dodge, or a suppressing shot, outside an Expedition, and the combat hold keeps it.
 -- One on a teammate counts when `distance` is within Combat Distance and Counts For is Your Team.
 -- `describe()` names it for the log, and is only called when it starts combat.
 local function start_combat_at(mod, on_you, distance, describe)
@@ -1423,7 +1424,7 @@ local function start_combat_at(mod, on_you, distance, describe)
 	if not on_you and (mod:get("combat_counts_for") == "you" or distance > mod:get("combat_distance_meters")) then
 		return
 	end
-	-- A fight near the player already keeps combat active, so a hit or a dodge during it changes nothing.
+	-- A fight near the player already keeps combat active, so a hit, a dodge, or a shot during it changes nothing.
 	if is_fight_near then
 		return
 	end
@@ -1433,7 +1434,7 @@ local function start_combat_at(mod, on_you, distance, describe)
 	recompute(mod)
 	is_hit_now = false
 
-	-- A fight brings many hits and dodges a second, so only the one that starts combat is logged.
+	-- A fight brings many hits, dodges, and shots a second, so only the one that starts combat is logged.
 	if resolved_context == "combat" and context_before ~= "combat" then
 		log_detail("[fight] started by " .. describe())
 	end
@@ -1464,6 +1465,20 @@ function Context.on_dodge(mod, dodge)
 
 	start_combat_at(mod, dodge.on_you, dodge.distance, function()
 		return string.format("a dodge by %s", dodge.on_you and "you" or string.format("a teammate %d m away", math.floor(dodge.distance + 0.5)))
+	end)
+end
+
+-- Call with each suppressing shot that Hits.read_suppression reads, as { distance, on_you }.
+-- With Suppression Starts Combat on, a shot that leaves a player suppressed starts combat, as start_combat_at describes.
+-- The game does not name the enemy that suppresses, so `distance` is that of the teammate suppressed.
+function Context.on_suppression(mod, suppression)
+	if not mod:get("combat_suppression") then
+		return
+	end
+
+	start_combat_at(mod, suppression.on_you, suppression.distance, function()
+		return string.format("suppression of %s",
+			suppression.on_you and "you" or string.format("a teammate %d m away", math.floor(suppression.distance + 0.5)))
 	end)
 end
 

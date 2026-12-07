@@ -252,11 +252,18 @@ function FakeEngine.new(options)
 		trigger_exclusive_wwise_event = function() end,
 	}
 
+	-- The game's player suppression extension, with the methods the mod hooks.
+	local PlayerSuppressionExtension = {
+		add_suppression = function() end,
+		rpc_player_suppressed = function() end,
+	}
+
 	CLASS = {
 		WwiseWorld = WwiseWorld,
 		GroupSystem = GroupSystem,
 		AttackReportManager = AttackReportManager,
 		PlayerUnitFxExtension = PlayerUnitFxExtension,
+		PlayerSuppressionExtension = PlayerSuppressionExtension,
 	}
 
 	Application = {

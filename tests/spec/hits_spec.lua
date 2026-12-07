@@ -134,6 +134,22 @@ describe("hits.lua", function()
 		assert_equal(other_sound, nil)
 	end)
 
+	it("reads a player or teammate as suppressed from the game's count of 3, with the suppressed player's distance", function()
+		local Hits = new_hits()
+		local units, remove_level = stand_in_level()
+
+		local you = Hits.read_suppression(units.player, 3)
+		local teammate = Hits.read_suppression(units.teammate, 4.5)
+		local stray_shots = Hits.read_suppression(units.player, 2.9)
+		local stranger = Hits.read_suppression(units.stranger, 5)
+		remove_level()
+
+		assert_deep_equal(you, { distance = 0, on_you = true })
+		assert_deep_equal(teammate, { distance = 40, on_you = false })
+		assert_equal(stray_shots, nil)
+		assert_equal(stranger, nil)
+	end)
+
 	it("logs a failure to read the game once, and reads no hit", function()
 		local Hits, lines = new_hits()
 		rawset(Managers, "player", { local_player = function() error("no player") end })
