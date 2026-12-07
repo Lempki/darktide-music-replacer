@@ -247,7 +247,17 @@ function FakeEngine.new(options)
 		add_attack_result = function() end,
 	}
 
-	CLASS = { WwiseWorld = WwiseWorld, GroupSystem = GroupSystem, AttackReportManager = AttackReportManager }
+	-- The game's player sound extension, with the method the mod hooks.
+	local PlayerUnitFxExtension = {
+		trigger_exclusive_wwise_event = function() end,
+	}
+
+	CLASS = {
+		WwiseWorld = WwiseWorld,
+		GroupSystem = GroupSystem,
+		AttackReportManager = AttackReportManager,
+		PlayerUnitFxExtension = PlayerUnitFxExtension,
+	}
 
 	Application = {
 		user_setting = function(_, name) return engine.user_settings[name] end,

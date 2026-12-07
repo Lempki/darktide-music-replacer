@@ -982,11 +982,21 @@ local strings = {
 		en = "Whether a hit by an enemy starts " .. highlight("Combat") .. ", even with fewer enemies near than " .. highlight("Combat Enemies") .. ".\n\n" ..
 			highlight("Melee") .. " counts blows, grabs, pounces, and shoves. " ..
 			highlight("Ranged") .. " counts shots, explosions, and nets. " ..
-			"Damage of neither kind, such as burning, counts with Melee and with Ranged alike. A blocked hit counts, and a dodged one does not. " ..
+			"Damage of neither kind, such as burning, counts with Melee and with Ranged alike. A blocked hit counts. " ..
 			"Damage from the level, such as a mission's gas or an exploding barrel, never counts.\n\n" ..
 			"With " .. highlight("Counts For") .. " set to " .. highlight("Your Team") .. ", a hit on a teammate counts when the enemy that dealt it is within " ..
 			highlight("Combat Distance") .. ". " ..
 			highlight("Combat") .. " then plays for " .. highlight("Combat Music Hold") .. ", so at 0 seconds a hit starts none.",
+	},
+	combat_dodges = {
+		en = "Dodges Start Combat",
+	},
+	combat_dodges_tooltip = {
+		en = "Whether dodging an enemy's attack starts " .. highlight("Combat") .. ", even with fewer enemies near than " .. highlight("Combat Enemies") .. ". " ..
+			"A dodge counts once the attack misses, melee and ranged alike.\n\n" ..
+			"With " .. highlight("Counts For") .. " set to " .. highlight("Your Team") .. ", a teammate's dodge counts when the teammate is within " ..
+			highlight("Combat Distance") .. ". " ..
+			highlight("Combat") .. " then plays for " .. highlight("Combat Music Hold") .. ", so at 0 seconds a dodge starts none.",
 	},
 	combat_hits_off = {
 		en = "Off",
@@ -1005,8 +1015,7 @@ local strings = {
 	},
 	combat_distance_meters_tooltip = {
 		en = "How close the enemies after your team have to be to count for " .. highlight("Combat Enemies") .. ". " ..
-			"A fight your teammates have farther away leaves your music as it is.\n\n" ..
-			"The default, " .. highlight("30 m") .. ", is the distance the game itself counts enemies within for its music.",
+			"A fight your teammates have farther away leaves your music as it is.",
 	},
 	combat_enemies = {
 		en = "Combat Enemies",

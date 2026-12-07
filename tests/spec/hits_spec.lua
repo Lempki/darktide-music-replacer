@@ -78,7 +78,7 @@ describe("hits.lua", function()
 		assert_equal(untyped.kind, "other")
 	end)
 
-	it("counts a blocked hit, and no dodged one", function()
+	it("counts a blocked hit, and no harmless one on a player being helped up or hogtied", function()
 		local Hits = new_hits()
 		local units, remove_level = stand_in_level()
 
@@ -116,6 +116,22 @@ describe("hits.lua", function()
 
 		assert_equal(explosion, nil)
 		assert_equal(fire, nil)
+	end)
+
+	it("reads a dodge by the player or a teammate from its sound, with the dodging player's distance", function()
+		local Hits = new_hits()
+		local units, remove_level = stand_in_level()
+
+		local by_you = Hits.read_dodge(units.player, "wwise/events/player/play_player_dodge_melee_success")
+		local by_teammate = Hits.read_dodge(units.teammate, "wwise/events/player/play_player_dodge_melee_success_specials")
+		local by_stranger = Hits.read_dodge(units.stranger, "wwise/events/player/play_player_dodge_melee_success")
+		local other_sound = Hits.read_dodge(units.player, "wwise/events/player/play_player_block_melee")
+		remove_level()
+
+		assert_deep_equal(by_you, { distance = 0, on_you = true })
+		assert_deep_equal(by_teammate, { distance = 40, on_you = false })
+		assert_equal(by_stranger, nil)
+		assert_equal(other_sound, nil)
 	end)
 
 	it("logs a failure to read the game once, and reads no hit", function()

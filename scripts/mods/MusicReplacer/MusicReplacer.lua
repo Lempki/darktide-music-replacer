@@ -1608,6 +1608,18 @@ mod:hook_safe("AttackReportManager", "add_attack_result", function(_, damage_pro
 	end
 end)
 
+-- The server plays a sound here for each player who dodges an enemy's attack, on its own machine and on every player's.
+-- It is the only sign of a dodge that reaches every player, since the dodged attack is never reported.
+mod:hook_safe("PlayerUnitFxExtension", "trigger_exclusive_wwise_event", function(self, event_name)
+	if not mod:get("combat_dodges") then
+		return
+	end
+	local dodge = Hits.read_dodge(self._unit, event_name)
+	if dodge then
+		Context.on_dodge(mod, dodge)
+	end
+end)
+
 -- Each level has its own group system, which numbers its groups from the start again.
 mod:hook_safe("GroupSystem", "destroy", function()
 	Hordes.forget()

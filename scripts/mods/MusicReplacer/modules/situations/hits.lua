@@ -1,4 +1,4 @@
--- Reads each attack the game reports into a hit on the player's team by an enemy.
+-- Reads each attack the game reports into a hit on the player's team by an enemy, and each dodge of an enemy's attack.
 -- It knows nothing about music, and only reports what the game sends to every player.
 -- The server reports every attack's result to every player, so this works in someone else's game too.
 
@@ -23,8 +23,17 @@ local KINDS = {
 	incapacitating_net = "ranged",
 }
 
--- A dodged attack never reached the player, so it is no hit.
-local MISSED_RESULT = "dodged"
+-- The game reports an attack on a player who is being helped up, or is hogtied, as dodged.
+-- It does that player no harm, so it is no hit.
+-- A real dodge is never reported as an attack, since the attack misses.
+local HARMLESS_RESULT = "dodged"
+
+-- The sounds the server plays for each player who dodges an enemy's attack, melee and ranged alike, from the game's dodge_success_melee.
+-- They are the only sign of a dodge that reaches every player, and they name the player who dodged, not the enemy.
+local DODGE_SOUNDS = {
+	["wwise/events/player/play_player_dodge_melee_success"] = true,
+	["wwise/events/player/play_player_dodge_melee_success_specials"] = true,
+}
 
 -- The damage profiles of the level's explosive and fire barrels, from the game's prop_damage_profile_templates.lua and its barrel fire.
 -- The game reports a barrel's damage as dealt by whoever last damaged the barrel, which can be an enemy.
@@ -45,7 +54,7 @@ local LEVEL_DAMAGE_PROFILES = {
 -- `kind` is "melee" or "ranged", or "other" for damage of neither kind, such as burning.
 -- `distance` is the attacker's distance from the player in meters, and `on_you` is true when the player was hit.
 local function read_hit(damage_profile_name, attacked_unit, attacking_unit, attack_result, attack_type)
-	if attack_result == MISSED_RESULT or LEVEL_DAMAGE_PROFILES[damage_profile_name] or attacked_unit == nil or attacking_unit == nil then
+	if attack_result == HARMLESS_RESULT or LEVEL_DAMAGE_PROFILES[damage_profile_name] or attacked_unit == nil or attacking_unit == nil then
 		return nil
 	end
 
@@ -73,6 +82,41 @@ local function read_hit(damage_profile_name, attacked_unit, attacking_unit, atta
 	}
 end
 
+-- The dodge by `dodging_unit`, as { distance, on_you }, or nil when it is no dodge by the player or a teammate.
+-- `distance` is the dodging player's distance from the player in meters, and `on_you` is true when the player dodged.
+local function read_dodge(dodging_unit)
+	local player = Managers.player and Managers.player:local_player(1)
+	local player_unit = player and player.player_unit
+	if not player_unit then
+		return nil
+	end
+	if dodging_unit == player_unit then
+		return { distance = 0, on_you = true }
+	end
+
+	local extension_manager = Managers.state and Managers.state.extension
+	if not (extension_manager and extension_manager:has_system("side_system")) then
+		return nil
+	end
+	if not extension_manager:system("side_system"):is_ally(player_unit, dodging_unit) then
+		return nil
+	end
+
+	return {
+		distance = Vector3.distance(Unit.world_position(dodging_unit, 1), Unit.world_position(player_unit, 1)),
+		on_you = false,
+	}
+end
+
+-- Logs a failure to read the game once for each kind.
+local function report_failure(err)
+	local text = tostring(err)
+	if not reported_failures[text] then
+		reported_failures[text] = true
+		log("[hits] could not read a hit: " .. text)
+	end
+end
+
 -- Call once from the main mod file's top level.
 function Hits.init(logger)
 	log = logger or log
@@ -84,15 +128,28 @@ end
 function Hits.read(damage_profile_name, attacked_unit, attacking_unit, attack_result, attack_type)
 	local ok, hit = pcall(read_hit, damage_profile_name, attacked_unit, attacking_unit, attack_result, attack_type)
 	if not ok then
-		local text = tostring(hit)
-		if not reported_failures[text] then
-			reported_failures[text] = true
-			log("[hits] could not read a hit: " .. text)
-		end
+		report_failure(hit)
 		return nil
 	end
 
 	return hit
+end
+
+-- Call with each sound the game plays for one player alone, with the unit of the player it plays for.
+-- Returns the dodge, as read_dodge describes it, or nil when the sound is no dodge by the player or a teammate.
+-- A failure to read the game is logged once for each kind, and counts as no dodge.
+function Hits.read_dodge(player_unit, event_name)
+	if not DODGE_SOUNDS[event_name] then
+		return nil
+	end
+
+	local ok, dodge = pcall(read_dodge, player_unit)
+	if not ok then
+		report_failure(dodge)
+		return nil
+	end
+
+	return dodge
 end
 
 return Hits

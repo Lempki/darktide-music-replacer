@@ -752,6 +752,12 @@ return {
 						},
 					},
 					{
+						setting_id = "combat_dodges",
+						type = "checkbox",
+						tooltip = "combat_dodges_tooltip",
+						default_value = false,
+					},
+					{
 						setting_id = "combat_enemies",
 						type = "numeric",
 						tooltip = "combat_enemies_tooltip",
