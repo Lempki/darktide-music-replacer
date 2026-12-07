@@ -890,7 +890,7 @@ return {
 						setting_id = "horde_intensity_fade_seconds",
 						type = "numeric",
 						tooltip = "horde_intensity_fade_seconds_tooltip",
-						default_value = 2,
+						default_value = 0.5,
 						range = { 0, 10 },
 						decimals_number = 1,
 						unit_text = "seconds_unit",
