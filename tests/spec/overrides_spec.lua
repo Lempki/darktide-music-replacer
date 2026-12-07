@@ -326,6 +326,33 @@ describe("context.lua override names", function()
 		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "event"), { "fortification_event", "fm_cargo" })
 	end)
 
+	it("offers the horde's intensity to Horde, keeping the last one through the game's drop-outs until Horde is over", function()
+		local harness = in_mission()
+
+		harness:state("music_combat", "horde_high")
+		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "horde"), { "high_intensity", "fm_cargo" })
+		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "combat"), { "fm_cargo" })
+
+		harness:state("music_combat", "horde_low")
+		harness:wait(5.1)
+		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "horde"), { "low_intensity", "fm_cargo" })
+
+		harness:state("music_combat", "None")
+		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "horde"), { "low_intensity", "fm_cargo" })
+
+		harness:wait(8.1)
+		assert_equal(harness:current(), "explore")
+		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "horde"), { "fm_cargo" })
+	end)
+
+	it("offers no intensity to a horde the game reports nothing for", function()
+		local harness = in_mission(nil, { horde_follows = "near" })
+
+		harness:horde(5)
+		assert_equal(harness:current(), "horde")
+		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "horde"), { "fm_cargo" })
+	end)
+
 	it("offers no circumstance or intensity to a context that belongs to no one mission", function()
 		local harness = in_mission()
 		harness:state("circumstance", "darkness_01")

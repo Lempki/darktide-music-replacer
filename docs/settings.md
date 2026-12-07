@@ -154,7 +154,7 @@ Combat starts once enough enemies near you are after your team, and plays until 
 
 ## Horde Music
 
-By default, Horde plays while the game reports a horde, as the game's own horde music does. With Horde Follows set to Enemies Near, it plays while enough enemies of a horde near you are after your team instead, and the settings below Horde Follows show. The mod knows a horde's enemies by the sound the game starts for each of its groups. Hordes that an event sends play Event instead. Horde Music Hold keeps Horde through the moments a horde drops out.
+By default, Horde plays while the game reports a horde, as the game's own horde music does. With Horde Follows set to Enemies Near, it plays while enough enemies of a horde near you are after your team instead, and the settings below Horde Follows show. The mod knows a horde's enemies by the sound the game starts for each of its groups. Hordes that an event sends play Event instead. Effects at High Intensity and Effects at Low Intensity change Horde's effects as the horde thins out, and Intensity Hold and Intensity Fade smooth that change. Horde Music Hold keeps Horde through the moments a horde drops out.
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -164,6 +164,10 @@ By default, Horde plays while the game reports a horde, as the game's own horde 
 | Patrols Count | Off | Whether a patrol of elites counts as a horde. A patrol counts on its own, so its enemies do not add up with a horde's toward Horde Enemies. Off follows the game, which plays no horde music for them. |
 | Horde Enemies | 5 | How many enemies of a horde after your team have to be within Horde Distance for Horde to start, from 1 to 30. Once started, Horde plays until none of them within Horde Distance are after your team. The default is the number of enemies the game's own horde music starts at. |
 | Horde Distance | 30 m | How close a horde's enemies after your team have to be to count for Horde Enemies, from 10 m to 60 m. |
+| Effects at High Intensity | Same as Horde | The effect profile Horde's songs play through while the game reports the horde at high intensity, with 10 or more enemies in the level after your team. Every horde starts at high intensity. Same as Horde plays Horde's own Effects in [Music per Situation](#music-per-situation). |
+| Effects at Low Intensity | Same as Horde | The effect profile Horde's songs play through while the game reports the horde at low intensity, with 5 to 9 enemies in the level after your team, as the horde thins out. Horde keeps the last intensity until it is over, also while the game reports neither. Same as Horde plays Horde's own Effects in [Music per Situation](#music-per-situation). |
+| Intensity Hold | 5 seconds | How long the game has to report a horde at low intensity before Horde turns low, from 0 to 30 seconds. A horde turns high again at once. Around 10 enemies the game flips between high and low every second or two, so a hold keeps the music from switching back and forth. Set it to 0 to follow every flip. |
+| Intensity Fade | 2 seconds | How long the song playing takes to move from one intensity's effects to the other's, from 0 to 10 seconds. The effects crossfade, and the speed glides like a tape speeding up or slowing down. Between no effects and a profile, the effects switch at once unless your audio output runs at 48,000 Hz. Set it to 0 to switch at once. |
 | Horde Music Hold | 8 seconds | How long Horde keeps playing once the horde is over. The game drops its report of a horde for a moment whenever few enemies are on you, and a horde arrives in several groups a few seconds apart, so a hold keeps the song from switching away and back. The default is as long as the other holds. |
 
 ## Boss Music

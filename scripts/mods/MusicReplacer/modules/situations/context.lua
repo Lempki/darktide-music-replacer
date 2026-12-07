@@ -56,6 +56,10 @@
 --	  It resolves "horde", below bosses, and outside an Expedition.
 --	* `horde` holds for `horde_hold_seconds` after the horde ends.
 --	  Once that hold runs out, the enemies near the player decide, with no combat hold added on top.
+--	* While Horde plays, its intensity is the last of "horde_high" and "horde_low" the game reported, as "high" or "low".
+--	  It names an override folder and picks the effects of Effects at High or Effects at Low.
+--	  It rises to high at once, and drops to low only once the game's low has lasted `horde_intensity_hold_seconds`.
+--	  A horde the game reports nothing for, such as a patrol under Enemies Near, has none.
 --	* A `music_combat` value outside KNOWN_COMBAT_STATES is one the mod does not know, so its meaning is unknown.
 --	  Below the last stand, Mortis Trials, the Expedition extraction, and events, it resolves no context.
 --	  So the game's music plays instead of an explore song silencing it.
@@ -97,7 +101,7 @@
 --	  A loading screen or a real zone clears it, since a story mission's cutscene can skip the loading screen.
 --	  A menu before the hub, such as character select, clears it too.
 --	* Context.override_keys() names the conditions a context's override folders can use.
---	  They are the moment, the event's intensity, the mission, its circumstance, and the game mode.
+--	  They are the moment, the event's or the horde's intensity, the mission, its circumstance, and the game mode.
 --	  A moment is the game's own name for what happens inside the context, such as an event's kind or a boss's breed.
 --	  On the way into a mission, the mission and its game mode come from the game's mechanism data, since the level names them late.
 
@@ -137,6 +141,13 @@ local event_intensity = nil -- The event_intensity group's "high" or "low", whic
 -- Only during an event does it say something about the music, as whether the event's progress moves on.
 -- Elsewhere it flips several times a mission, which would switch folders mid-song.
 local INTENSITY_CONTEXTS = { event = true, mortis_trials_wave = true }
+-- "high" or "low", the horde state the game last reported while Horde plays, kept until Horde is over, else nil.
+-- The game drops to "None" for a moment whenever few enemies are on the player, which leaves the horde as it was.
+local horde_intensity = nil
+local HORDE_INTENSITIES = { horde_high = "high", horde_low = "low" }
+-- Seconds left before a high horde turns low, from the game's first report of low, or nil while no drop waits.
+-- The game flips between high and low every second or two around 10 enemies, so only a drop that lasts the hold counts.
+local horde_drop_seconds = nil
 local state_moment = nil -- The moment music_game_state names now, or named less than MOMENT_GRACE_SECONDS ago, else nil.
 local state_moment_grace = 0 -- Seconds left of state_moment once the game state has moved on, else 0.
 local mission_outcome = nil -- "victory" or "defeat" from that game state until the next level starts, else nil.
@@ -440,6 +451,7 @@ local has_songs = function() return false end
 
 local under_menu = nil -- The situation Menu plays over while it has taken over, or nil.
 local under_menu_listeners = {}
+local horde_intensity_listeners = {}
 local named_menu_views = "" -- The views that named the open menu at the last update, joined into one text.
 
 local VIEWS_PATH = "scripts/ui/views/views"
@@ -776,8 +788,45 @@ local function resolve(mod)
 	return "explore"
 end
 
+-- Keeps horde_intensity by the game's horde state while `situation` is Horde, even under Menu, and tells its listeners of a change.
+-- A rise to high follows at once, and a drop to low only once horde_intensity_hold_seconds have passed since the game reported it.
+local function follow_horde_intensity(mod, situation)
+	local intensity = nil
+	if situation == "horde" then
+		local reported = HORDE_INTENSITIES[fight_state()]
+		intensity = horde_intensity
+		if reported == "high" then
+			intensity = "high"
+			horde_drop_seconds = nil
+		elseif horde_intensity ~= "high" then
+			intensity = reported or horde_intensity
+		elseif reported == "low" and not horde_drop_seconds then
+			horde_drop_seconds = mod:get("horde_intensity_hold_seconds") or 0
+		end
+		if intensity == "high" and horde_drop_seconds and horde_drop_seconds <= 0 then
+			intensity = "low"
+			horde_drop_seconds = nil
+		end
+	else
+		horde_drop_seconds = nil
+	end
+	if intensity == horde_intensity then
+		return
+	end
+
+	horde_intensity = intensity
+	log_detail(string.format("[horde] intensity %s", tostring(intensity)))
+	for _, listener in ipairs(horde_intensity_listeners) do
+		local ok, err = pcall(listener, intensity)
+		if not ok then
+			listener_failed("could not follow a change in the horde's intensity", err)
+		end
+	end
+end
+
 local function recompute(mod)
 	local new_context = resolve(mod)
+	follow_horde_intensity(mod, new_context)
 
 	-- The situation underneath still resolves while Menu plays over it, so its holds and states keep up, and Menu knows what it silences.
 	-- It is set before Menu decides, since Menu's override folders that name it decide whether Menu has songs.
@@ -911,7 +960,7 @@ local function moment_kind(mod, context_name)
 end
 
 -- The conditions that hold for `context_name`'s override folders right now, most specific first.
--- They are the moment's kind, the event's intensity during an event, the mission's code, its circumstance, and the game mode.
+-- They are the moment's kind, the event's or the horde's intensity, the mission's code, its circumstance, and the game mode.
 -- A context the catalog marks as belonging to no one mission gets only the moment's kind.
 -- Menu gets the open views that declare the menu's state, topmost first, the menu's state, and the situation underneath.
 -- MusicReplacer.lua ranks the folders by them, through override_folders.lua.
@@ -939,6 +988,8 @@ function Context.override_keys(mod, context_name)
 
 	if event_intensity and INTENSITY_CONTEXTS[context_name] then
 		keys[#keys + 1] = event_intensity .. "_intensity"
+	elseif horde_intensity and context_name == "horde" then
+		keys[#keys + 1] = horde_intensity .. "_intensity"
 	end
 
 	if mission_name and not mission_is_hub then
@@ -967,6 +1018,16 @@ end
 -- `listener(context_name)` is called when the situation under Menu changes while Menu stays.
 function Context.on_under_menu_change(listener)
 	under_menu_listeners[#under_menu_listeners + 1] = listener
+end
+
+-- "high" or "low" while Horde plays and the game has reported how strong the horde is, else nil.
+function Context.horde_intensity()
+	return horde_intensity
+end
+
+-- `listener(intensity)` is called with Context.horde_intensity()'s new value whenever it changes.
+function Context.on_horde_intensity_change(listener)
+	horde_intensity_listeners[#horde_intensity_listeners + 1] = listener
 end
 
 -- Resolves again after a setting change.
@@ -1325,6 +1386,15 @@ function Context.update(mod, dt)
 			if hold.remaining == 0 then
 				recompute(mod)
 			end
+		end
+	end
+
+	-- The drop waits through the game's own drop-outs too, since a horde that thins out keeps its last report until it ends.
+	-- Capped by its setting on every tick, as the holds are.
+	if horde_drop_seconds then
+		horde_drop_seconds = math.max(math.min(horde_drop_seconds, mod:get("horde_intensity_hold_seconds") or 0) - dt, 0)
+		if horde_drop_seconds == 0 then
+			recompute(mod)
 		end
 	end
 

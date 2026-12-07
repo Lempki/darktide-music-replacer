@@ -305,7 +305,10 @@ local function open_stream(path, opts)
 		gain = opts.gain or 1,
 		fade = opts.fade or 1,
 		effects = opts.effects,
-		speed_ratio = opts.speed or 1,
+		speed_ratio = opts.speed or 1, -- The speed it plays at, or glides to.
+		speed_now = opts.speed or 1, -- The speed it plays at this moment.
+		speed_ramp = nil, -- { from, seconds, elapsed } while the speed glides.
+		effects_ramp = nil, -- { seconds, elapsed } while the effects crossfade.
 		ramp = nil,
 		underruns = 0,
 		last_samples_played = 0,
@@ -337,12 +340,34 @@ function Player.open(path, opts)
 	return stream, err, refused_voice
 end
 
--- Plays the stream through the effects named `setup`, such as "2/eq+reverb", or without effects with nil, from now on.
-function Stream:set_effects(setup)
+-- Ends a crossfade of effects under way, with the stream playing through its new effects alone.
+local function finish_effects_ramp(self)
+	if self.effects_ramp then
+		self.effects_ramp = nil
+		voice_ok(self, self.voice:end_effects_crossfade())
+	end
+end
+
+-- Plays the stream through the effects named `setup`, such as "2/eq+reverb", or without effects with nil.
+-- With `seconds`, it crossfades from the effects it plays through now over that long, and otherwise it switches at once.
+-- A crossfade the engine cannot make, as between no effects and an output that does not run at the effects' rate, switches at once too.
+function Stream:set_effects(setup, seconds)
 	if self.effects == setup then
 		return
 	end
 	self.effects = setup
+	finish_effects_ramp(self)
+
+	if seconds and seconds > 0 then
+		if self.voice:begin_effects_crossfade(setup) then
+			self.effects_ramp = { seconds = seconds, elapsed = 0 }
+			return
+		end
+		if XAudio.failure() or self.voice:failure() then
+			voice_ok(self, false)
+			return
+		end
+	end
 	voice_ok(self, self.voice:set_effects(setup))
 end
 
@@ -351,13 +376,21 @@ function Stream:effects_setup()
 	return self.effects
 end
 
--- Plays the stream `speed` times faster from now on, which raises or lowers its pitch with it.
+-- Plays the stream `speed` times faster, which raises or lowers its pitch with it.
+-- With `seconds`, it glides there from the speed it plays at now over that long, like a tape, and otherwise it changes at once.
 -- Its position stays in the song's own time, so a song still ends and resumes where its file says.
-function Stream:set_speed(speed)
+function Stream:set_speed(speed, seconds)
 	if self.speed_ratio == speed then
 		return
 	end
 	self.speed_ratio = speed
+
+	if seconds and seconds > 0 then
+		self.speed_ramp = { from = self.speed_now, seconds = seconds, elapsed = 0 }
+		return
+	end
+	self.speed_ramp = nil
+	self.speed_now = speed
 	voice_ok(self, self.voice:set_speed(speed))
 end
 
@@ -496,6 +529,28 @@ function Stream:update(dt)
 		apply_volume(self)
 		if progress >= 1 then
 			self.ramp = nil
+		end
+	end
+
+	local effects_ramp = self.effects_ramp
+	if effects_ramp then
+		effects_ramp.elapsed = effects_ramp.elapsed + dt
+		local progress = math.min(1, effects_ramp.elapsed / effects_ramp.seconds)
+		if progress >= 1 then
+			finish_effects_ramp(self)
+		else
+			voice_ok(self, self.voice:set_effects_mix(progress))
+		end
+	end
+
+	local speed_ramp = self.speed_ramp
+	if speed_ramp then
+		speed_ramp.elapsed = speed_ramp.elapsed + dt
+		local progress = math.min(1, speed_ramp.elapsed / speed_ramp.seconds)
+		self.speed_now = progress >= 1 and self.speed_ratio or speed_ramp.from + (self.speed_ratio - speed_ramp.from) * progress
+		voice_ok(self, self.voice:set_speed(self.speed_now))
+		if progress >= 1 then
+			self.speed_ramp = nil
 		end
 	end
 

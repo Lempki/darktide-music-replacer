@@ -2716,6 +2716,51 @@ describe("MusicReplacer.lua effects", function()
 		assert_equal(harness:last_play().opts.effects, "1/reverb")
 	end)
 
+	-- Returns a harness that has settled into a mission's explore music, with a horde that has just started, and explore and horde songs.
+	local function in_horde(settings)
+		local harness = MainHarness.new({
+			settings = settings,
+			files = {
+				explore = { { name = "x.mp3", duration = 300 } },
+				horde = { { name = "h.mp3", duration = 200 } },
+			},
+		})
+		harness:cold_start_to_hub()
+		harness:leave_hub()
+		harness:enter_mission("lm_cooling", "zone_3")
+		harness:settle()
+		harness:state("music_combat", "horde_high")
+		harness:settle()
+		return harness
+	end
+
+	it("plays Horde through Effects at High and Effects at Low as the game reports the horde, and keeps the last through a drop-out", function()
+		local harness = in_horde({ horde_effects_high = "profile_1", horde_effects_low = "profile_2" })
+		assert_equal(harness:playing(), "horde/h.mp3")
+		assert_equal(harness:last_play().opts.effects, "1/reverb")
+
+		harness:state("music_combat", "horde_low")
+		harness:wait(4.9)
+		assert_equal(harness:last_play().opts.effects, "1/reverb")
+		harness:wait(0.2)
+		assert_equal(harness:last_play().opts.effects, "2/echo+reverb")
+		assert_equal(harness.client.effects_seconds, 2)
+		assert_equal(harness.client.speed_seconds, 2)
+		assert_equal(harness:logged("[playback] horde: the song playing now plays with effects 2/echo+reverb"), true)
+
+		harness:state("music_combat", "None")
+		harness:wait(1)
+		assert_equal(harness:last_play().opts.effects, "2/echo+reverb")
+	end)
+
+	it("plays Horde's own Effects at an intensity set to Same as Horde, and follows a change of the setting at once", function()
+		local harness = in_horde({ effects_horde = "profile_1" })
+		assert_equal(harness:last_play().opts.effects, "1/reverb")
+
+		harness:set_setting("horde_effects_high", "profile_2")
+		assert_equal(harness:last_play().opts.effects, "2/echo+reverb")
+	end)
+
 	it("logs the effects and the speed each song plays with, and the new ones when a setting changes them", function()
 		local harness = in_hub(nil, { settings = { effects_hub = "profile_2" } })
 		assert_equal(harness:logged(", effects 2/echo+reverb)"), true)

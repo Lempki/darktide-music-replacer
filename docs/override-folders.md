@@ -25,6 +25,7 @@ Every folder except `menu`, `title_screen`, `character_select`, `hub`, `loading`
 * The mission's code, such as `spillway` or `km_enforcer_twins`. [Missions](#missions) lists every mission with its in-game name and folder name.
 * The mission's circumstance, by the name the game's music uses for it, which [Circumstances](#circumstances) lists. A circumstance applies once the mission has loaded.
 * The event's intensity, `high_intensity` or `low_intensity`, in `event` and `mortis_trials_wave` only. The game turns it high as an event starts and while its progress moves on, and lets it fall back to low over about 80 seconds once nothing moves it, such as while a decoder is blocked.
+* The horde's intensity, `high_intensity` or `low_intensity`, in `horde` only. The game reports a horde at high intensity with 10 or more enemies in the level after your team, which every horde starts at, and at low intensity with 5 to 9, as it thins out. Horde turns low only once low has lasted Intensity Hold in Horde Music, and keeps the last intensity until it is over. A horde the game reports neither for, such as a patrol with Horde Follows set to Enemies Near, has no intensity.
 * The game mode: `havoc`, `expeditions`, or `mortis_trials`.
 
 These folders can also hold the game's name for a moment inside them:
@@ -63,6 +64,7 @@ A folder's name can join several of the names above with `+`, such as `boss\chao
 * `explore\spillway+darkness_01\` plays while you explore Spillway with Power Supply Interruption.
 * `event\kill_event+high_intensity\` plays while a kill event runs at high intensity.
 * `horde\havoc+hunting_grounds_01\` plays during a horde in a Havoc run with Hunting Grounds.
+* `horde\low_intensity\` plays once a horde has thinned out to low intensity.
 
 ## Menus
 

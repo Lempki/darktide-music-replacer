@@ -13,6 +13,7 @@ What changes for players in each release of Music Replacer. The format follows [
 * Dodges Start Combat, in Combat Music, lets a dodge of an enemy's attack start Combat too.
 * Suppression Starts Combat, in Combat Music, lets being suppressed by enemy fire start Combat too.
 * Disables Start Combat, in Combat Music, plays Combat for as long as an enemy holds you, as a Trapper's net or a Hound's pounce does.
+* Effects at High Intensity and Effects at Low Intensity, in Horde Music, play Horde through another effect profile as the game reports the horde at full strength or thinning out. Intensity Hold waits out the game's quick flips before Horde turns low, and Intensity Fade crossfades the effects and glides the speed instead of switching at once. Horde's override folders can be named `high_intensity` and `low_intensity` too, as Event's already can.
 * Counts For, in Combat Music, chooses whose fight Combat follows: Your Team, as before, or Only You, which counts only the enemies after you.
 * The debug overlay comes in three sections, the situation, the song, and the mission, which Show Situation, Show Song, and Show Mission under Debug Overlay each show or hide. Show Mission starts off, so the overlay shows the situation and the song as before. Its key and Debug Overlay still hide all of it, and keep the sections you chose. The Waiting row now sits with the situation.
 

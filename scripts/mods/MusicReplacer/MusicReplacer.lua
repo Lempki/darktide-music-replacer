@@ -314,6 +314,14 @@ local PROFILE_CHOICES = { global = GLOBAL_PROFILE, profile_1 = 1, profile_2 = 2,
 -- The effect profile the situation's songs play through, or nil while its Effects choice is None.
 local function profile_for(context_name)
 	local choice = context_name and mod:get("effects_" .. context_name)
+
+	-- Horde's own choice gives way to Effects at High or Effects at Low once the game has reported the horde's intensity.
+	local intensity = context_name == "horde" and Context.horde_intensity() or nil
+	local intensity_choice = intensity and mod:get("horde_effects_" .. intensity)
+	if intensity_choice and intensity_choice ~= "same" then
+		choice = intensity_choice
+	end
+
 	if choice == "none" then
 		return nil
 	end
@@ -366,6 +374,27 @@ local function describe_effects(effects, speed)
 		text = text .. string.format(", speed %d%%", math.floor(speed * 100 + 0.5))
 	end
 	return text
+end
+
+-- The settings that pick Horde's effects at the game's high or low horde intensity.
+local HORDE_EFFECTS_SETTINGS = { horde_effects_high = true, horde_effects_low = true }
+
+-- Plays the song playing now with the effects and speed its situation plays with now, and logs them.
+-- With `seconds`, the song crossfades into the effects and glides to the speed over that long, and otherwise it changes at once.
+local function follow_effects(seconds)
+	if not enabled or not current_context then
+		return
+	end
+
+	local effects, speed = effects_setup(current_context), speed_for(current_context)
+	AudioClient.set_effects(effects, seconds)
+	AudioClient.set_speed(speed, seconds)
+	local described = describe_effects(effects, speed)
+	if described == "" then
+		described = ", no effects"
+	end
+	-- The description starts with ", " to follow a song's other details, which this line has none of.
+	log(string.format("[playback] %s: the song playing now plays with %s", current_context, described:sub(3)))
 end
 
 -- Sets the playlist's order by the situation playing now, since Shuffle can differ per situation.
@@ -1581,6 +1610,15 @@ Context.on_under_menu_change(function()
 	end
 end)
 
+-- Horde's song crossfades between Effects at High and Effects at Low as the game reports the horde stronger or weaker.
+-- The intensity clears only once Horde is over, when the next situation's song brings its own effects.
+-- A switch of override folder follows through the regular check for those.
+Context.on_horde_intensity_change(function(intensity)
+	if intensity and current_context == "horde" and not has_pending_change then
+		follow_effects(mod:get("horde_intensity_fade_seconds"))
+	end
+end)
+
 -- A level can end without a loading screen, as a story mission does when its debrief cutscene leads into the hub.
 -- The game stops every mission sound there and destroys the level's Wwise world, so the cutscene music is forgotten too.
 mod:hook_safe(WwiseGameSyncManager, "on_gameplay_shutdown", function()
@@ -1808,19 +1846,11 @@ mod.on_setting_changed = function(setting_id)
 		follow_shuffle(current_context)
 	elseif setting_id == "repeat_song" or setting_id == "repeat_" .. tostring(current_context) then
 		apply_repeat_song()
-	elseif setting_id == "effects_" .. tostring(current_context) or (profile_base and PROFILE_ROUTING_SETTINGS[profile_base]) then
+	elseif setting_id == "effects_" .. tostring(current_context)
+		or (current_context == "horde" and HORDE_EFFECTS_SETTINGS[setting_id])
+		or (profile_base and PROFILE_ROUTING_SETTINGS[profile_base]) then
 		-- The song playing now follows at once, so the player hears what the choice does.
-		if enabled and current_context then
-			local effects, speed = effects_setup(current_context), speed_for(current_context)
-			AudioClient.set_effects(effects)
-			AudioClient.set_speed(speed)
-			local described = describe_effects(effects, speed)
-			if described == "" then
-				described = ", no effects"
-			end
-			-- The description starts with ", " to follow a song's other details, which this line has none of.
-			log(string.format("[playback] %s: the song playing now plays with %s", current_context, described:sub(3)))
-		end
+		follow_effects()
 	elseif profile_base and REVERB_SETTINGS[profile_base] then
 		apply_reverb(profile)
 	elseif profile_base and EQ_SETTINGS[profile_base] then

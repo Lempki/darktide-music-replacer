@@ -41,6 +41,13 @@ typedef struct {
 } MusicReplacer_XAUDIO2_VOICE_SENDS;
 
 typedef struct {
+	uint32_t CreationFlags;
+	uint32_t ActiveFlags;
+	uint32_t InputChannels;
+	uint32_t InputSampleRate;
+} MusicReplacer_XAUDIO2_VOICE_DETAILS;
+
+typedef struct {
 	void *pEffect;
 	int32_t InitialState;
 	uint32_t OutputChannels;
@@ -189,12 +196,15 @@ local CREATE_SUBMIX_VOICE = { 6, "int32_t (*)(void *, void **, uint32_t, uint32_
 	"const MusicReplacer_XAUDIO2_EFFECT_CHAIN *)" }
 local CREATE_MASTERING_VOICE = { 7, "int32_t (*)(void *, void **, uint32_t, uint32_t, uint32_t, const uint16_t *, void *, int32_t)" }
 local DESTROY_VOICE = { 18, "void (*)(void *)" } -- IXAudio2Voice's slot, also used on the mastering voice.
+local GET_VOICE_DETAILS = { 0, "void (*)(void *, MusicReplacer_XAUDIO2_VOICE_DETAILS *)" } -- IXAudio2Voice's slot.
 local SET_EFFECT_PARAMETERS = { 6, "int32_t (*)(void *, uint32_t, const void *, uint32_t, uint32_t)" } -- IXAudio2Voice's slot.
 
 -- Slots 0 to 18 are IXAudio2Voice's, and 19 onward are IXAudio2SourceVoice's.
 local VOICE_METHODS = {
 	set_output_voices = { 1, "int32_t (*)(void *, const MusicReplacer_XAUDIO2_VOICE_SENDS *)" },
 	set_volume = { 12, "int32_t (*)(void *, float, uint32_t)" },
+	set_output_matrix = { 16, "int32_t (*)(void *, void *, uint32_t, uint32_t, const float *, uint32_t)" },
+	get_output_matrix = { 17, "void (*)(void *, void *, uint32_t, uint32_t, float *)" },
 	destroy_voice = DESTROY_VOICE,
 	start = { 19, "int32_t (*)(void *, uint32_t, uint32_t)" },
 	stop = { 20, "int32_t (*)(void *, uint32_t, uint32_t)" },
@@ -208,6 +218,8 @@ local ffi = nil
 local library = nil -- Kept for the engine's lifetime, since a collected ffi library unloads its DLL.
 local engine = nil
 local mastering_voice = nil
+local mastering_channels = 0 -- The output's channels, which a song's send to it is mixed into.
+local mastering_rate = 0 -- The output's sample rate, which Windows' audio device sets.
 local init_error = nil
 local init_can_retry = false -- True when init_error came from creating the engine or its output, which an audio device coming back can fix.
 local failure = nil -- Why the engine stopped working, or nil.
@@ -291,6 +303,10 @@ function XAudio.available()
 
 	engine = created
 	mastering_voice = out[0]
+	local details = ffi.new("MusicReplacer_XAUDIO2_VOICE_DETAILS")
+	call(mastering_voice, GET_VOICE_DETAILS, details)
+	mastering_channels = details.InputChannels
+	mastering_rate = details.InputSampleRate
 	return true
 end
 
@@ -532,6 +548,7 @@ function XAudio.create_voice(format, opts)
 	return setmetatable({
 		pointer = pointer,
 		methods = methods,
+		channels = format.nChannels,
 		effects = effects, -- The name of the effects voice it sends to, or nil.
 		-- Both are made once, so submitting and polling allocate nothing on the Lua heap.
 		-- XAudio2 lets the buffer descriptor be reused as soon as SubmitSourceBuffer returns. Only the audio it points to must stay alive.
@@ -611,15 +628,117 @@ end
 -- Sends the voice through the voice of the effects named `effects`, such as "2/eq+reverb", or straight to the output with nil.
 -- The change takes effect from the voice's next processing pass.
 -- Effects that could not be made leave it playing straight to the output. Returns false when XAudio2 refuses the change.
+-- A crossfade under way ends where it is, since its sends are replaced.
 function Voice:set_effects(effects)
 	local sends = effects and effects_sends(effects) or nil
 	if not checked_voice(self, "changing a voice's output", "set_output_voices", sends) then
 		return false
 	end
+	if self.crossfade then
+		count_sender(self.crossfade.target, -1)
+		self.crossfade = nil
+	end
 	count_sender(self.effects, -1)
 	self.effects = sends and effects or nil
 	count_sender(self.effects, 1)
 	return true
+end
+
+-- The voice a song sends to for the effects named `effects`, and that voice's channels: the effects voice, or the output for nil.
+local function destination(effects)
+	local effects_voice = effects and effects_voices[effects]
+	if effects_voice then
+		return effects_voice.voice, EFFECTS_CHANNELS
+	end
+	return mastering_voice, mastering_channels
+end
+
+-- XAudio2's default mix of the voice into `to_voice`, which it sets up for each new send, as a matrix to scale.
+local function default_matrix(self, to_voice, to_channels)
+	local matrix = ffi.new("float[?]", self.channels * to_channels)
+	self.methods.get_output_matrix(self.pointer, to_voice, self.channels, to_channels, matrix)
+	return matrix
+end
+
+-- Starts a crossfade from the effects the voice plays through to those named `effects`, or to none with nil.
+-- The voice sends to both until Voice:end_effects_crossfade(), and Voice:set_effects_mix() moves the share between them.
+-- Returns false, with nothing changed, when there is nothing to crossfade, one is already under way, or XAudio2 refuses the sends.
+function Voice:begin_effects_crossfade(effects)
+	if self.pointer == nil or self.crossfade then
+		return false
+	end
+	local target = effects and effects_sends(effects) and effects or nil
+	if target == self.effects then
+		return false
+	end
+	-- XAudio2 refuses sends to voices of different sample rates as an invalid call, which counts as a failed engine.
+	-- The effects voices run at EFFECTS_SAMPLE_RATE, so a crossfade to or from no effects needs an output at that rate.
+	if (target == nil or self.effects == nil) and mastering_rate ~= EFFECTS_SAMPLE_RATE then
+		return false
+	end
+
+	local from_voice, from_channels = destination(self.effects)
+	local to_voice, to_channels = destination(target)
+	local descriptor = ffi.new("MusicReplacer_XAUDIO2_SEND_DESCRIPTOR[2]")
+	descriptor[0].Flags = 0
+	descriptor[0].pOutputVoice = from_voice
+	descriptor[1].Flags = 0
+	descriptor[1].pOutputVoice = to_voice
+	local sends = ffi.new("MusicReplacer_XAUDIO2_VOICE_SENDS")
+	sends.SendCount = 2
+	sends.pSends = descriptor
+	if not checked_voice(self, "changing a voice's output", "set_output_voices", sends) then
+		return false
+	end
+
+	count_sender(target, 1)
+	-- The send list and the matrices stay referenced here, so the garbage collector cannot free them while a call still reads them.
+	self.crossfade = {
+		target = target,
+		descriptor = descriptor,
+		sends = sends,
+		from = { voice = from_voice, channels = from_channels, default = default_matrix(self, from_voice, from_channels),
+			levels = ffi.new("float[?]", self.channels * from_channels) },
+		to = { voice = to_voice, channels = to_channels, default = default_matrix(self, to_voice, to_channels),
+			levels = ffi.new("float[?]", self.channels * to_channels) },
+	}
+	return self:set_effects_mix(0)
+end
+
+-- Sets one send of a crossfade to its default mix times `gain`.
+local function scale_send(self, send, gain)
+	for index = 0, self.channels * send.channels - 1 do
+		send.levels[index] = send.default[index] * gain
+	end
+	return checked_voice(self, "mixing a voice's effects", "set_output_matrix", send.voice, self.channels, send.channels, send.levels, 0)
+end
+
+-- Moves a crossfade under way to `share` of the way to its new effects, from 0 to 1.
+-- The two sends carry the same song, so their levels add up to 1 on a straight line, which keeps its loudness even.
+-- Returns false when no crossfade is under way or XAudio2 refuses the levels.
+function Voice:set_effects_mix(share)
+	local crossfade = self.crossfade
+	if not crossfade or self.pointer == nil then
+		return false
+	end
+	local from_ok = scale_send(self, crossfade.from, 1 - share)
+	local to_ok = scale_send(self, crossfade.to, share)
+	return from_ok and to_ok
+end
+
+-- Ends a crossfade under way, with the voice sending to its new effects alone. Returns false when XAudio2 refuses the change.
+function Voice:end_effects_crossfade()
+	local crossfade = self.crossfade
+	if not crossfade then
+		return true
+	end
+	self.crossfade = nil
+
+	local target_voice = crossfade.target and effects_voices[crossfade.target]
+	local ok = checked_voice(self, "changing a voice's output", "set_output_voices", target_voice and target_voice.sends or nil)
+	count_sender(self.effects, -1)
+	self.effects = crossfade.target
+	return ok
 end
 
 -- Plays the voice at `speed` times its rate, which raises or lowers its pitch with it, like a tape, from its next processing pass.
@@ -647,6 +766,10 @@ function Voice:destroy()
 		self.pointer = nil
 		count_sender(self.effects, -1)
 		self.effects = nil
+		if self.crossfade then
+			count_sender(self.crossfade.target, -1)
+			self.crossfade = nil
+		end
 	end
 end
 

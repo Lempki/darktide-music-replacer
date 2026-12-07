@@ -547,26 +547,27 @@ function AudioClient.retarget(file_path, opts)
 	return true
 end
 
--- Plays the current song `speed` times faster from now on. A song fading out keeps the speed it had.
-function AudioClient.set_speed(speed)
+-- Plays the current song `speed` times faster, gliding there over `seconds` when given. A song fading out keeps the speed it had.
+function AudioClient.set_speed(speed, seconds)
 	if not current then
 		return
 	end
 	current.speed = speed
 	if current.stream then
-		current.stream:set_speed(speed)
+		current.stream:set_speed(speed, seconds)
 	end
 end
 
--- Plays the current song through the effects named `setup`, such as "2/eq+reverb", or without effects with nil, from now on.
+-- Plays the current song through the effects named `setup`, such as "2/eq+reverb", or without effects with nil.
+-- With `seconds`, it crossfades from its effects now over that long, and otherwise it switches at once.
 -- A song fading out keeps what it had.
-function AudioClient.set_effects(setup)
+function AudioClient.set_effects(setup, seconds)
 	if not current then
 		return
 	end
 	current.effects = setup
 	if current.stream then
-		current.stream:set_effects(setup)
+		current.stream:set_effects(setup, seconds)
 	end
 	if setup then
 		log_effects_error()

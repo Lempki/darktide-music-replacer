@@ -129,6 +129,25 @@ local function situation_settings(context)
 	}
 end
 
+-- The effects Horde plays with at the game's high or low horde intensity, as `intensity` names it.
+-- Same as Horde plays Horde's own Effects choice from Music per Situation.
+local function horde_effects_widget(intensity)
+	return {
+		setting_id = "horde_effects_" .. intensity,
+		type = "dropdown",
+		tooltip = "horde_effects_" .. intensity .. "_tooltip",
+		default_value = "same",
+		options = {
+			{ text = "horde_effects_same", value = "same" },
+			{ text = "profile_global", value = "global" },
+			{ text = "profile_1", value = "profile_1" },
+			{ text = "profile_2", value = "profile_2" },
+			{ text = "profile_3", value = "profile_3" },
+			{ text = "situation_effects_none", value = "none" },
+		},
+	}
+end
+
 -- One effect profile's settings, whose ids end in the profile's number, such as reverb_room_2, or reverb_room_0 for Global.
 -- Every profile shares its titles and tooltips, so the texts exist once, and effect_profiles.lua gives each profile its defaults.
 -- The Reset button comes first, so it is in reach without scrolling past the profile's settings.
@@ -854,6 +873,27 @@ return {
 								unit_text = "meters_unit",
 							},
 						},
+					},
+					horde_effects_widget("high"),
+					horde_effects_widget("low"),
+					{
+						setting_id = "horde_intensity_hold_seconds",
+						type = "numeric",
+						tooltip = "horde_intensity_hold_seconds_tooltip",
+						-- Longer than the game's flips between high and low around 10 enemies, which last a second or two.
+						default_value = 5,
+						range = { 0, 30 },
+						decimals_number = 0,
+						unit_text = "seconds_unit",
+					},
+					{
+						setting_id = "horde_intensity_fade_seconds",
+						type = "numeric",
+						tooltip = "horde_intensity_fade_seconds_tooltip",
+						default_value = 2,
+						range = { 0, 10 },
+						decimals_number = 1,
+						unit_text = "seconds_unit",
 					},
 					{
 						setting_id = "horde_hold_seconds",

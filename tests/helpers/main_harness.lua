@@ -179,18 +179,21 @@ local function new_audio_client()
 	-- `refuse_loop` stands for a song too close to its end to loop.
 	function module.set_share(share) client.share = share end
 	-- `effects` is the last effects the song playing now was given, and `reverb`, `eq`, and `echo` the last of each set, by profile.
-	function module.set_effects(setup)
+	-- `effects_seconds` is how long the last change of effects was to crossfade, or nil for at once.
+	function module.set_effects(setup, seconds)
 		if client.current then
 			client.current.opts.effects = setup
 		end
 		client.effects = setup
+		client.effects_seconds = seconds
 	end
-	-- `speed` is the last speed the song playing now was given.
-	function module.set_speed(speed)
+	-- `speed` is the last speed the song playing now was given, and `speed_seconds` how long it was to glide there, or nil.
+	function module.set_speed(speed, seconds)
 		if client.current then
 			client.current.opts.speed = speed
 		end
 		client.speed = speed
+		client.speed_seconds = seconds
 	end
 	client.reverb, client.eq, client.echo = {}, {}, {}
 	function module.set_reverb(profile, parameters) client.reverb[profile] = parameters end

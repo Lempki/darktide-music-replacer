@@ -1106,6 +1106,44 @@ local strings = {
 		en = "How close a horde's enemies after your team have to be to count for " .. highlight("Horde Enemies") .. ". " ..
 			"A horde on your teammates farther away leaves your music as it is.",
 	},
+	horde_effects_high = {
+		en = "Effects at High Intensity",
+	},
+	horde_effects_high_tooltip = {
+		en = "The effect profile in the Effects group that Horde's songs play through while the game reports the horde at high intensity, " ..
+			"with 10 or more enemies in the level after your team. Every horde starts at high intensity.\n\n" ..
+			highlight("Same as Horde") .. " plays Horde's own " .. highlight("Effects") .. " in Music per Situation.",
+	},
+	horde_effects_low = {
+		en = "Effects at Low Intensity",
+	},
+	horde_effects_low_tooltip = {
+		en = "The effect profile in the Effects group that Horde's songs play through while the game reports the horde at low intensity, " ..
+			"with 5 to 9 enemies in the level after your team, as the horde thins out. " ..
+			"Horde keeps the last intensity until it is over, also while the game reports neither.\n\n" ..
+			highlight("Same as Horde") .. " plays Horde's own " .. highlight("Effects") .. " in Music per Situation.",
+	},
+	horde_effects_same = {
+		en = "Same as Horde",
+	},
+	horde_intensity_hold_seconds = {
+		en = "Intensity Hold",
+	},
+	horde_intensity_hold_seconds_tooltip = {
+		en = "How long the game has to report a horde at low intensity before Horde turns low. " ..
+			"A horde turns high again at once. " ..
+			"Around 10 enemies the game flips between high and low every second or two, so a hold keeps the music from switching back and forth.\n\n" ..
+			"Set to " .. highlight("0") .. " to follow every flip.",
+	},
+	horde_intensity_fade_seconds = {
+		en = "Intensity Fade",
+	},
+	horde_intensity_fade_seconds_tooltip = {
+		en = "How long the song playing takes to move from one intensity's effects to the other's. " ..
+			"The effects crossfade, and the speed glides like a tape speeding up or slowing down.\n\n" ..
+			"Between no effects and a profile, the effects switch at once unless your audio output runs at 48,000 Hz.\n\n" ..
+			"Set to " .. highlight("0") .. " to switch at once.",
+	},
 
 	boss_music = {
 		en = "Boss Music",

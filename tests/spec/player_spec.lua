@@ -70,6 +70,24 @@ local function new_voice()
 		self.outputs[#self.outputs + 1] = setup or false
 		return true
 	end
+	-- `crossfades` keeps every crossfade's new effects, with false for none, `mixes` every share it was moved to, and `ended` how many ended.
+	-- `refuse_crossfade` stands for a crossfade the engine cannot make, as between no effects and an output at another rate.
+	voice.crossfades, voice.mixes, voice.ended = {}, {}, 0
+	function voice.begin_effects_crossfade(self, setup)
+		if self.refuse_crossfade then
+			return false
+		end
+		self.crossfades[#self.crossfades + 1] = setup or false
+		return true
+	end
+	function voice.set_effects_mix(self, share)
+		self.mixes[#self.mixes + 1] = share
+		return true
+	end
+	function voice.end_effects_crossfade(self)
+		self.ended = self.ended + 1
+		return true
+	end
 	-- `speeds` keeps every speed the voice was set to, and `started_at_speed` the last one set before it started.
 	voice.speeds = {}
 	function voice.set_speed(self, speed)
@@ -547,6 +565,62 @@ describe("player.lua", function()
 
 		assert_deep_equal(voice.outputs, { "eq", false })
 		assert_equal(stream:effects_setup(), nil)
+	end)
+
+	it("crossfades to another effects setup over the seconds given, and ends the crossfade once they have passed", function()
+		local Player, _, voice = load_player(60)
+		local stream = Player.open("a.mp3", { effects = "1/reverb" })
+
+		stream:set_effects("2/echo", 2)
+		assert_deep_equal(voice.crossfades, { "2/echo" })
+		assert_equal(stream:effects_setup(), "2/echo")
+
+		stream:update(1)
+		assert_deep_equal(voice.mixes, { 0.5 })
+		assert_equal(voice.ended, 0)
+
+		stream:update(1)
+		assert_equal(voice.ended, 1)
+		assert_deep_equal(voice.outputs, {})
+	end)
+
+	it("ends a crossfade under way before the next one starts", function()
+		local Player, _, voice = load_player(60)
+		local stream = Player.open("a.mp3", { effects = "1/reverb" })
+		stream:set_effects("2/echo", 2)
+		stream:update(0.5)
+
+		stream:set_effects("1/reverb", 2)
+
+		assert_equal(voice.ended, 1)
+		assert_deep_equal(voice.crossfades, { "2/echo", "1/reverb" })
+	end)
+
+	it("switches effects at once when the engine cannot crossfade them, without failing the song", function()
+		local Player, _, voice = load_player(60)
+		local stream = Player.open("a.mp3")
+		voice.refuse_crossfade = true
+
+		stream:set_effects("2/echo", 2)
+
+		assert_deep_equal(voice.outputs, { "2/echo" })
+		assert_equal(stream:file_failure(), nil)
+		assert_equal(stream:failure(), nil)
+	end)
+
+	it("glides to a new speed over the seconds given", function()
+		local Player, _, voice = load_player(60)
+		local stream = Player.open("a.mp3")
+
+		stream:set_speed(1.5, 2)
+		assert_deep_equal(voice.speeds, {})
+		assert_equal(stream:speed(), 1.5)
+
+		stream:update(1)
+		stream:update(1)
+		stream:update(1)
+
+		assert_deep_equal(voice.speeds, { 1.25, 1.5 })
 	end)
 
 	it("reports a fade's level, the level it moves to, and its seconds left, and no target once it is still", function()
