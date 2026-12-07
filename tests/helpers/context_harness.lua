@@ -113,6 +113,16 @@ function Harness:fight(is_fighting)
 	self.Context.on_enemies(self.engine.mod, is_fighting and Harness.enemies_at(5, 5, 5) or {})
 end
 
+-- Hands context.lua one read with `horde_count` enemies of a wave horde and `other_count` other enemies, all after the team 5 m away.
+-- A horde of 5 is what the default Horde Enemies counts, and it is a fight by the default Combat Enemies too.
+function Harness:horde(horde_count, other_count)
+	local enemies = Harness.enemies_at()
+	for index = 1, horde_count + (other_count or 0) do
+		enemies[index] = { distance = 5, targets_you = false, kind = index <= horde_count and "horde" or nil }
+	end
+	self.Context.on_enemies(self.engine.mod, enemies)
+end
+
 -- Enemies after the team at the given distances, none of them after the player, as Enemies.update reads them.
 function Harness.enemies_at(...)
 	local enemies = {}

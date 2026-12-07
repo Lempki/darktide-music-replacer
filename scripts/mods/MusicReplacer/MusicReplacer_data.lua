@@ -791,6 +791,64 @@ return {
 				},
 			},
 			{
+				setting_id = "horde_music",
+				type = "group",
+				sub_widgets = {
+					{
+						setting_id = "horde_follows",
+						type = "dropdown",
+						tooltip = "horde_follows_tooltip",
+						default_value = "game",
+						options = {
+							{ text = "horde_follows_game", value = "game" },
+							{ text = "horde_follows_near", value = "near", show_widgets = { 1, 2, 3, 4, 5 } },
+						},
+						sub_widgets = {
+							{
+								setting_id = "horde_counts_for",
+								type = "dropdown",
+								tooltip = "horde_counts_for_tooltip",
+								default_value = "team",
+								options = {
+									{ text = "combat_counts_for_team", value = "team" },
+									{ text = "combat_counts_for_you", value = "you" },
+								},
+							},
+							{
+								setting_id = "horde_hound_packs",
+								type = "checkbox",
+								tooltip = "horde_hound_packs_tooltip",
+								default_value = false,
+							},
+							{
+								setting_id = "horde_patrols",
+								type = "checkbox",
+								tooltip = "horde_patrols_tooltip",
+								default_value = false,
+							},
+							{
+								setting_id = "horde_enemies",
+								type = "numeric",
+								tooltip = "horde_enemies_tooltip",
+								-- The game's own horde music starts at 5 aggroed enemies.
+								default_value = 5,
+								range = { 1, 30 },
+								decimals_number = 0,
+							},
+							{
+								setting_id = "horde_distance_meters",
+								type = "numeric",
+								tooltip = "horde_distance_meters_tooltip",
+								default_value = 30,
+								range = { 10, 60 },
+								decimals_number = 0,
+								unit_text = "meters_unit",
+							},
+						},
+					},
+				},
+			},
+			{
 				setting_id = "boss_music",
 				type = "group",
 				sub_widgets = {

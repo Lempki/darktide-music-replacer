@@ -1047,6 +1047,66 @@ local strings = {
 			"The default, " .. highlight("3") .. ", leaves out the one or two stray enemies that often linger near you with nothing going on.",
 	},
 
+	horde_music = {
+		en = "Horde Music",
+	},
+	horde_follows = {
+		en = "Horde Follows",
+	},
+	horde_follows_tooltip = {
+		en = "What " .. highlight("Horde") .. " follows.\n\n" ..
+			highlight("Like the Game") .. " plays Horde while the game reports a horde, as the game's own horde music does. " ..
+			"The game drops that report for a moment mid-horde, which " .. highlight("Horde Music Hold") .. " covers.\n\n" ..
+			highlight("Enemies Near") .. " plays Horde while enough enemies of a horde near you are after your team, " ..
+			"and shows the settings for how many, how near, and which groups count.",
+	},
+	horde_follows_game = {
+		en = "Like the Game",
+	},
+	horde_follows_near = {
+		en = "Enemies Near",
+	},
+	horde_counts_for = {
+		en = "Counts For",
+	},
+	horde_counts_for_tooltip = {
+		en = "Whose horde " .. highlight("Horde") .. " follows.\n\n" ..
+			highlight("Your Team") .. " counts the horde's enemies within " .. highlight("Horde Distance") .. " that are after any of you. " ..
+			highlight("Only You") .. " counts only those that are after you, so a horde on a teammate beside you leaves your music as it is.",
+	},
+	horde_hound_packs = {
+		en = "Hound Packs Count",
+	},
+	horde_hound_packs_tooltip = {
+		en = "Whether a pack of Hounds counts as a horde, as the ones some circumstances send, such as darkness. " ..
+			"The game plays no horde music for them.\n\n" ..
+			"A pack counts on its own, so its Hounds do not add up with a horde's enemies toward " .. highlight("Horde Enemies") .. ".",
+	},
+	horde_patrols = {
+		en = "Patrols Count",
+	},
+	horde_patrols_tooltip = {
+		en = "Whether a patrol of elites counts as a horde. " ..
+			"The game plays no horde music for them.\n\n" ..
+			"A patrol counts on its own, so its enemies do not add up with a horde's toward " .. highlight("Horde Enemies") .. ".",
+	},
+	horde_enemies = {
+		en = "Horde Enemies",
+	},
+	horde_enemies_tooltip = {
+		en = "How many enemies of a horde after your team have to be within " .. highlight("Horde Distance") .. " for " ..
+			highlight("Horde") .. " to start. The mod knows a horde's enemies by the sound the game starts for each of its groups. " ..
+			"Once started, Horde plays until none of them within " .. highlight("Horde Distance") .. " are after your team.\n\n" ..
+			"The default, " .. highlight("5") .. ", is the number of enemies the game's own horde music starts at.",
+	},
+	horde_distance_meters = {
+		en = "Horde Distance",
+	},
+	horde_distance_meters_tooltip = {
+		en = "How close a horde's enemies after your team have to be to count for " .. highlight("Horde Enemies") .. ". " ..
+			"A horde on your teammates farther away leaves your music as it is.",
+	},
+
 	boss_music = {
 		en = "Boss Music",
 	},
@@ -1116,9 +1176,10 @@ local strings = {
 		en = "Horde Music Hold",
 	},
 	horde_hold_seconds_tooltip = {
-		en = "How long Horde keeps playing after the game stops reporting a horde. " ..
-			"The game drops that signal for a moment whenever few enemies are on you.\n\n" ..
-			"Set to " .. highlight("0") .. " to follow the game exactly.",
+		en = "How long Horde keeps playing once the horde is over. " ..
+			"The game drops its report of a horde for a moment whenever few enemies are on you, " ..
+			"and a horde arrives in several groups a few seconds apart, so a short hold keeps the song from switching away and back.\n\n" ..
+			"Set to " .. highlight("0") .. " to end Horde at once.",
 	},
 	event_hold_seconds = {
 		en = "Event Music Hold",

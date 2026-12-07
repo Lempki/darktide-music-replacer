@@ -44,9 +44,18 @@
 --	* The game reports "boss" in place of every other combat state once a boss has come near, for as long as any monstrosity lives.
 --	  So the mod asks the game's own combat check again with the boss check left out, and hordes follow that answer.
 --	  A boss left far behind then still lets hordes play their music.
---	* "horde_low" and "horde_high" resolve "horde", below bosses. The game plays its own horde music for both.
+--	* With `horde_follows` at "game", the default, "horde_low" and "horde_high" resolve "horde", below bosses.
+--	  The game plays its own horde music for both.
 --	  The game reports a horde only while at least 5 enemies are aggroed, so it drops out for a second or two mid-horde.
---	  So `horde` holds for `horde_hold_seconds`, whose default is shorter than the combat hold's, since a horde ends for good.
+--	* With `horde_follows` at "near", a horde is a horde as the player experiences it.
+--	  It starts at `horde_enemies` enemies of one horde within `horde_distance_meters` after the team.
+--	  It goes on until none of them are left within that distance, as a fight does.
+--	  The horde's enemies are those of the groups the game starts a horde sound for, which Hordes.kind_of tells apart.
+--	  Wave hordes always count, and hound packs and patrols each count with their own setting.
+--	  Each kind counts on its own, so a few hounds and a few horde enemies together start no horde.
+--	  It resolves "horde", below bosses, and outside an Expedition.
+--	* `horde` holds for `horde_hold_seconds` after the horde ends.
+--	  Its default is shorter than the combat hold's, since a horde ends for good.
 --	  Once that hold runs out, the enemies near the player decide, with no combat hold added on top.
 --	* A `music_combat` value outside KNOWN_COMBAT_STATES is one the mod does not know, so its meaning is unknown.
 --	  Below the last stand, Mortis Trials, the Expedition extraction, and events, it resolves no context.
@@ -140,6 +149,7 @@ local near_bosses = {} -- Boss unit -> { breed = name, order = n } for every bos
 local finished_bosses = {}
 local boss_near_order = 0 -- Counts up with every boss that comes near, so the first one can be found.
 local is_fight_near = false -- True while enough enemies near the player are after the team, by the Combat Music settings.
+local is_horde_near = false -- True while enough enemies of one horde near the player are after the team, by the Horde Music settings.
 local is_held = false -- True while an enemy holds the player, or a teammate who counts, by the Combat Music settings.
 local is_hit_now = false -- True only while the context resolves for a hit, a dodge, or a suppressing shot that starts combat.
 -- The enemies after the team within Combat Distance at the last read, as { count, after_you, meters }, or nil with nothing to read.
@@ -387,7 +397,10 @@ local function fight_state()
 	return music_combat
 end
 
-local function is_horde_active()
+local function is_horde_active(mod)
+	if mod:get("horde_follows") == "near" then
+		return is_horde_near
+	end
 	local state = fight_state()
 	return state == "horde_low" or state == "horde_high"
 end
@@ -728,7 +741,7 @@ local function resolve(mod)
 	end
 
 	-- A skipped horde falls to the combat check below, which counts its enemies like any others.
-	if takes_over(mod, "horde", is_horde_active()) then
+	if takes_over(mod, "horde", is_horde_active(mod)) then
 		start_hold(mod, "horde")
 		-- Once the horde hold runs out, the plain combat state decides, with no combat hold left over from before the horde.
 		hold_named.combat.remaining = 0
@@ -1021,6 +1034,7 @@ local function track_transition(mod, group_name, current, new_state)
 			finished_bosses = {}
 			-- The next read of the enemies starts the fight again if one goes on.
 			is_fight_near = false
+			is_horde_near = false
 			is_held = false
 			-- A new zone starts fresh, not partway through the last hold.
 			for _, hold in ipairs(HOLDS) do
@@ -1381,15 +1395,65 @@ function Context.on_bosses(mod, bosses)
 	end
 end
 
+-- Whether the enemies of a group of `kind`, as Hordes.kind_of names it, count toward a horde by the Horde Music settings.
+local function counts_as_horde(mod, kind)
+	if kind == "horde" then
+		return true
+	elseif kind == "hounds" then
+		return mod:get("horde_hound_packs")
+	elseif kind == "patrol" then
+		return mod:get("horde_patrols")
+	end
+	return false
+end
+
+-- Whether a horde is near by the Horde Music settings, from the same read of the enemies as on_enemies.
+-- It starts once at least Horde Enemies of one kind are within the Horde Distance, outside an Expedition.
+-- It goes on until none of the counted kinds are left within that distance, so the last few enemies of a horde still play Horde.
+-- Returns whether it is near, and the count of the largest kind for the log.
+local function read_horde_near(mod, enemies)
+	if enemies == false or mission_mode == "expeditions" then
+		return false, 0
+	end
+
+	local horde_distance = mod:get("horde_distance_meters")
+	local is_only_you = mod:get("horde_counts_for") == "you"
+	local counts_by_kind = {}
+	local largest_count = 0
+	for _, enemy in ipairs(enemies) do
+		if counts_as_horde(mod, enemy.kind) and enemy.distance <= horde_distance and (enemy.targets_you or not is_only_you) then
+			counts_by_kind[enemy.kind] = (counts_by_kind[enemy.kind] or 0) + 1
+			largest_count = math.max(largest_count, counts_by_kind[enemy.kind])
+		end
+	end
+
+	local enemies_needed = is_horde_near and 1 or mod:get("horde_enemies")
+	return largest_count >= enemies_needed, largest_count
+end
+
 -- Call with each read from Enemies.update: the enemies after the team, or false while there is nothing to read.
+-- Each enemy's `kind` is that of its group, as Hordes.kind_of names it, or nil for an enemy in no group with a sound.
 -- A fight starts once at least Combat Enemies of them are within the Combat Distance, outside an Expedition.
 -- With Counts For set to Only You, only the enemies after the player count.
 -- It goes on until none of them are left within that distance, so the last few enemies of a fight still play Combat.
+-- A horde follows the same read while Horde Follows is Enemies Near, as read_horde_near describes.
 -- The settings apply at the next read, so moving a slider mid-fight takes effect at once.
 function Context.on_enemies(mod, enemies)
 	-- The hub has a level and a player unit, so the reader counts there too, but no enemy is ever after the team in it.
 	if music_zone == "hub" then
 		enemies = false
+	end
+
+	local is_horde_near_now, horde_count = read_horde_near(mod, enemies)
+	local is_horde_changed = is_horde_near_now ~= is_horde_near
+	if is_horde_changed then
+		is_horde_near = is_horde_near_now
+		-- Only the setting in use logs, so the log shows the horde that decides the music.
+		is_horde_changed = mod:get("horde_follows") == "near"
+	end
+	if is_horde_changed then
+		log_detail(string.format("[horde] %s, %d enemies of one horde within %d m are after the team",
+			is_horde_near and "started" or "quiet", horde_count, mod:get("horde_distance_meters")))
 	end
 
 	local count, after_you, nearest = 0, 0, nil
@@ -1409,6 +1473,9 @@ function Context.on_enemies(mod, enemies)
 	local enemies_needed = is_fight_near and 1 or mod:get("combat_enemies")
 	local is_fight_near_now = enemies ~= false and mission_mode ~= "expeditions" and count >= enemies_needed
 	if is_fight_near_now == is_fight_near then
+		if is_horde_changed then
+			recompute(mod)
+		end
 		return
 	end
 

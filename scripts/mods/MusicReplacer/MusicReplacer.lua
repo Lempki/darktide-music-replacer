@@ -1764,6 +1764,7 @@ end
 
 -- Settings that decide how the context resolves, so it resolves again when one changes.
 local RESOLVING_SETTINGS = {
+	horde_follows = true,
 	captain_boss_music = true,
 	daemonhost_boss_music = true,
 	weakened_boss_music = true,
@@ -1880,6 +1881,10 @@ mod.update = function(dt)
 	Hordes.update(dt)
 	local enemies = Enemies.update(dt)
 	if enemies ~= nil then
+		-- Each enemy's group kind lets Context tell a horde's enemies from the others.
+		for _, enemy in ipairs(enemies or {}) do
+			enemy.kind = Hordes.kind_of(enemy.group)
+		end
 		Context.on_enemies(mod, enemies)
 		Context.on_held(mod, enemies and mod:get("combat_disables") and Hits.read_held() or {})
 		hordes_near = enemies and Hordes.near(enemies) or nil
