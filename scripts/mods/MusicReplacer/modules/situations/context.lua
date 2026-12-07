@@ -55,7 +55,6 @@
 --	  Each kind counts on its own, so a few hounds and a few horde enemies together start no horde.
 --	  It resolves "horde", below bosses, and outside an Expedition.
 --	* `horde` holds for `horde_hold_seconds` after the horde ends.
---	  Its default is shorter than the combat hold's, since a horde ends for good.
 --	  Once that hold runs out, the enemies near the player decide, with no combat hold added on top.
 --	* A `music_combat` value outside KNOWN_COMBAT_STATES is one the mod does not know, so its meaning is unknown.
 --	  Below the last stand, Mortis Trials, the Expedition extraction, and events, it resolves no context.
@@ -1452,8 +1451,9 @@ function Context.on_enemies(mod, enemies)
 		is_horde_changed = mod:get("horde_follows") == "near"
 	end
 	if is_horde_changed then
-		log_detail(string.format("[horde] %s, %d enemies of one horde within %d m are after the team",
-			is_horde_near and "started" or "quiet", horde_count, mod:get("horde_distance_meters")))
+		log_detail(string.format("[horde] %s, %d enemies of one horde within %d m are after %s",
+			is_horde_near and "started" or "quiet", horde_count, mod:get("horde_distance_meters"),
+			mod:get("horde_counts_for") == "you" and "you" or "the team"))
 	end
 
 	local count, after_you, nearest = 0, 0, nil
@@ -1480,8 +1480,8 @@ function Context.on_enemies(mod, enemies)
 	end
 
 	is_fight_near = is_fight_near_now
-	log_detail(string.format("[fight] %s, %d enemies within %d m are after the team",
-		is_fight_near and "started" or "quiet", count, combat_distance))
+	log_detail(string.format("[fight] %s, %d enemies within %d m are after %s",
+		is_fight_near and "started" or "quiet", count, combat_distance, is_only_you and "you" or "the team"))
 	recompute(mod)
 end
 

@@ -139,7 +139,7 @@ These two come first in the group, above the Situation dropdown.
 
 ## Combat Music
 
-Combat starts once enough enemies near you are after your team, and plays until none of them are left. An enemy is after your team once it has picked one of you as its target. An enemy far away that targets you leaves the music as it is, and so does a fight your teammates have farther away than Combat Distance. Counts For set to Only You leaves out your teammates' fights altogether. Hits Start Combat, Dodges Start Combat, Suppression Starts Combat, and Disables Start Combat let a hit by an enemy, a dodge of one's attack, being suppressed by enemy fire, or being disabled by an enemy start Combat too. Combat Music Hold, in [Music Holds](#music-holds), keeps Combat through the lulls between attacks.
+Combat starts once enough enemies near you are after your team, and plays until none of them are left. An enemy is after your team once it has picked one of you as its target. An enemy far away that targets you leaves the music as it is, and so does a fight your teammates have farther away than Combat Distance. Counts For set to Only You leaves out your teammates' fights altogether. Hits Start Combat, Dodges Start Combat, Suppression Starts Combat, and Disables Start Combat let a hit by an enemy, a dodge of one's attack, being suppressed by enemy fire, or being disabled by an enemy start Combat too. Combat Music Hold keeps Combat through the lulls between attacks.
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -150,10 +150,11 @@ Combat starts once enough enemies near you are after your team, and plays until 
 | Disables Start Combat | Off | Whether being disabled by an enemy starts Combat, even with fewer enemies near than Combat Enemies, as when a Trapper nets you, a Hound pounces on you, or a Mutant grabs you. Combat plays for as long as the enemy holds you, and Combat Music Hold starts once you are free. With Counts For set to Your Team, a teammate held within Combat Distance counts too. |
 | Combat Enemies | 3 | How many enemies after your team have to be within Combat Distance for Combat to start, from 1 to 20. Once started, Combat plays until no enemy within Combat Distance is after your team. The default leaves out the one or two stray enemies that often linger near you with nothing going on. |
 | Combat Distance | 30 m | How close the enemies after your team have to be to count for Combat Enemies, from 10 m to 60 m. |
+| Combat Music Hold | 8 seconds | How long Combat keeps playing once no enemy near you is after your team. Enemies come and go between attacks, so a short lull does not switch to Explore. It also covers Expedition Combat after the game stops reporting an Expedition fight. |
 
 ## Horde Music
 
-By default, Horde plays while the game reports a horde, as the game's own horde music does. With Horde Follows set to Enemies Near, it plays while enough enemies of a horde near you are after your team instead, and the settings below Horde Follows show. The mod knows a horde's enemies by the sound the game starts for each of its groups. Hordes that an event sends play Event instead. Horde Music Hold, in [Music Holds](#music-holds), keeps Horde through the moments a horde drops out.
+By default, Horde plays while the game reports a horde, as the game's own horde music does. With Horde Follows set to Enemies Near, it plays while enough enemies of a horde near you are after your team instead, and the settings below Horde Follows show. The mod knows a horde's enemies by the sound the game starts for each of its groups. Hordes that an event sends play Event instead. Horde Music Hold keeps Horde through the moments a horde drops out.
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -163,6 +164,7 @@ By default, Horde plays while the game reports a horde, as the game's own horde 
 | Patrols Count | Off | Whether a patrol of elites counts as a horde. A patrol counts on its own, so its enemies do not add up with a horde's toward Horde Enemies. Off follows the game, which plays no horde music for them. |
 | Horde Enemies | 5 | How many enemies of a horde after your team have to be within Horde Distance for Horde to start, from 1 to 30. Once started, Horde plays until none of them within Horde Distance are after your team. The default is the number of enemies the game's own horde music starts at. |
 | Horde Distance | 30 m | How close a horde's enemies after your team have to be to count for Horde Enemies, from 10 m to 60 m. |
+| Horde Music Hold | 8 seconds | How long Horde keeps playing once the horde is over. The game drops its report of a horde for a moment whenever few enemies are on you, and a horde arrives in several groups a few seconds apart, so a hold keeps the song from switching away and back. The default is as long as the other holds. |
 
 ## Boss Music
 
@@ -176,14 +178,12 @@ By default, Horde plays while the game reports a horde, as the game's own horde 
 
 ## Music Holds
 
-Each hold goes from 0 to 30 seconds. Set one to 0 to switch away at once.
+Each hold goes from 0 to 30 seconds. Set one to 0 to switch away at once. Combat Music Hold and Horde Music Hold are in [Combat Music](#combat-music) and [Horde Music](#horde-music).
 
 A hold is there for a signal that turns off and on again within what is one stretch of music. Boss and Boss Near need none. A boss's HP bar never drops while it lives, and a boss stays near until it is 40 m beyond its distance, which keeps that music steady by distance instead.
 
 | Setting | Default | What it does |
 |---|---|---|
-| Combat Music Hold | 8 seconds | How long Combat keeps playing once no enemy near you is after your team, as set in [Combat Music](#combat-music). Enemies come and go between attacks, so a short lull does not switch to Explore. It also covers Expedition Combat after the game stops reporting an Expedition fight. |
-| Horde Music Hold | 3 seconds | How long Horde keeps playing once the horde is over, as set in [Horde Music](#horde-music). The game drops its report of a horde for a moment whenever few enemies are on you, and a horde arrives in several groups a few seconds apart, so a short hold keeps the song from switching away and back. |
 | Event Music Hold | 8 seconds | How long Event keeps playing after the game stops reporting an event. Some events drop that signal for a few seconds between their stages, so a short hold keeps the event's song from starting over at every stage. |
 
 ## Debug

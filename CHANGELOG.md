@@ -20,6 +20,7 @@ What changes for players in each release of Music Replacer. The format follows [
 
 * Combat starts once enemies near you are after your team, 3 within 30 m by default, which Combat Enemies and Combat Distance in the new Combat Music group change, and plays until none of them are left. Before, Combat followed the game's combat state, which turns on for an enemy far away that targets you, as while you wait at the start for your team, and drops out in the lulls of a fight, which switched to Explore and back.
 * Horde Follows, in the new Horde Music group, can make Horde follow the enemies of a horde near you instead of the game's horde state, 5 within 30 m by default. Counts For, Hound Packs Count, Patrols Count, Horde Enemies, and Horde Distance set what counts, and show while Enemies Near is chosen. Like the Game, the default, plays Horde as before.
+* Combat Music Hold and Horde Music Hold are now at the end of Combat Music and Horde Music, and keep the values you set. Horde Music Hold's default is now 8 seconds, as long as the other holds, so Horde no longer switches away and back between a horde's groups.
 * Menu Volume is now Lowered Volume, and keeps the value you set. The debug overlay's Ducked marker is now Lowered, the same as the setting. It lights up blue, apart from the gold Loudness marker, and says why the music is lowered: Menu or Dialogue.
 
 ### Fixes

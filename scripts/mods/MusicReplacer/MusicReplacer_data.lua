@@ -788,6 +788,15 @@ return {
 						decimals_number = 0,
 						unit_text = "meters_unit",
 					},
+					{
+						setting_id = "combat_hold_seconds",
+						type = "numeric",
+						tooltip = "combat_hold_seconds_tooltip",
+						default_value = 8,
+						range = { 0, 30 },
+						decimals_number = 0,
+						unit_text = "seconds_unit",
+					},
 				},
 			},
 			{
@@ -846,6 +855,16 @@ return {
 							},
 						},
 					},
+					{
+						setting_id = "horde_hold_seconds",
+						type = "numeric",
+						tooltip = "horde_hold_seconds_tooltip",
+						-- As long as the combat and event holds, which covers the gaps between a horde's groups under Enemies Near.
+						default_value = 8,
+						range = { 0, 30 },
+						decimals_number = 0,
+						unit_text = "seconds_unit",
+					},
 				},
 			},
 			{
@@ -895,24 +914,6 @@ return {
 				setting_id = "music_holds",
 				type = "group",
 				sub_widgets = {
-					{
-						setting_id = "combat_hold_seconds",
-						type = "numeric",
-						tooltip = "combat_hold_seconds_tooltip",
-						default_value = 8,
-						range = { 0, 30 },
-						decimals_number = 0,
-						unit_text = "seconds_unit",
-					},
-					{
-						setting_id = "horde_hold_seconds",
-						type = "numeric",
-						tooltip = "horde_hold_seconds_tooltip",
-						default_value = 3,
-						range = { 0, 30 },
-						decimals_number = 0,
-						unit_text = "seconds_unit",
-					},
 					{
 						setting_id = "event_hold_seconds",
 						type = "numeric",

@@ -131,7 +131,7 @@ describe("context.lua hordes like the game", function()
 		assert_deep_equal(harness.changes, { "horde", "event" })
 	end)
 
-	it("holds for 3 seconds by default, independent of the combat hold", function()
+	it("holds for 8 seconds by default, independent of the combat hold", function()
 		local harness = Harness.new({ combat_hold_seconds = 20 })
 		harness:cold_start_to_hub()
 		harness:leave_hub()
@@ -140,7 +140,7 @@ describe("context.lua hordes like the game", function()
 
 		harness:state("music_combat", "horde_high")
 		harness:state("music_combat", "None")
-		harness:wait(2.8)
+		harness:wait(7.8)
 
 		assert_equal(harness:current(), "horde")
 
@@ -337,7 +337,7 @@ describe("context.lua hordes from the enemies near", function()
 		assert_deep_equal(harness.changes, { "horde", "event" })
 	end)
 
-	it("holds for 3 seconds by default, independent of the combat hold", function()
+	it("holds for 8 seconds by default, independent of the combat hold", function()
 		local harness = Harness.new({ combat_hold_seconds = 20, horde_follows = "near" })
 		harness:cold_start_to_hub()
 		harness:leave_hub()
@@ -346,7 +346,7 @@ describe("context.lua hordes from the enemies near", function()
 
 		harness:horde(5)
 		harness:horde(0)
-		harness:wait(2.8)
+		harness:wait(7.8)
 
 		assert_equal(harness:current(), "horde")
 
