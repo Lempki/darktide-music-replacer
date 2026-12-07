@@ -1009,6 +1009,15 @@ local strings = {
 			highlight("Combat Distance") .. ". " ..
 			highlight("Combat") .. " then plays for " .. highlight("Combat Music Hold") .. ", so at 0 seconds suppression starts none.",
 	},
+	combat_disables = {
+		en = "Disables Start Combat",
+	},
+	combat_disables_tooltip = {
+		en = "Whether being disabled by an enemy starts " .. highlight("Combat") .. ", even with fewer enemies near than " .. highlight("Combat Enemies") .. ", " ..
+			"as when a Trapper nets you, a Hound pounces on you, or a Mutant grabs you. " ..
+			highlight("Combat") .. " plays for as long as the enemy holds you, and " .. highlight("Combat Music Hold") .. " starts once you are free.\n\n" ..
+			"With " .. highlight("Counts For") .. " set to " .. highlight("Your Team") .. ", a teammate held within " .. highlight("Combat Distance") .. " counts too.",
+	},
 	combat_hits_off = {
 		en = "Off",
 	},

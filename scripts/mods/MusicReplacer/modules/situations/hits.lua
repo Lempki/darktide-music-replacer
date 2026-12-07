@@ -1,5 +1,5 @@
 -- Reads each attack the game reports into a hit on the player's team by an enemy.
--- It also reads each dodge of an enemy's attack, and each shot that leaves a player suppressed.
+-- It also reads each dodge of an enemy's attack, each shot that leaves a player suppressed, and each player an enemy holds.
 -- It knows nothing about music, and only reports what the game sends to every player.
 -- The server reports every attack's result to every player, so this works in someone else's game too.
 
@@ -116,6 +116,39 @@ local function read_on_team(team_unit)
 	}
 end
 
+-- The player and each teammate an enemy holds now, as a list of { distance, on_you, disabling_type }.
+-- The game keeps each player's disabled state with the unit that disables them, on every player's machine.
+-- Only a living enemy counts, so being disabled by anything else, or by an enemy that has just died, is no hold.
+-- `distance` is the held player's distance from the player in meters, and `disabling_type` is the game's, such as "netted" or "pounced".
+local function read_held()
+	local held = {}
+	local player = Managers.player and Managers.player:local_player(1)
+	local player_unit = player and player.player_unit
+	local extension_manager = Managers.state and Managers.state.extension
+	if not (player_unit and extension_manager and extension_manager:has_system("side_system")) then
+		return held
+	end
+
+	local side_system = extension_manager:system("side_system")
+	local player_position = Unit.world_position(player_unit, 1)
+	for _, team_player in pairs(Managers.player:players()) do
+		local team_unit = team_player.player_unit
+		local unit_data = team_unit and ScriptUnit.has_extension(team_unit, "unit_data_system")
+		local disabled_state = unit_data and unit_data:read_component("disabled_character_state")
+		local disabling_unit = disabled_state and disabled_state.is_disabled and disabled_state.disabling_unit
+		if disabling_unit and (team_unit == player_unit or side_system:is_ally(player_unit, team_unit))
+			and side_system:is_enemy(player_unit, disabling_unit) and Unit.alive(disabling_unit) then
+			held[#held + 1] = {
+				distance = Vector3.distance(Unit.world_position(team_unit, 1), player_position),
+				on_you = team_unit == player_unit,
+				disabling_type = disabled_state.disabling_type,
+			}
+		end
+	end
+
+	return held
+end
+
 -- Logs a failure to read the game once for each kind.
 local function report_failure(err)
 	local text = tostring(err)
@@ -175,6 +208,19 @@ function Hits.read_suppression(player_unit, num_suppression_hits)
 	end
 
 	return suppression
+end
+
+-- Call at each read of the enemies.
+-- Returns the player and teammates an enemy holds now, as read_held describes them, or an empty list when it holds none.
+-- A failure to read the game is logged once for each kind, and counts as no one held.
+function Hits.read_held()
+	local ok, held = pcall(read_held)
+	if not ok then
+		report_failure(held)
+		return {}
+	end
+
+	return held
 end
 
 return Hits

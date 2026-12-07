@@ -1881,6 +1881,7 @@ mod.update = function(dt)
 	local enemies = Enemies.update(dt)
 	if enemies ~= nil then
 		Context.on_enemies(mod, enemies)
+		Context.on_held(mod, enemies and mod:get("combat_disables") and Hits.read_held() or {})
 		hordes_near = enemies and Hordes.near(enemies) or nil
 	end
 

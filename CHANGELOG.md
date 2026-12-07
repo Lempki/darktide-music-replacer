@@ -12,6 +12,7 @@ What changes for players in each release of Music Replacer. The format follows [
 * Hits Start Combat, in Combat Music, lets a melee hit, a ranged hit, or both by an enemy start Combat, even with fewer enemies near than Combat Enemies.
 * Dodges Start Combat, in Combat Music, lets a dodge of an enemy's attack start Combat too.
 * Suppression Starts Combat, in Combat Music, lets being suppressed by enemy fire start Combat too.
+* Disables Start Combat, in Combat Music, plays Combat for as long as an enemy holds you, as a Trapper's net or a Hound's pounce does.
 * Counts For, in Combat Music, chooses whose fight Combat follows: Your Team, as before, or Only You, which counts only the enemies after you.
 * The debug overlay comes in three sections, the situation, the song, and the mission, which Show Situation, Show Song, and Show Mission under Debug Overlay each show or hide. Show Mission starts off, so the overlay shows the situation and the song as before. Its key and Debug Overlay still hide all of it, and keep the sections you chose. The Waiting row now sits with the situation.
 

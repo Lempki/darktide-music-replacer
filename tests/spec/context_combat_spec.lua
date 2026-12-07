@@ -294,6 +294,45 @@ describe("context.lua combat", function()
 		assert_equal(harness:current(), "combat")
 	end)
 
+	it("plays combat for as long as an enemy holds you with Disables Start Combat on, then holds it", function()
+		local harness = in_mission(8)
+		local mod = harness.engine.mod
+		local netted = { { distance = 0, on_you = true, disabling_type = "netted" } }
+
+		harness.Context.on_held(mod, netted)
+		assert_equal(harness:current(), "explore")
+
+		mod:set("combat_disables", true)
+		harness.Context.on_held(mod, netted)
+		assert_equal(harness:current(), "combat")
+		harness:wait(30)
+		harness.Context.on_held(mod, netted)
+		assert_equal(harness:current(), "combat")
+
+		harness.Context.on_held(mod, {})
+		assert_equal(harness:current(), "combat")
+		harness:wait(8.1)
+		assert_equal(harness:current(), "explore")
+	end)
+
+	it("plays combat while an enemy holds a teammate within Combat Distance, and with Only You never", function()
+		local harness = in_mission(0)
+		local mod = harness.engine.mod
+		mod:set("combat_disables", true)
+
+		harness.Context.on_held(mod, { { distance = 31, on_you = false, disabling_type = "pounced" } })
+		assert_equal(harness:current(), "explore")
+
+		harness.Context.on_held(mod, { { distance = 12, on_you = false, disabling_type = "pounced" } })
+		assert_equal(harness:current(), "combat")
+		harness.Context.on_held(mod, {})
+		assert_equal(harness:current(), "explore")
+
+		mod:set("combat_counts_for", "you")
+		harness.Context.on_held(mod, { { distance = 12, on_you = false, disabling_type = "pounced" } })
+		assert_equal(harness:current(), "explore")
+	end)
+
 	it("starts nothing at a hit with no combat hold", function()
 		local harness = in_mission(0)
 		local mod = harness.engine.mod

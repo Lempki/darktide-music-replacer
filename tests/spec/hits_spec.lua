@@ -150,6 +150,46 @@ describe("hits.lua", function()
 		assert_equal(stranger, nil)
 	end)
 
+	it("reads the player and each teammate a living enemy holds, with the held player's distance", function()
+		local Hits = new_hits()
+		local units, remove_level = stand_in_level()
+		local disabled_states = {
+			[units.player] = { is_disabled = true, disabling_unit = units.enemy, disabling_type = "netted" },
+			[units.teammate] = { is_disabled = true, disabling_unit = units.enemy, disabling_type = "pounced" },
+			[units.stranger] = { is_disabled = true, disabling_unit = units.enemy, disabling_type = "pounced" },
+		}
+		local function read_with(states)
+			rawset(_G, "ScriptUnit", {
+				has_extension = function(unit)
+					return { read_component = function() return states[unit] end }
+				end,
+			})
+			rawset(Managers, "player", {
+				local_player = function() return { player_unit = units.player } end,
+				players = function()
+					return { { player_unit = units.player }, { player_unit = units.teammate }, { player_unit = units.stranger } }
+				end,
+			})
+			return Hits.read_held()
+		end
+
+		local held = read_with(disabled_states)
+		local by_dead_enemy = read_with({ [units.player] = { is_disabled = true, disabling_unit = units.dead_enemy, disabling_type = "netted" } })
+		local by_stranger = read_with({ [units.player] = { is_disabled = true, disabling_unit = units.stranger, disabling_type = "netted" } })
+		local free = read_with({ [units.player] = { is_disabled = false, disabling_unit = units.enemy, disabling_type = "none" } })
+		rawset(_G, "ScriptUnit", nil)
+		remove_level()
+
+		table.sort(held, function(a, b) return a.distance < b.distance end)
+		assert_deep_equal(held, {
+			{ distance = 0, on_you = true, disabling_type = "netted" },
+			{ distance = 40, on_you = false, disabling_type = "pounced" },
+		})
+		assert_deep_equal(by_dead_enemy, {})
+		assert_deep_equal(by_stranger, {})
+		assert_deep_equal(free, {})
+	end)
+
 	it("logs a failure to read the game once, and reads no hit", function()
 		local Hits, lines = new_hits()
 		rawset(Managers, "player", { local_player = function() error("no player") end })

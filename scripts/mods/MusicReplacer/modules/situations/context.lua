@@ -32,6 +32,8 @@
 --	  With `combat_dodges` on, a dodge of an enemy's attack does the same.
 --	  With `combat_suppression` on, so does each shot that leaves a player suppressed, by the game's own count.
 --	  A hit, a dodge, or a shot lasts no time of its own, so with no combat hold it starts nothing.
+--	* With `combat_disables` on, combat plays for as long as an enemy holds a player, as a Trapper's net or a Hound's pounce does.
+--	  Nothing else keeps combat while a player is held alone, so the combat hold only starts once they are free.
 --	* A boss within the Boss Distance of the player resolves "boss_near", between horde and boss.
 --	  It outranks a horde, as the game's own boss music does.
 --	  It stays near until it is LET_GO_MARGIN_METERS farther away than that.
@@ -138,6 +140,7 @@ local near_bosses = {} -- Boss unit -> { breed = name, order = n } for every bos
 local finished_bosses = {}
 local boss_near_order = 0 -- Counts up with every boss that comes near, so the first one can be found.
 local is_fight_near = false -- True while enough enemies near the player are after the team, by the Combat Music settings.
+local is_held = false -- True while an enemy holds the player, or a teammate who counts, by the Combat Music settings.
 local is_hit_now = false -- True only while the context resolves for a hit, a dodge, or a suppressing shot that starts combat.
 -- The enemies after the team within Combat Distance at the last read, as { count, after_you, meters }, or nil with nothing to read.
 local enemies_near = nil
@@ -414,7 +417,7 @@ local function is_event_active()
 end
 
 local function is_combat_active()
-	return is_fight_near or is_hit_now
+	return is_fight_near or is_held or is_hit_now
 end
 
 -- Whether a context borrows its fallback's folders, as MusicReplacer.lua tells from the files, through Context.set_borrowing().
@@ -1018,6 +1021,7 @@ local function track_transition(mod, group_name, current, new_state)
 			finished_bosses = {}
 			-- The next read of the enemies starts the fight again if one goes on.
 			is_fight_near = false
+			is_held = false
 			-- A new zone starts fresh, not partway through the last hold.
 			for _, hold in ipairs(HOLDS) do
 				hold.remaining = 0
@@ -1480,6 +1484,35 @@ function Context.on_suppression(mod, suppression)
 		return string.format("suppression of %s",
 			suppression.on_you and "you" or string.format("a teammate %d m away", math.floor(suppression.distance + 0.5)))
 	end)
+end
+
+-- Call at each read of the enemies with the players an enemy holds, as Hits.read_held reads them, or an empty list.
+-- With Disables Start Combat on, combat plays for as long as an enemy holds the player, outside an Expedition.
+-- A held teammate counts when within Combat Distance and Counts For is Your Team.
+-- The settings apply at the next read, so changing one while held takes effect at once.
+function Context.on_held(mod, held)
+	local is_held_now = false
+	local held_name = nil
+	if mod:get("combat_disables") and music_zone ~= "hub" and mission_mode ~= "expeditions" then
+		local is_only_you = mod:get("combat_counts_for") == "you"
+		local combat_distance = mod:get("combat_distance_meters")
+		for _, held_player in ipairs(held) do
+			if held_player.on_you or (not is_only_you and held_player.distance <= combat_distance) then
+				is_held_now = true
+				held_name = string.format("%s, %s", held_player.on_you and "you" or "a teammate", held_player.disabling_type)
+				if held_player.on_you then
+					break
+				end
+			end
+		end
+	end
+	if is_held_now == is_held then
+		return
+	end
+
+	is_held = is_held_now
+	log_detail(is_held and ("[fight] an enemy holds " .. held_name) or "[fight] no enemy holds anyone anymore")
+	recompute(mod)
 end
 
 -- The enemies after the team within Combat Distance at the last read, for the debug overlay.
