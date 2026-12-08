@@ -941,6 +941,16 @@ return {
 				type = "group",
 				sub_widgets = {
 					{
+						setting_id = "boss_near_meters",
+						type = "numeric",
+						tooltip = "boss_near_meters_tooltip",
+						-- The game's own boss music starts within 80 m.
+						default_value = 80,
+						range = { 20, 160 },
+						decimals_number = 0,
+						unit_text = "meters_unit",
+					},
+					{
 						setting_id = "captain_boss_music",
 						type = "checkbox",
 						tooltip = "captain_boss_music_tooltip",
@@ -957,25 +967,18 @@ return {
 						type = "checkbox",
 						tooltip = "daemonhost_boss_music_tooltip",
 						default_value = false,
-					},
-					{
-						setting_id = "boss_near_meters",
-						type = "numeric",
-						tooltip = "boss_near_meters_tooltip",
-						-- The game's own boss music starts within 80 m.
-						default_value = 80,
-						range = { 20, 160 },
-						decimals_number = 0,
-						unit_text = "meters_unit",
-					},
-					{
-						setting_id = "daemonhost_near_meters",
-						type = "numeric",
-						tooltip = "daemonhost_near_meters_tooltip",
-						default_value = 20,
-						range = { 5, 80 },
-						decimals_number = 0,
-						unit_text = "meters_unit",
+						-- A checkbox shows its sub-settings only while it is on, so the distance shows only while daemonhosts count.
+						sub_widgets = {
+							{
+								setting_id = "daemonhost_near_meters",
+								type = "numeric",
+								tooltip = "daemonhost_near_meters_tooltip",
+								default_value = 20,
+								range = { 5, 80 },
+								decimals_number = 0,
+								unit_text = "meters_unit",
+							},
+						},
 					},
 				},
 			},

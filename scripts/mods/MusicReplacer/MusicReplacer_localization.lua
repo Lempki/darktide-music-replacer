@@ -1193,8 +1193,8 @@ local strings = {
 		en = "Daemonhost Distance",
 	},
 	daemonhost_near_meters_tooltip = {
-		en = "How close a daemonhost has to be for " .. highlight("Boss Near") .. " to play, " ..
-			"with " .. highlight("Boss Music for Daemonhosts") .. " on. It lets go once the daemonhost is 40 m farther away than that.\n\n" ..
+		en = "How close a daemonhost has to be for " .. highlight("Boss Near") .. " to play. " ..
+			"It lets go once the daemonhost is 40 m farther away than that.\n\n" ..
 			"The default, " .. highlight("20 m") .. ", is shorter than " .. highlight("Boss Distance") ..
 			", since some levels keep you near a sleeping daemonhost for a long time.",
 	},
