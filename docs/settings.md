@@ -186,6 +186,10 @@ Event plays while the game plays its event music for an objective, as the game's
 
 | Setting | Default | What it does |
 |---|---|---|
+| Event Music for Mid Events | On | Plays Event through the events partway through a mission, such as holding a position or hacking a terminal. The game marks each objective as a mid event or an end event, and an objective it marks as neither counts as a mid event. Off plays whatever else is going on, such as Horde, Combat, or Explore. |
+| Event Music for End Events | On | Plays Event through the event a mission ends with, before any escape. An end event stays one through its last stage and Event Music Hold. Off plays whatever else is going on. |
+| Event Music for Escapes | On | Plays Event while the team runs for the exit after a mission's end event. Off plays whatever else is going on. |
+| Event Music for Operations | On | Plays Event through a whole Operation, its stages and its escape included, as the game plays its own music in stages from start to end. Off plays no Event anywhere in an Operation, so Horde, Combat, Explore, and the rest play as in a mission with no events. |
 | Effects at High Intensity | Same as Event | The effect profile Event's songs play through while the game reports the event at high intensity. Same as Event plays Event's own Effects in [Music per Situation](#music-per-situation). |
 | Effects at Low Intensity | Same as Event | The effect profile Event's songs play through while the game reports the event at low intensity. Event keeps the last intensity until it is over. Same as Event plays Event's own Effects in [Music per Situation](#music-per-situation). |
 | Intensity Hold | 5 seconds | How long the game has to report an event at low intensity before Event turns low, from 0 to 30 seconds. An event turns high again at once. The game can flip between high and low within seconds, so a hold keeps the music from switching back and forth. Mortis Trials waves follow it too, for their `high_intensity` and `low_intensity` folders. Set it to 0 to follow every flip. |

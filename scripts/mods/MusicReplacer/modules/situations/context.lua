@@ -93,6 +93,7 @@
 --	  Last stand and event music share the group, so the game itself decides between them, and last stand wins there.
 --	  Some events clear `music_objective` for a few seconds between their stages, such as Cargo's end event.
 --	  So `event` holds for `event_hold_seconds` after it clears, and the event's song does not start over at every stage.
+--	  Event Music's settings for mid events, end events, escapes, and Operations can leave an event's kind to the checks below it.
 --	* Mortis Trials is recognized by its own music zone, "horde_mode".
 --	  Its waves, objective rounds and final win set `music_objective` and resolve "mortis_trials_wave".
 --	  The breaks between them resolve "mortis_trials_break".
@@ -133,6 +134,8 @@ local upcoming_mode = nil -- That mission's game mode, else nil.
 local heading_to_mission = false -- True from the Mission Terminal's "mission_ready" until the trip into a mission ends.
 local matchmaking_pass_seconds = 0 -- Seconds left for "mission" after matchmaking to give way to the trip's loading screen, else 0.
 local event_kind = nil -- The music_objective value of the event playing now, kept through its hold, or nil.
+local event_category = nil -- The event_category group's "mid_event" or "end_event", from the game's active objectives, else nil.
+local event_is_end = false -- True once the game marked the event playing now as an end event, kept through its hold.
 local expedition_fight_level = nil -- The music_combat value of the Expedition fight playing now, kept through its hold, or nil.
 local circumstance = nil -- The mission's circumstance as the game's music hears it, such as "darkness_01", or nil for none.
 local event_intensity = nil -- The event_intensity group's "high" or "low", which the game sets all through a level, else nil.
@@ -444,6 +447,35 @@ local function is_event_active()
 	return (music_objective ~= nil and music_objective ~= "None" and music_objective ~= LAST_MAN_STANDING) or mission_is_operation
 end
 
+-- The category the game's objectives give the event now, "mid_event" or "end_event", read where the event_category group reads it, or nil.
+-- The game updates its state groups in no fixed order, so the group can report it a moment after music_objective.
+local function objective_event_category()
+	local extension_manager = Managers and Managers.state and Managers.state.extension
+	if not (extension_manager and extension_manager:has_system("mission_objective_system")) then
+		return nil
+	end
+	local ok, category = pcall(function()
+		return extension_manager:system("mission_objective_system"):objective_event_type()
+	end)
+	return ok and category or nil
+end
+
+-- Whether Event plays for the kind of event running now, by its setting in Event Music.
+-- An Operation is one event from start to end, so its stages and escape are of its kind.
+-- An end event can clear its category before its last stage is over, so the end lasts through the event and its hold.
+-- An objective the game marks as neither is a mid event.
+local function event_kind_plays(mod)
+	local setting_id = "mid_event_music"
+	if mission_is_operation then
+		setting_id = "operation_event_music"
+	elseif event_kind == "escape_event" then
+		setting_id = "escape_event_music"
+	elseif event_is_end then
+		setting_id = "end_event_music"
+	end
+	return mod:get(setting_id) ~= false
+end
+
 local function is_combat_active()
 	return is_fight_near or is_held or is_hit_now
 end
@@ -727,12 +759,14 @@ local function resolve(mod)
 	end
 
 	-- Operations script their music across the whole mission, in stages with short gaps between them, so each is one long event.
-	if takes_over(mod, "event", is_event_active()) then
+	-- An event of a kind set not to play Event falls to the checks below, and its hold keeps no Event either.
+	local event_plays = event_kind_plays(mod)
+	if takes_over(mod, "event", is_event_active() and event_plays) then
 		start_hold(mod, "event")
 		return "event"
 	end
 
-	if not is_skipped(mod, "event") and holding("event") then
+	if not is_skipped(mod, "event") and event_plays and holding("event") then
 		return "event"
 	end
 
@@ -865,8 +899,10 @@ local function recompute(mod)
 
 	-- An event's kind lasts until the event and its hold are over, so a cutscene in the middle of it keeps it for its return.
 	-- The game does not set music_objective again after such an interruption, so the kind would not come back on its own.
+	-- The category starts the next event as the game reports it, since it can arrive a moment before the event's music_objective.
 	if not is_event_active() and hold_named.event.remaining == 0 then
 		event_kind = nil
+		event_is_end = event_category == "end_event"
 	end
 	-- An Expedition fight's level lasts through its hold the same way, so a lull does not switch to the main folder.
 	if not is_expedition_fight_active() and hold_named.expedition_combat.remaining == 0 then
@@ -1169,6 +1205,9 @@ local function track_transition(mod, group_name, current, new_state)
 		music_objective = new_state
 		if new_state ~= "None" and new_state ~= LAST_MAN_STANDING then
 			event_kind = new_state
+			if objective_event_category() == "end_event" then
+				event_is_end = true
+			end
 		end
 	elseif group_name == "options" then
 		log_detail(describe_transition(group_name, current, new_state))
@@ -1186,6 +1225,14 @@ local function track_transition(mod, group_name, current, new_state)
 		elseif group_name == "event_intensity" then
 			event_intensity = new_state ~= "None" and new_state or nil
 			-- It decides no context, but resolving follows it into the event's held intensity.
+			recompute(mod)
+			return
+		elseif group_name == "event_category" then
+			event_category = new_state ~= "None" and new_state or nil
+			if event_category == "end_event" then
+				event_is_end = true
+			end
+			-- It decides whether the event's kind plays Event.
 			recompute(mod)
 			return
 		end

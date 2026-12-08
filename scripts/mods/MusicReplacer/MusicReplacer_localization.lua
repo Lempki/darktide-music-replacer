@@ -1195,6 +1195,38 @@ local strings = {
 	event_music = {
 		en = "Event Music",
 	},
+	mid_event_music = {
+		en = "Event Music for Mid Events",
+	},
+	mid_event_music_tooltip = {
+		en = "Plays " .. highlight("Event") .. " through the events partway through a mission, such as holding a position or hacking a terminal.\n\n" ..
+			highlight("Off") .. " plays whatever else is going on, such as " .. highlight("Horde") .. ", " ..
+			highlight("Combat") .. ", or " .. highlight("Explore") .. ".",
+	},
+	end_event_music = {
+		en = "Event Music for End Events",
+	},
+	end_event_music_tooltip = {
+		en = "Plays " .. highlight("Event") .. " through the event a mission ends with, before any escape.\n\n" ..
+			highlight("Off") .. " plays whatever else is going on, such as " .. highlight("Horde") .. ", " ..
+			highlight("Combat") .. ", or " .. highlight("Explore") .. ".",
+	},
+	escape_event_music = {
+		en = "Event Music for Escapes",
+	},
+	escape_event_music_tooltip = {
+		en = "Plays " .. highlight("Event") .. " while the team runs for the exit after a mission's end event.\n\n" ..
+			highlight("Off") .. " plays whatever else is going on, such as " .. highlight("Horde") .. ", " ..
+			highlight("Combat") .. ", or " .. highlight("Explore") .. ".",
+	},
+	operation_event_music = {
+		en = "Event Music for Operations",
+	},
+	operation_event_music_tooltip = {
+		en = "Plays " .. highlight("Event") .. " through a whole Operation, as the game plays its own music in stages from start to end.\n\n" ..
+			highlight("Off") .. " plays no " .. highlight("Event") .. " anywhere in an Operation, so " .. highlight("Horde") .. ", " ..
+			highlight("Combat") .. ", " .. highlight("Explore") .. ", and the rest play as in a mission with no events.",
+	},
 	event_effects_high = {
 		en = "Effects at High Intensity",
 	},

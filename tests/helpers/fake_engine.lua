@@ -385,6 +385,18 @@ function FakeEngine:set_mission(name, fields)
 	}
 end
 
+-- Sets the category the game's mission objective system gives its active objectives, "mid_event", "end_event", or nil for none.
+-- It installs only that system, as the event_category group reads it.
+function FakeEngine:set_objective_event_type(event_type)
+	local mission_objective_system = {
+		objective_event_type = function() return event_type end,
+	}
+	Managers.state.extension = {
+		has_system = function(_, name) return name == "mission_objective_system" end,
+		system = function() return mission_objective_system end,
+	}
+end
+
 -- Sets the mission the game's mechanism data names, as the client learns it on the way into a mission, with its template.
 -- `fields`, if given, are added to the template, as in set_mission().
 function FakeEngine:set_mechanism_mission(name, fields)

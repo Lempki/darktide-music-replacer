@@ -973,7 +973,32 @@ return {
 			{
 				setting_id = "event_music",
 				type = "group",
-				sub_widgets = joined(intensity_settings("event"), {
+				sub_widgets = joined({
+					{
+						setting_id = "mid_event_music",
+						type = "checkbox",
+						tooltip = "mid_event_music_tooltip",
+						default_value = true,
+					},
+					{
+						setting_id = "end_event_music",
+						type = "checkbox",
+						tooltip = "end_event_music_tooltip",
+						default_value = true,
+					},
+					{
+						setting_id = "escape_event_music",
+						type = "checkbox",
+						tooltip = "escape_event_music_tooltip",
+						default_value = true,
+					},
+					{
+						setting_id = "operation_event_music",
+						type = "checkbox",
+						tooltip = "operation_event_music_tooltip",
+						default_value = true,
+					},
+				}, intensity_settings("event"), {
 					{
 						setting_id = "event_hold_seconds",
 						type = "numeric",

@@ -1816,6 +1816,10 @@ local RESOLVING_SETTINGS = {
 	captain_boss_music = true,
 	daemonhost_boss_music = true,
 	weakened_boss_music = true,
+	mid_event_music = true,
+	end_event_music = true,
+	escape_event_music = true,
+	operation_event_music = true,
 	source_meat_grinder = true,
 	meat_grinder_situation = true,
 	-- Menu takes over or leaves the situation underneath playing by its choice and its songs.
