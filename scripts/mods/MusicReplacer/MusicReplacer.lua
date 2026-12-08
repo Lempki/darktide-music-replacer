@@ -208,6 +208,9 @@ local function situation_share(context_name)
 	return type(percent) == "number" and percent / 100 or 1
 end
 
+-- How much of a resumed looping song has to be left after its fade-in, or it starts over from its beginning.
+local LOOP_RESUME_MARGIN_SECONDS = 1
+
 -- A situation's own Fade Length in seconds while its Own Fade Length is on, else nil, so the Playback setting decides.
 local function situation_fade_seconds(context_name)
 	if not (context_name and mod:get("own_fade_" .. context_name)) then
@@ -813,6 +816,18 @@ play_context = function(context_name, is_new_context)
 	silence_game_music(context_name)
 
 	local track = { file_path = file_path, duration = duration, is_only_file = is_only_file, start_position = start_position, fade_in = is_new_context }
+
+	-- A song's ending is often near silence, so a looping song resumed there fades in unheard, and the loop brings its start in loud.
+	-- So one with less than LOOP_RESUME_MARGIN_SECONDS left after its fade-in starts over from its beginning instead.
+	if start_position and duration and plays_looping(is_only_file, context_name) then
+		local fade_seconds = situation_fade_seconds(context_name) or mod:get("fade_seconds")
+		local seconds_left = (duration - start_position) / speed_for(context_name)
+		if seconds_left < fade_seconds + LOOP_RESUME_MARGIN_SECONDS then
+			log(string.format("[resume] %s: %s has %.1fs left, so it starts over instead of fading in over its ending",
+				context_name, file_path, seconds_left))
+			track.start_position = 0
+		end
+	end
 
 	-- A lone song that the new context's folder holds alone too keeps playing instead of starting over.
 	-- The player put the same song in both folders, so it is one piece of music across both contexts.

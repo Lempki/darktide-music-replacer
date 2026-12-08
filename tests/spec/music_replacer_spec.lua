@@ -3000,7 +3000,7 @@ describe("MusicReplacer.lua Repeat Song", function()
 
 	it("keeps a looping song's place in its last seconds, so the situation returns to it", function()
 		local harness = in_mission({ repeat_song = true })
-		harness.client.position = 298
+		harness.client.position = 296
 
 		harness:fight(true)
 		harness:settle()
@@ -3009,7 +3009,35 @@ describe("MusicReplacer.lua Repeat Song", function()
 		harness:settle()
 
 		assert_equal(harness:playing(), "explore/x.mp3")
-		assert_equal(harness:last_play().opts.start_position, 298)
+		assert_equal(harness:last_play().opts.start_position, 296)
+	end)
+
+	-- A song's ending is often near silence, so a resume there faded in unheard and the loop's start came in at full volume.
+	it("starts a looping song over when less than a second of it would be left after its fade-in", function()
+		local harness = in_mission({ repeat_song = true })
+		harness.client.position = 297.5
+
+		harness:fight(true)
+		harness:settle()
+		harness:fight(false)
+		harness:wait(8)
+		harness:settle()
+
+		assert_equal(harness:playing(), "explore/x.mp3")
+		assert_equal(harness:last_play().opts.start_position, 0)
+	end)
+
+	it("measures the time left after the fade-in by the situation's own Fade Length", function()
+		local harness = in_mission({ repeat_song = true, own_fade_explore = true, fade_seconds_explore = 5 })
+		harness.client.position = 295
+
+		harness:fight(true)
+		harness:settle()
+		harness:fight(false)
+		harness:wait(8)
+		harness:settle()
+
+		assert_equal(harness:last_play().opts.start_position, 0)
 	end)
 
 	it("loops a paused song once it resumes", function()
