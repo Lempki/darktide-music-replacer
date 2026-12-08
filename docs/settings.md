@@ -182,7 +182,7 @@ By default, Horde plays while the game reports a horde, as the game's own horde 
 
 ## Event Music
 
-Event plays while the game plays its event music for an objective, as the game's own event music does. The game reports an event's intensity too: high as the event starts and while its progress moves on, and low once nothing has moved it on for about 80 seconds, such as while a decoder is blocked. Effects at High Intensity and Effects at Low Intensity change Event's effects with it, and Intensity Hold and Intensity Fade smooth that change. Event Music Hold keeps Event through the moments the game stops reporting an event between its stages.
+Event plays while the game plays its event music for an objective, as the game's own event music does. The game reports an event's intensity too. Kill, demolition, and carrying objectives start high, and hacking and collecting objectives start low. Every objective turns high while its progress moves on, and low a while after its progress stops, sooner while a decoder is blocked. Effects at High Intensity and Effects at Low Intensity change Event's effects with it, and Intensity Hold and Intensity Fade smooth that change. Event Music Hold keeps Event through the moments the game stops reporting an event between its stages.
 
 | Setting | Default | What it does |
 |---|---|---|

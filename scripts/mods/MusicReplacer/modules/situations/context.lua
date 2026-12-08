@@ -147,7 +147,9 @@ local event_intensity = nil -- The event_intensity group's "high" or "low", whic
 --	* horde follows the game's horde state, "horde_high" from 10 enemies after the team and "horde_low" from 5 to 9.
 --	  The game drops to "None" for a moment whenever few enemies are on the player, which leaves the horde as it was.
 --	* event follows the event_intensity group.
---	  The game turns it high whenever an objective or a zone starts, and lets it fall to low over about 80 seconds.
+--	  The game counts it in seconds, which run down, and reports high while any are left.
+--	  Starting a kill, demolition, or luggable objective adds 80, while a decode or zone objective adds none and a collect one takes 80 away.
+--	  Progress on the objective adds more, as does a decoder that starts moving, and a blocked decoder takes 30 away.
 --	  Only during an event does it say something about the music, as whether the event's progress moves on.
 --	  Elsewhere it flips several times a mission, which would switch folders mid-song.
 local INTENSITIES = {

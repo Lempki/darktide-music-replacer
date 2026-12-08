@@ -1232,7 +1232,7 @@ local strings = {
 	},
 	event_effects_high_tooltip = {
 		en = "The effect profile in the Effects group that Event's songs play through while the game reports the event at high intensity. " ..
-			"The game turns it high as an event starts and while its progress moves on.\n\n" ..
+			"Kill, demolition, and carrying objectives start high, and every objective turns high while its progress moves on.\n\n" ..
 			highlight("Same as Event") .. " plays Event's own " .. highlight("Effects") .. " in Music per Situation.",
 	},
 	event_effects_low = {
@@ -1240,7 +1240,7 @@ local strings = {
 	},
 	event_effects_low_tooltip = {
 		en = "The effect profile in the Effects group that Event's songs play through while the game reports the event at low intensity. " ..
-			"The game lets it fall to low over about 80 seconds once nothing moves the event on, such as while a decoder is blocked. " ..
+			"Hacking and collecting objectives start low, and every objective turns low a while after its progress stops, sooner while a decoder is blocked. " ..
 			"Event keeps the last intensity until it is over.\n\n" ..
 			highlight("Same as Event") .. " plays Event's own " .. highlight("Effects") .. " in Music per Situation.",
 	},
