@@ -1051,13 +1051,15 @@ local strings = {
 		en = "Horde Music",
 	},
 	horde_follows = {
-		en = "Horde Follows",
+		en = "Horde Detection",
 	},
 	horde_follows_tooltip = {
-		en = "What " .. highlight("Horde") .. " follows.\n\n" ..
+		en = "How the mod tells when " .. highlight("Horde") .. " plays, and at which intensity.\n\n" ..
 			highlight("Like the Game") .. " plays Horde while the game reports a horde, as the game's own horde music does. " ..
-			"The game drops that report for a moment mid-horde, which " .. highlight("Horde Music Hold") .. " covers.\n\n" ..
+			"The game reports it at high intensity with 10 or more enemies in the level after your team, and at low intensity with 5 to 9. " ..
+			"It drops that report for a moment mid-horde, which " .. highlight("Horde Music Hold") .. " covers.\n\n" ..
 			highlight("Enemies Near") .. " plays Horde while enough enemies of a horde near you are after your team, " ..
+			"at high intensity from " .. highlight("High Intensity Enemies") .. " of them, " ..
 			"and shows the settings for how many, how near, and which groups count.",
 	},
 	horde_follows_game = {
@@ -1099,28 +1101,40 @@ local strings = {
 			"Once started, Horde plays until none of them within " .. highlight("Horde Distance") .. " are after your team.\n\n" ..
 			"The default, " .. highlight("5") .. ", is the number of enemies the game's own horde music starts at.",
 	},
+	horde_high_enemies = {
+		en = "High Intensity Enemies",
+	},
+	horde_high_enemies_tooltip = {
+		en = "How many enemies of a horde after your team have to be within " .. highlight("Horde Distance") .. " for " ..
+			highlight("Horde") .. " to play at high intensity, for " .. highlight("Effects at High Intensity") .. " and the " ..
+			"high_intensity folder. With fewer, it plays at low intensity.\n\n" ..
+			"The default, " .. highlight("10") .. ", is the number of enemies the game reports a horde at high intensity from.",
+	},
 	horde_distance_meters = {
 		en = "Horde Distance",
 	},
 	horde_distance_meters_tooltip = {
-		en = "How close a horde's enemies after your team have to be to count for " .. highlight("Horde Enemies") .. ". " ..
+		en = "How close a horde's enemies after your team have to be to count for " .. highlight("Horde Enemies") .. " and " ..
+			highlight("High Intensity Enemies") .. ". " ..
 			"A horde on your teammates farther away leaves your music as it is.",
 	},
 	horde_effects_high = {
 		en = "Effects at High Intensity",
 	},
 	horde_effects_high_tooltip = {
-		en = "The effect profile in the Effects group that Horde's songs play through while the game reports the horde at high intensity, " ..
-			"with 10 or more enemies in the level after your team. Every horde starts at high intensity.\n\n" ..
+		en = "The effect profile in the Effects group that Horde's songs play through while the horde is at high intensity. " ..
+			"Under " .. highlight("Like the Game") .. ", that is with 10 or more enemies in the level after your team, which every horde starts at. " ..
+			"Under " .. highlight("Enemies Near") .. ", it is from " .. highlight("High Intensity Enemies") .. " near you.\n\n" ..
 			highlight("Same as Horde") .. " plays Horde's own " .. highlight("Effects") .. " in Music per Situation.",
 	},
 	horde_effects_low = {
 		en = "Effects at Low Intensity",
 	},
 	horde_effects_low_tooltip = {
-		en = "The effect profile in the Effects group that Horde's songs play through while the game reports the horde at low intensity, " ..
-			"with 5 to 9 enemies in the level after your team, as the horde thins out. " ..
-			"Horde keeps the last intensity until it is over, also while the game reports neither.\n\n" ..
+		en = "The effect profile in the Effects group that Horde's songs play through while the horde is at low intensity. " ..
+			"Under " .. highlight("Like the Game") .. ", that is with 5 to 9 enemies in the level after your team, as the horde thins out. " ..
+			"Under " .. highlight("Enemies Near") .. ", it is with fewer than " .. highlight("High Intensity Enemies") .. " near you. " ..
+			"Horde keeps the last intensity until it is over.\n\n" ..
 			highlight("Same as Horde") .. " plays Horde's own " .. highlight("Effects") .. " in Music per Situation.",
 	},
 	horde_effects_same = {
@@ -1130,9 +1144,10 @@ local strings = {
 		en = "Intensity Hold",
 	},
 	horde_intensity_hold_seconds_tooltip = {
-		en = "How long the game has to report a horde at low intensity before Horde turns low. " ..
+		en = "How long a horde has to be at low intensity before Horde turns low. " ..
 			"A horde turns high again at once. " ..
-			"Around 10 enemies the game flips between high and low every second or two, so a hold keeps the music from switching back and forth.\n\n" ..
+			"Around the high intensity count, the enemies flip it between high and low every second or two, " ..
+			"so a hold keeps the music from switching back and forth.\n\n" ..
 			"Set to " .. highlight("0") .. " to follow every flip.",
 	},
 	horde_intensity_fade_seconds = {

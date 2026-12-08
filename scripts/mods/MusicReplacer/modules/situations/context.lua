@@ -56,11 +56,12 @@
 --	  It resolves "horde", below bosses, and outside an Expedition.
 --	* `horde` holds for `horde_hold_seconds` after the horde ends.
 --	  Once that hold runs out, the enemies near the player decide, with no combat hold added on top.
---	* While Horde plays, its intensity is the last of "horde_high" and "horde_low" the game reported, as "high" or "low".
+--	* While Horde plays, its intensity is "high" or "low", the last one reported.
+--	  With `horde_follows` at "game", it is the game's "horde_high" or "horde_low".
+--	  With it at "near", it is "high" from `horde_high_enemies` enemies of one horde near the player, and "low" below that.
 --	  It names an override folder and picks the effects of Effects at High or Effects at Low.
---	  It rises to high at once, and drops to low only once the game's low has lasted `horde_intensity_hold_seconds`.
+--	  It rises to high at once, and drops to low only once low has lasted `horde_intensity_hold_seconds`.
 --	* While Event or Mortis Trials Wave plays, its intensity follows event_intensity the same way, with `event_intensity_hold_seconds`.
---	  A horde the game reports nothing for, such as a patrol under Enemies Near, has none.
 --	* A `music_combat` value outside KNOWN_COMBAT_STATES is one the mod does not know, so its meaning is unknown.
 --	  Below the last stand, Mortis Trials, the Expedition extraction, and events, it resolves no context.
 --	  So the game's music plays instead of an explore song silencing it.
@@ -146,6 +147,7 @@ local event_intensity = nil -- The event_intensity group's "high" or "low", whic
 -- The game flips between high and low every second or two, so only a drop that lasts the hold counts, while a rise counts at once.
 --	* horde follows the game's horde state, "horde_high" from 10 enemies after the team and "horde_low" from 5 to 9.
 --	  The game drops to "None" for a moment whenever few enemies are on the player, which leaves the horde as it was.
+--	  Under Enemies Near it follows the count of the horde near the player instead, against `horde_high_enemies`.
 --	* event follows the event_intensity group.
 --	  The game counts it in seconds, which run down, and reports high while any are left.
 --	  Starting a kill, demolition, or luggable objective adds 80, while a decode or zone objective adds none and a collect one takes 80 away.
@@ -170,6 +172,7 @@ local finished_bosses = {}
 local boss_near_order = 0 -- Counts up with every boss that comes near, so the first one can be found.
 local is_fight_near = false -- True while enough enemies near the player are after the team, by the Combat Music settings.
 local is_horde_near = false -- True while enough enemies of one horde near the player are after the team, by the Horde Music settings.
+local horde_near_count = 0 -- The enemies of the largest counted kind near the player at the last read, by the Horde Music settings.
 local is_held = false -- True while an enemy holds the player, or a teammate who counts, by the Combat Music settings.
 local is_hit_now = false -- True only while the context resolves for a hit, a dodge, or a suppressing shot that starts combat.
 -- The enemies after the team within Combat Distance at the last read, as { count, after_you, meters }, or nil with nothing to read.
@@ -829,12 +832,19 @@ local function resolve(mod)
 	return "explore"
 end
 
--- The intensity the game reports now for the intensity named `name`, "high", "low", or nil when it reports neither.
-local function reported_intensity(name)
-	if name == "horde" then
+-- The intensity reported now for the intensity named `name`, "high", "low", or nil when neither is.
+-- Under Enemies Near, the horde's comes from the same count that starts it, high from High Intensity Enemies of one kind.
+local function reported_intensity(mod, name)
+	if name ~= "horde" then
+		return event_intensity
+	end
+	if mod:get("horde_follows") ~= "near" then
 		return HORDE_INTENSITIES[fight_state()]
 	end
-	return event_intensity
+	if not is_horde_near then
+		return nil
+	end
+	return horde_near_count >= mod:get("horde_high_enemies") and "high" or "low"
 end
 
 -- Keeps the intensity named `name` by what the game reports while `situation` is one of its situations, even under Menu.
@@ -844,7 +854,7 @@ local function follow_intensity(mod, name, situation)
 	local intensity = INTENSITIES[name]
 	local value = nil
 	if intensity.situations[situation] then
-		local reported = reported_intensity(name)
+		local reported = reported_intensity(mod, name)
 		value = intensity.value
 		if reported == "high" then
 			value = "high"
@@ -1150,6 +1160,7 @@ local function track_transition(mod, group_name, current, new_state)
 			-- The next read of the enemies starts the fight again if one goes on.
 			is_fight_near = false
 			is_horde_near = false
+			horde_near_count = 0
 			is_held = false
 			-- A new zone starts fresh, not partway through the last hold.
 			for _, hold in ipairs(HOLDS) do
@@ -1576,7 +1587,7 @@ end
 -- A fight starts once at least Combat Enemies of them are within the Combat Distance, outside an Expedition.
 -- With Counts For set to Only You, only the enemies after the player count.
 -- It goes on until none of them are left within that distance, so the last few enemies of a fight still play Combat.
--- A horde follows the same read while Horde Follows is Enemies Near, as read_horde_near describes.
+-- A horde follows the same read while Horde Detection is Enemies Near, as read_horde_near describes.
 -- The settings apply at the next read, so moving a slider mid-fight takes effect at once.
 function Context.on_enemies(mod, enemies)
 	-- The hub has a level and a player unit, so the reader counts there too, but no enemy is ever after the team in it.
@@ -1584,13 +1595,17 @@ function Context.on_enemies(mod, enemies)
 		enemies = false
 	end
 
+	local intensity_before = reported_intensity(mod, "horde")
 	local is_horde_near_now, horde_count = read_horde_near(mod, enemies)
+	horde_near_count = horde_count
 	local is_horde_changed = is_horde_near_now ~= is_horde_near
 	if is_horde_changed then
 		is_horde_near = is_horde_near_now
 		-- Only the setting in use logs, so the log shows the horde that decides the music.
 		is_horde_changed = mod:get("horde_follows") == "near"
 	end
+	-- A count that crosses High Intensity Enemies changes the horde's intensity, which resolving follows.
+	local is_intensity_changed = reported_intensity(mod, "horde") ~= intensity_before
 	if is_horde_changed then
 		log_detail(string.format("[horde] %s, %d enemies of one horde within %d m are after %s",
 			is_horde_near and "started" or "quiet", horde_count, mod:get("horde_distance_meters"),
@@ -1614,7 +1629,7 @@ function Context.on_enemies(mod, enemies)
 	local enemies_needed = is_fight_near and 1 or mod:get("combat_enemies")
 	local is_fight_near_now = enemies ~= false and mission_mode ~= "expeditions" and count >= enemies_needed
 	if is_fight_near_now == is_fight_near then
-		if is_horde_changed then
+		if is_horde_changed or is_intensity_changed then
 			recompute(mod)
 		end
 		return

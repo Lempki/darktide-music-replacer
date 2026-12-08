@@ -869,7 +869,7 @@ return {
 						default_value = "game",
 						options = {
 							{ text = "horde_follows_game", value = "game" },
-							{ text = "horde_follows_near", value = "near", show_widgets = { 1, 2, 3, 4, 5 } },
+							{ text = "horde_follows_near", value = "near", show_widgets = { 1, 2, 3, 4, 5, 6 } },
 						},
 						sub_widgets = {
 							{
@@ -901,6 +901,15 @@ return {
 								-- The game's own horde music starts at 5 aggroed enemies.
 								default_value = 5,
 								range = { 1, 30 },
+								decimals_number = 0,
+							},
+							{
+								setting_id = "horde_high_enemies",
+								type = "numeric",
+								tooltip = "horde_high_enemies_tooltip",
+								-- The game's own horde music turns high at 10 aggroed enemies.
+								default_value = 10,
+								range = { 1, 60 },
 								decimals_number = 0,
 							},
 							{

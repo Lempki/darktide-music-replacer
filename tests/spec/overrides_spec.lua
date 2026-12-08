@@ -355,12 +355,40 @@ describe("context.lua override names", function()
 		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "horde"), { "fm_cargo" })
 	end)
 
-	it("offers no intensity to a horde the game reports nothing for", function()
-		local harness = in_mission(nil, { horde_follows = "near" })
+	it("takes a horde's intensity from its enemies near you under Enemies Near, high from High Intensity Enemies", function()
+		local harness = in_mission(nil, { horde_follows = "near", horde_high_enemies = 8 })
 
 		harness:horde(5)
 		assert_equal(harness:current(), "horde")
-		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "horde"), { "fm_cargo" })
+		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "horde"), { "low_intensity", "fm_cargo" })
+
+		harness:horde(8)
+		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "horde"), { "high_intensity", "fm_cargo" })
+
+		-- A drop below the count waits out Intensity Hold, as the game's low does.
+		harness:horde(7)
+		harness:wait(4.9)
+		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "horde"), { "high_intensity", "fm_cargo" })
+		harness:wait(0.2)
+		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "horde"), { "low_intensity", "fm_cargo" })
+	end)
+
+	it("ignores the game's horde state for the intensity under Enemies Near", function()
+		local harness = in_mission(nil, { horde_follows = "near" })
+
+		harness:state("music_combat", "horde_high")
+		harness:horde(5)
+
+		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "horde"), { "low_intensity", "fm_cargo" })
+	end)
+
+	it("follows a change of High Intensity Enemies at once during a horde", function()
+		local harness = in_mission(nil, { horde_follows = "near" })
+		harness:horde(6)
+
+		harness:set_setting("horde_high_enemies", 6)
+
+		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "horde"), { "high_intensity", "fm_cargo" })
 	end)
 
 	it("offers no circumstance or intensity to a context that belongs to no one mission", function()

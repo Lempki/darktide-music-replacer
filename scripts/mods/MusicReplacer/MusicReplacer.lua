@@ -1828,6 +1828,7 @@ end
 -- Settings that decide how the context resolves, so it resolves again when one changes.
 local RESOLVING_SETTINGS = {
 	horde_follows = true,
+	horde_high_enemies = true,
 	captain_boss_music = true,
 	daemonhost_boss_music = true,
 	weakened_boss_music = true,
