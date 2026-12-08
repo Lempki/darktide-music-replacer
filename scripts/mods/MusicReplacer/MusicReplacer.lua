@@ -311,13 +311,17 @@ end
 -- A stored value the dropdown no longer offers plays Global, as does a situation with no Effects choice.
 local PROFILE_CHOICES = { global = GLOBAL_PROFILE, profile_1 = 1, profile_2 = 2, profile_3 = 3 }
 
+-- The situations with Effects at High Intensity and Effects at Low Intensity, each named as its intensity in context.lua.
+-- Mortis Trials Wave follows the event's intensity in its folders only, so it has none.
+local INTENSITY_EFFECTS_SITUATIONS = { horde = true, event = true }
+
 -- The effect profile the situation's songs play through, or nil while its Effects choice is None.
 local function profile_for(context_name)
 	local choice = context_name and mod:get("effects_" .. context_name)
 
-	-- Horde's own choice gives way to Effects at High or Effects at Low once the game has reported the horde's intensity.
-	local intensity = context_name == "horde" and Context.horde_intensity() or nil
-	local intensity_choice = intensity and mod:get("horde_effects_" .. intensity)
+	-- Horde's and Event's own choice gives way to Effects at High or Effects at Low once the game has reported their intensity.
+	local intensity = INTENSITY_EFFECTS_SITUATIONS[context_name] and Context.intensity(context_name) or nil
+	local intensity_choice = intensity and mod:get(context_name .. "_effects_" .. intensity)
 	if intensity_choice and intensity_choice ~= "same" then
 		choice = intensity_choice
 	end
@@ -377,7 +381,13 @@ local function describe_effects(effects, speed)
 end
 
 -- The settings that pick Horde's effects at the game's high or low horde intensity.
-local HORDE_EFFECTS_SETTINGS = { horde_effects_high = true, horde_effects_low = true }
+-- The settings that pick a situation's effects at the game's high or low intensity, by setting, with the situation each belongs to.
+local INTENSITY_EFFECTS_SETTINGS = {
+	horde_effects_high = "horde",
+	horde_effects_low = "horde",
+	event_effects_high = "event",
+	event_effects_low = "event",
+}
 
 -- Plays the song playing now with the effects and speed its situation plays with now, and logs them.
 -- With `seconds`, the song crossfades into the effects and glides to the speed over that long, and otherwise it changes at once.
@@ -1610,12 +1620,12 @@ Context.on_under_menu_change(function()
 	end
 end)
 
--- Horde's song crossfades between Effects at High and Effects at Low as the game reports the horde stronger or weaker.
--- The intensity clears only once Horde is over, when the next situation's song brings its own effects.
+-- Horde's and Event's song crossfades between Effects at High and Effects at Low as the game reports their intensity higher or lower.
+-- An intensity clears only once its situation is over, when the next situation's song brings its own effects.
 -- A switch of override folder follows through the regular check for those.
-Context.on_horde_intensity_change(function(intensity)
-	if intensity and current_context == "horde" and not has_pending_change then
-		follow_effects(mod:get("horde_intensity_fade_seconds"))
+Context.on_intensity_change(function(name, value)
+	if value and current_context == name and INTENSITY_EFFECTS_SITUATIONS[name] and not has_pending_change then
+		follow_effects(mod:get(name .. "_intensity_fade_seconds"))
 	end
 end)
 
@@ -1847,7 +1857,7 @@ mod.on_setting_changed = function(setting_id)
 	elseif setting_id == "repeat_song" or setting_id == "repeat_" .. tostring(current_context) then
 		apply_repeat_song()
 	elseif setting_id == "effects_" .. tostring(current_context)
-		or (current_context == "horde" and HORDE_EFFECTS_SETTINGS[setting_id])
+		or (current_context ~= nil and INTENSITY_EFFECTS_SETTINGS[setting_id] == current_context)
 		or (profile_base and PROFILE_ROUTING_SETTINGS[profile_base]) then
 		-- The song playing now follows at once, so the player hears what the choice does.
 		follow_effects()

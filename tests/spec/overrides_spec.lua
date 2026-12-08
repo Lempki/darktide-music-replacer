@@ -303,16 +303,19 @@ describe("context.lua override names", function()
 		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "explore"), { "fm_cargo", "havoc" })
 	end)
 
-	it("offers the event's intensity only to Event and Mortis Trials Wave, since the game sets it all through a mission", function()
+	it("offers the event's intensity only while an event plays, since the game sets it all through a mission", function()
 		local harness = in_mission()
 		harness:state("event_intensity", "high")
 
 		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "explore"), { "fm_cargo" })
 		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "combat"), { "fm_cargo" })
-		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "mortis_trials_wave"), { "high_intensity", "fm_cargo" })
+		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "event"), { "fm_cargo" })
+
+		harness:state("music_objective", "fortification_event")
+		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "event"), { "fortification_event", "high_intensity", "fm_cargo" })
 	end)
 
-	it("offers the event's intensity after the event's kind, for as long as the game sets it", function()
+	it("offers the event's intensity after the event's kind, turning low once low has lasted Intensity Hold, until the event is over", function()
 		local harness = in_mission()
 
 		harness:state("music_objective", "fortification_event")
@@ -320,10 +323,17 @@ describe("context.lua override names", function()
 		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "event"), { "fortification_event", "high_intensity", "fm_cargo" })
 
 		harness:state("event_intensity", "low")
+		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "event"), { "fortification_event", "high_intensity", "fm_cargo" })
+		harness:wait(5.1)
 		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "event"), { "fortification_event", "low_intensity", "fm_cargo" })
 
 		harness:state("event_intensity", "None")
-		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "event"), { "fortification_event", "fm_cargo" })
+		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "event"), { "fortification_event", "low_intensity", "fm_cargo" })
+
+		harness:state("music_objective", "None")
+		harness:wait(8.1)
+		assert_equal(harness:current(), "explore")
+		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "event"), { "fm_cargo" })
 	end)
 
 	it("offers the horde's intensity to Horde, keeping the last one through the game's drop-outs until Horde is over", function()

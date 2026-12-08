@@ -14,14 +14,16 @@ What changes for players in each release of Music Replacer. The format follows [
 * Suppression Starts Combat, in Combat Music, lets being suppressed by enemy fire start Combat too.
 * Disables Start Combat, in Combat Music, plays Combat for as long as an enemy holds you, as a Trapper's net or a Hound's pounce does.
 * Effects at High Intensity and Effects at Low Intensity, in Horde Music, play Horde through another effect profile as the game reports the horde at full strength or thinning out. Intensity Hold waits out the game's quick flips before Horde turns low, and Intensity Fade crossfades the effects and glides the speed instead of switching at once. Horde's override folders can be named `high_intensity` and `low_intensity` too, as Event's already can.
+* Event Music has the same four settings for the event's intensity: Effects at High Intensity, Effects at Low Intensity, Intensity Hold, and Intensity Fade.
 * Counts For, in Combat Music, chooses whose fight Combat follows: Your Team, as before, or Only You, which counts only the enemies after you.
 * The debug overlay comes in three sections, the situation, the song, and the mission, which Show Situation, Show Song, and Show Mission under Debug Overlay each show or hide. Show Mission starts off, so the overlay shows the situation and the song as before. Its key and Debug Overlay still hide all of it, and keep the sections you chose. The Waiting row now sits with the situation.
 
 ### Changes
 
+* Event's `high_intensity` and `low_intensity` override folders turn low only once the game's low has lasted Intensity Hold, 5 seconds by default, and keep the last intensity until the event is over. Before, the folder switched with every flip of the game's intensity.
 * Combat starts once enemies near you are after your team, 3 within 30 m by default, which Combat Enemies and Combat Distance in the new Combat Music group change, and plays until none of them are left. Before, Combat followed the game's combat state, which turns on for an enemy far away that targets you, as while you wait at the start for your team, and drops out in the lulls of a fight, which switched to Explore and back.
 * Horde Follows, in the new Horde Music group, can make Horde follow the enemies of a horde near you instead of the game's horde state, 5 within 30 m by default. Counts For, Hound Packs Count, Patrols Count, Horde Enemies, and Horde Distance set what counts, and show while Enemies Near is chosen. Like the Game, the default, plays Horde as before.
-* Combat Music Hold and Horde Music Hold are now at the end of Combat Music and Horde Music, and keep the values you set. Horde Music Hold's default is now 8 seconds, as long as the other holds, so Horde no longer switches away and back between a horde's groups.
+* Combat Music Hold, Horde Music Hold, and Event Music Hold are now at the end of Combat Music, Horde Music, and the new Event Music, and keep the values you set. The Music Holds group is gone. Horde Music Hold's default is now 8 seconds, as long as the other holds, so Horde no longer switches away and back between a horde's groups.
 * Menu Volume is now Lowered Volume, and keeps the value you set. The debug overlay's Ducked marker is now Lowered, the same as the setting. It lights up blue, apart from the gold Loudness marker, and says why the music is lowered: Menu or Dialogue.
 
 ### Fixes

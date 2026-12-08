@@ -59,6 +59,7 @@
 --	* While Horde plays, its intensity is the last of "horde_high" and "horde_low" the game reported, as "high" or "low".
 --	  It names an override folder and picks the effects of Effects at High or Effects at Low.
 --	  It rises to high at once, and drops to low only once the game's low has lasted `horde_intensity_hold_seconds`.
+--	* While Event or Mortis Trials Wave plays, its intensity follows event_intensity the same way, with `event_intensity_hold_seconds`.
 --	  A horde the game reports nothing for, such as a patrol under Enemies Near, has none.
 --	* A `music_combat` value outside KNOWN_COMBAT_STATES is one the mod does not know, so its meaning is unknown.
 --	  Below the last stand, Mortis Trials, the Expedition extraction, and events, it resolves no context.
@@ -136,18 +137,22 @@ local expedition_fight_level = nil -- The music_combat value of the Expedition f
 local circumstance = nil -- The mission's circumstance as the game's music hears it, such as "darkness_01", or nil for none.
 local event_intensity = nil -- The event_intensity group's "high" or "low", which the game sets all through a level, else nil.
 
--- The contexts whose override folders can name the event's intensity.
--- The game turns it high whenever an objective or a zone starts, and lets it fall to low over about 80 seconds.
--- Only during an event does it say something about the music, as whether the event's progress moves on.
--- Elsewhere it flips several times a mission, which would switch folders mid-song.
-local INTENSITY_CONTEXTS = { event = true, mortis_trials_wave = true }
--- "high" or "low", the horde state the game last reported while Horde plays, kept until Horde is over, else nil.
--- The game drops to "None" for a moment whenever few enemies are on the player, which leaves the horde as it was.
-local horde_intensity = nil
+-- The intensities the mod follows, by name, each "high" or "low" while its situations play, else nil.
+-- `situations` are the contexts it applies to, and `hold_setting_id` the setting a drop from high to low waits for.
+-- `value` is the intensity now, kept until its situations are over, and `drop_seconds` the wait left before it turns low, or nil.
+-- The game flips between high and low every second or two, so only a drop that lasts the hold counts, while a rise counts at once.
+--	* horde follows the game's horde state, "horde_high" from 10 enemies after the team and "horde_low" from 5 to 9.
+--	  The game drops to "None" for a moment whenever few enemies are on the player, which leaves the horde as it was.
+--	* event follows the event_intensity group.
+--	  The game turns it high whenever an objective or a zone starts, and lets it fall to low over about 80 seconds.
+--	  Only during an event does it say something about the music, as whether the event's progress moves on.
+--	  Elsewhere it flips several times a mission, which would switch folders mid-song.
+local INTENSITIES = {
+	horde = { situations = { horde = true }, hold_setting_id = "horde_intensity_hold_seconds", value = nil, drop_seconds = nil },
+	event = { situations = { event = true, mortis_trials_wave = true }, hold_setting_id = "event_intensity_hold_seconds",
+		value = nil, drop_seconds = nil },
+}
 local HORDE_INTENSITIES = { horde_high = "high", horde_low = "low" }
--- Seconds left before a high horde turns low, from the game's first report of low, or nil while no drop waits.
--- The game flips between high and low every second or two around 10 enemies, so only a drop that lasts the hold counts.
-local horde_drop_seconds = nil
 local state_moment = nil -- The moment music_game_state names now, or named less than MOMENT_GRACE_SECONDS ago, else nil.
 local state_moment_grace = 0 -- Seconds left of state_moment once the game state has moved on, else 0.
 local mission_outcome = nil -- "victory" or "defeat" from that game state until the next level starts, else nil.
@@ -451,7 +456,7 @@ local has_songs = function() return false end
 
 local under_menu = nil -- The situation Menu plays over while it has taken over, or nil.
 local under_menu_listeners = {}
-local horde_intensity_listeners = {}
+local intensity_listeners = {}
 local named_menu_views = "" -- The views that named the open menu at the last update, joined into one text.
 
 local VIEWS_PATH = "scripts/ui/views/views"
@@ -788,45 +793,57 @@ local function resolve(mod)
 	return "explore"
 end
 
--- Keeps horde_intensity by the game's horde state while `situation` is Horde, even under Menu, and tells its listeners of a change.
--- A rise to high follows at once, and a drop to low only once horde_intensity_hold_seconds have passed since the game reported it.
-local function follow_horde_intensity(mod, situation)
-	local intensity = nil
-	if situation == "horde" then
-		local reported = HORDE_INTENSITIES[fight_state()]
-		intensity = horde_intensity
+-- The intensity the game reports now for the intensity named `name`, "high", "low", or nil when it reports neither.
+local function reported_intensity(name)
+	if name == "horde" then
+		return HORDE_INTENSITIES[fight_state()]
+	end
+	return event_intensity
+end
+
+-- Keeps the intensity named `name` by what the game reports while `situation` is one of its situations, even under Menu.
+-- It tells the listeners of a change.
+-- A rise to high follows at once, and a drop to low only once its hold has passed since the game reported low.
+local function follow_intensity(mod, name, situation)
+	local intensity = INTENSITIES[name]
+	local value = nil
+	if intensity.situations[situation] then
+		local reported = reported_intensity(name)
+		value = intensity.value
 		if reported == "high" then
-			intensity = "high"
-			horde_drop_seconds = nil
-		elseif horde_intensity ~= "high" then
-			intensity = reported or horde_intensity
-		elseif reported == "low" and not horde_drop_seconds then
-			horde_drop_seconds = mod:get("horde_intensity_hold_seconds") or 0
+			value = "high"
+			intensity.drop_seconds = nil
+		elseif intensity.value ~= "high" then
+			value = reported or intensity.value
+		elseif reported == "low" and not intensity.drop_seconds then
+			intensity.drop_seconds = mod:get(intensity.hold_setting_id) or 0
 		end
-		if intensity == "high" and horde_drop_seconds and horde_drop_seconds <= 0 then
-			intensity = "low"
-			horde_drop_seconds = nil
+		if value == "high" and intensity.drop_seconds and intensity.drop_seconds <= 0 then
+			value = "low"
+			intensity.drop_seconds = nil
 		end
 	else
-		horde_drop_seconds = nil
+		intensity.drop_seconds = nil
 	end
-	if intensity == horde_intensity then
+	if value == intensity.value then
 		return
 	end
 
-	horde_intensity = intensity
-	log_detail(string.format("[horde] intensity %s", tostring(intensity)))
-	for _, listener in ipairs(horde_intensity_listeners) do
-		local ok, err = pcall(listener, intensity)
+	intensity.value = value
+	log_detail(string.format("[%s] intensity %s", name, tostring(value)))
+	for _, listener in ipairs(intensity_listeners) do
+		local ok, err = pcall(listener, name, value)
 		if not ok then
-			listener_failed("could not follow a change in the horde's intensity", err)
+			listener_failed("could not follow a change in the " .. name .. "'s intensity", err)
 		end
 	end
 end
 
 local function recompute(mod)
 	local new_context = resolve(mod)
-	follow_horde_intensity(mod, new_context)
+	for name in pairs(INTENSITIES) do
+		follow_intensity(mod, name, new_context)
+	end
 
 	-- The situation underneath still resolves while Menu plays over it, so its holds and states keep up, and Menu knows what it silences.
 	-- It is set before Menu decides, since Menu's override folders that name it decide whether Menu has songs.
@@ -986,10 +1003,10 @@ function Context.override_keys(mod, context_name)
 		return keys
 	end
 
-	if event_intensity and INTENSITY_CONTEXTS[context_name] then
-		keys[#keys + 1] = event_intensity .. "_intensity"
-	elseif horde_intensity and context_name == "horde" then
-		keys[#keys + 1] = horde_intensity .. "_intensity"
+	for _, intensity in pairs(INTENSITIES) do
+		if intensity.value and intensity.situations[context_name] then
+			keys[#keys + 1] = intensity.value .. "_intensity"
+		end
 	end
 
 	if mission_name and not mission_is_hub then
@@ -1020,14 +1037,14 @@ function Context.on_under_menu_change(listener)
 	under_menu_listeners[#under_menu_listeners + 1] = listener
 end
 
--- "high" or "low" while Horde plays and the game has reported how strong the horde is, else nil.
-function Context.horde_intensity()
-	return horde_intensity
+-- The intensity named `name`, "horde" or "event": "high" or "low" while its situations play and the game has reported one, else nil.
+function Context.intensity(name)
+	return INTENSITIES[name].value
 end
 
--- `listener(intensity)` is called with Context.horde_intensity()'s new value whenever it changes.
-function Context.on_horde_intensity_change(listener)
-	horde_intensity_listeners[#horde_intensity_listeners + 1] = listener
+-- `listener(name, value)` is called with an intensity's name and its new value whenever Context.intensity() changes.
+function Context.on_intensity_change(listener)
+	intensity_listeners[#intensity_listeners + 1] = listener
 end
 
 -- Resolves again after a setting change.
@@ -1168,6 +1185,9 @@ local function track_transition(mod, group_name, current, new_state)
 			circumstance = new_state ~= "None" and new_state or nil
 		elseif group_name == "event_intensity" then
 			event_intensity = new_state ~= "None" and new_state or nil
+			-- It decides no context, but resolving follows it into the event's held intensity.
+			recompute(mod)
+			return
 		end
 
 		-- expeditions_intensity decides no context, but its listeners still need it, since the silencing forces it with music_combat.
@@ -1391,10 +1411,12 @@ function Context.update(mod, dt)
 
 	-- The drop waits through the game's own drop-outs too, since a horde that thins out keeps its last report until it ends.
 	-- Capped by its setting on every tick, as the holds are.
-	if horde_drop_seconds then
-		horde_drop_seconds = math.max(math.min(horde_drop_seconds, mod:get("horde_intensity_hold_seconds") or 0) - dt, 0)
-		if horde_drop_seconds == 0 then
-			recompute(mod)
+	for _, intensity in pairs(INTENSITIES) do
+		if intensity.drop_seconds then
+			intensity.drop_seconds = math.max(math.min(intensity.drop_seconds, mod:get(intensity.hold_setting_id) or 0) - dt, 0)
+			if intensity.drop_seconds == 0 then
+				recompute(mod)
+			end
 		end
 	end
 

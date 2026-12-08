@@ -180,15 +180,17 @@ By default, Horde plays while the game reports a horde, as the game's own horde 
 | Boss Distance | 80 m | How close a boss has to be for Boss Near to play, from 20 m to 160 m. It lets go once the boss is 40 m farther away than that, so moving back and forth at the edge keeps the music steady. The default is the distance the game's own boss music uses. Daemonhosts use Daemonhost Distance instead. |
 | Daemonhost Distance | 20 m | How close a daemonhost has to be for Boss Near to play, from 5 m to 80 m, with Boss Music for Daemonhosts on. It lets go once the daemonhost is 40 m farther away than that. The default is shorter than Boss Distance, since some levels keep you near a sleeping daemonhost for a long time. |
 
-## Music Holds
+## Event Music
 
-Each hold goes from 0 to 30 seconds. Set one to 0 to switch away at once. Combat Music Hold and Horde Music Hold are in [Combat Music](#combat-music) and [Horde Music](#horde-music).
-
-A hold is there for a signal that turns off and on again within what is one stretch of music. Boss and Boss Near need none. A boss's HP bar never drops while it lives, and a boss stays near until it is 40 m beyond its distance, which keeps that music steady by distance instead.
+Event plays while the game plays its event music for an objective, as the game's own event music does. The game reports an event's intensity too: high as the event starts and while its progress moves on, and low once nothing has moved it on for about 80 seconds, such as while a decoder is blocked. Effects at High Intensity and Effects at Low Intensity change Event's effects with it, and Intensity Hold and Intensity Fade smooth that change. Event Music Hold keeps Event through the moments the game stops reporting an event between its stages.
 
 | Setting | Default | What it does |
 |---|---|---|
-| Event Music Hold | 8 seconds | How long Event keeps playing after the game stops reporting an event. Some events drop that signal for a few seconds between their stages, so a short hold keeps the event's song from starting over at every stage. |
+| Effects at High Intensity | Same as Event | The effect profile Event's songs play through while the game reports the event at high intensity. Same as Event plays Event's own Effects in [Music per Situation](#music-per-situation). |
+| Effects at Low Intensity | Same as Event | The effect profile Event's songs play through while the game reports the event at low intensity. Event keeps the last intensity until it is over. Same as Event plays Event's own Effects in [Music per Situation](#music-per-situation). |
+| Intensity Hold | 5 seconds | How long the game has to report an event at low intensity before Event turns low, from 0 to 30 seconds. An event turns high again at once. The game can flip between high and low within seconds, so a hold keeps the music from switching back and forth. Mortis Trials waves follow it too, for their `high_intensity` and `low_intensity` folders. Set it to 0 to follow every flip. |
+| Intensity Fade | 0.5 seconds | How long the song playing takes to move from one intensity's effects to the other's, from 0 to 10 seconds. The effects crossfade, and the speed glides like a tape speeding up or slowing down. Between no effects and a profile, the effects switch at once unless your audio output runs at 48,000 Hz. Set it to 0 to switch at once. |
+| Event Music Hold | 8 seconds | How long Event keeps playing after the game stops reporting an event, from 0 to 30 seconds. Some events drop that signal for a few seconds between their stages, so a hold keeps the event's song from starting over at every stage. Set it to 0 to follow the game exactly. |
 
 ## Debug
 

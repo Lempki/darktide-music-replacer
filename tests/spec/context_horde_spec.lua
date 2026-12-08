@@ -37,23 +37,23 @@ describe("context.lua hordes like the game", function()
 		local harness = in_mission(8)
 
 		harness:state("music_combat", "horde_high")
-		assert_equal(harness.Context.horde_intensity(), "high")
+		assert_equal(harness.Context.intensity("horde"), "high")
 
 		harness:state("music_combat", "horde_low")
 		harness:wait(4.9)
-		assert_equal(harness.Context.horde_intensity(), "high")
+		assert_equal(harness.Context.intensity("horde"), "high")
 
 		-- A flip back to high starts the wait over.
 		harness:state("music_combat", "horde_high")
 		harness:state("music_combat", "horde_low")
 		harness:wait(4.9)
-		assert_equal(harness.Context.horde_intensity(), "high")
+		assert_equal(harness.Context.intensity("horde"), "high")
 
 		harness:wait(0.2)
-		assert_equal(harness.Context.horde_intensity(), "low")
+		assert_equal(harness.Context.intensity("horde"), "low")
 
 		harness:state("music_combat", "horde_high")
-		assert_equal(harness.Context.horde_intensity(), "high")
+		assert_equal(harness.Context.intensity("horde"), "high")
 	end)
 
 	it("keeps waiting to drop to low through the game's drop-outs", function()
@@ -65,7 +65,7 @@ describe("context.lua hordes like the game", function()
 		harness:state("music_combat", "None")
 		harness:wait(3.1)
 
-		assert_equal(harness.Context.horde_intensity(), "low")
+		assert_equal(harness.Context.intensity("horde"), "low")
 	end)
 
 	it("follows every drop to low at once with Intensity Hold at 0", function()
@@ -73,7 +73,7 @@ describe("context.lua hordes like the game", function()
 		harness:state("music_combat", "horde_high")
 		harness:state("music_combat", "horde_low")
 
-		assert_equal(harness.Context.horde_intensity(), "low")
+		assert_equal(harness.Context.intensity("horde"), "low")
 	end)
 
 	it("resolves horde for both horde states, without switching between them", function()

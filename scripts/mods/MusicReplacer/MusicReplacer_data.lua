@@ -129,21 +129,61 @@ local function situation_settings(context)
 	}
 end
 
--- The effects Horde plays with at the game's high or low horde intensity, as `intensity` names it.
--- Same as Horde plays Horde's own Effects choice from Music per Situation.
-local function horde_effects_widget(intensity)
+-- The widgets of every list given, in order, as one new list.
+local function joined(...)
+	local widgets = {}
+	for _, list in ipairs({ ... }) do
+		for _, widget in ipairs(list) do
+			widgets[#widgets + 1] = widget
+		end
+	end
+	return widgets
+end
+
+-- The effects `situation` plays with at the game's high or low intensity, as `intensity` names it.
+-- Same as the situation plays its own Effects choice from Music per Situation.
+local function intensity_effects_widget(situation, intensity)
 	return {
-		setting_id = "horde_effects_" .. intensity,
+		setting_id = situation .. "_effects_" .. intensity,
 		type = "dropdown",
-		tooltip = "horde_effects_" .. intensity .. "_tooltip",
+		tooltip = situation .. "_effects_" .. intensity .. "_tooltip",
 		default_value = "same",
 		options = {
-			{ text = "horde_effects_same", value = "same" },
+			{ text = situation .. "_effects_same", value = "same" },
 			{ text = "profile_global", value = "global" },
 			{ text = "profile_1", value = "profile_1" },
 			{ text = "profile_2", value = "profile_2" },
 			{ text = "profile_3", value = "profile_3" },
 			{ text = "situation_effects_none", value = "none" },
+		},
+	}
+end
+
+-- The settings of `situation`'s intensity, "horde" or "event": its effects at high and at low, its hold, and its fade.
+-- Their ids start with the situation, such as horde_intensity_hold_seconds.
+local function intensity_settings(situation)
+	return {
+		intensity_effects_widget(situation, "high"),
+		intensity_effects_widget(situation, "low"),
+		{
+			setting_id = situation .. "_intensity_hold_seconds",
+			type = "numeric",
+			tooltip = situation .. "_intensity_hold_seconds_tooltip",
+			-- Longer than the game's flips between high and low, which last a second or two.
+			default_value = 5,
+			range = { 0, 30 },
+			decimals_number = 0,
+			unit_text = "seconds_unit",
+		},
+		{
+			setting_id = situation .. "_intensity_fade_seconds",
+			type = "numeric",
+			tooltip = situation .. "_intensity_fade_seconds_tooltip",
+			-- Short enough for a big change of speed, which sounds comical when it glides for longer.
+			default_value = 0.5,
+			range = { 0, 10 },
+			decimals_number = 1,
+			unit_text = "seconds_unit",
 		},
 	}
 end
@@ -821,7 +861,7 @@ return {
 			{
 				setting_id = "horde_music",
 				type = "group",
-				sub_widgets = {
+				sub_widgets = joined({
 					{
 						setting_id = "horde_follows",
 						type = "dropdown",
@@ -874,27 +914,7 @@ return {
 							},
 						},
 					},
-					horde_effects_widget("high"),
-					horde_effects_widget("low"),
-					{
-						setting_id = "horde_intensity_hold_seconds",
-						type = "numeric",
-						tooltip = "horde_intensity_hold_seconds_tooltip",
-						-- Longer than the game's flips between high and low around 10 enemies, which last a second or two.
-						default_value = 5,
-						range = { 0, 30 },
-						decimals_number = 0,
-						unit_text = "seconds_unit",
-					},
-					{
-						setting_id = "horde_intensity_fade_seconds",
-						type = "numeric",
-						tooltip = "horde_intensity_fade_seconds_tooltip",
-						default_value = 0.5,
-						range = { 0, 10 },
-						decimals_number = 1,
-						unit_text = "seconds_unit",
-					},
+				}, intensity_settings("horde"), {
 					{
 						setting_id = "horde_hold_seconds",
 						type = "numeric",
@@ -905,7 +925,7 @@ return {
 						decimals_number = 0,
 						unit_text = "seconds_unit",
 					},
-				},
+				}),
 			},
 			{
 				setting_id = "boss_music",
@@ -951,9 +971,9 @@ return {
 				},
 			},
 			{
-				setting_id = "music_holds",
+				setting_id = "event_music",
 				type = "group",
-				sub_widgets = {
+				sub_widgets = joined(intensity_settings("event"), {
 					{
 						setting_id = "event_hold_seconds",
 						type = "numeric",
@@ -963,7 +983,7 @@ return {
 						decimals_number = 0,
 						unit_text = "seconds_unit",
 					},
-				},
+				}),
 			},
 			{
 				setting_id = "debug",

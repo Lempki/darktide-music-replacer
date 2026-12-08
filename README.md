@@ -134,7 +134,7 @@ Menu plays over every situation, in or out of a mission, while a menu is open. O
 
 In Mortis Trials, the two Mortis Trials folders replace the mission folders from `explore` to `event`. In an Expedition, quiet moments play `explore`.
 
-The music switches about half a second after the situation changes, so a moment that flickers does not restart the song. Into a loading screen, other than the briefing after the preparation screen, it waits 3 seconds, and so does the first situation after a loading screen, other than the hub, the preparation screen, and the mission's intro. The Music Holds settings also keep combat, horde, and event music going for a few seconds, so a short lull does not switch the music at once.
+The music switches about half a second after the situation changes, so a moment that flickers does not restart the song. Into a loading screen, other than the briefing after the preparation screen, it waits 3 seconds, and so does the first situation after a loading screen, other than the hub, the preparation screen, and the mission's intro. Combat Music Hold, Horde Music Hold, and Event Music Hold also keep combat, horde, and event music going for a few seconds, so a short lull does not switch the music at once.
 
 ## Choosing what plays
 
@@ -180,7 +180,7 @@ Meat Grinder is a good place to try out your songs, so Music per Situation start
 
 ## Settings
 
-The settings are in the in-game mod options under Music Replacer, in twelve groups: Your Songs, Playback, Playback Controls, Volume, Effects, On-Screen Messages, Music per Situation, Combat Music, Horde Music, Boss Music, Music Holds, and Debug. Every setting and its default is explained in [docs/settings.md](docs/settings.md).
+The settings are in the in-game mod options under Music Replacer, in twelve groups: Your Songs, Playback, Playback Controls, Volume, Effects, On-Screen Messages, Music per Situation, Combat Music, Horde Music, Boss Music, Event Music, and Debug. Every setting and its default is explained in [docs/settings.md](docs/settings.md).
 
 ## Override folders
 

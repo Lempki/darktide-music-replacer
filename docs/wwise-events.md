@@ -86,7 +86,7 @@ These lines also show up with Detailed Logging on:
 | Log line | What it means |
 |---|---|
 | `[fight] started, 3 enemies within 30 m are after the team` | Combat can play, since Combat Enemies of the enemies after your team are within Combat Distance. With Counts For set to Only You, the line ends in `after you`. `quiet` follows once fewer are, and the Combat Music Hold starts. |
-| `[hold] combat quiet, holding combat for 8.0s more` | The state for that context went quiet, and its Music Holds setting keeps the context for the seconds shown. |
+| `[hold] combat quiet, holding combat for 8.0s more` | The state for that context went quiet, and its music hold setting keeps the context for the seconds shown. |
 | `[raw] music_combat under boss: None -> normal` | What the game's combat check reports with its boss check left out, while `music_combat` is `boss`. Hordes follow it. |
 | `[boss] chaos_spawn near, 78 m away` | A boss came within its distance, so Boss Near can play. `which plays no boss music by its setting` follows for a captain, daemonhost, or weakened monstrosity whose setting is off. |
 | `[boss] chaos_spawn let go, 121 m away` | That boss got more than 40 m farther away than its distance. |

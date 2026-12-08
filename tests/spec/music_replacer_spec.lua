@@ -2753,6 +2753,30 @@ describe("MusicReplacer.lua effects", function()
 		assert_equal(harness:last_play().opts.effects, "2/echo+reverb")
 	end)
 
+	it("plays Event through Effects at High and Effects at Low as the game reports the event's intensity, with Event's own fade", function()
+		local harness = MainHarness.new({
+			settings = { event_effects_high = "profile_1", event_effects_low = "profile_2", event_intensity_fade_seconds = 1.5 },
+			files = {
+				explore = { { name = "x.mp3", duration = 300 } },
+				event = { { name = "e.mp3", duration = 200 } },
+			},
+		})
+		harness:cold_start_to_hub()
+		harness:leave_hub()
+		harness:enter_mission("lm_cooling", "zone_3")
+		harness:settle()
+		harness:state("event_intensity", "high")
+		harness:state("music_objective", "fortification_event")
+		harness:settle()
+		assert_equal(harness:playing(), "event/e.mp3")
+		assert_equal(harness:last_play().opts.effects, "1/reverb")
+
+		harness:state("event_intensity", "low")
+		harness:wait(5.1)
+		assert_equal(harness:last_play().opts.effects, "2/echo+reverb")
+		assert_equal(harness.client.effects_seconds, 1.5)
+	end)
+
 	it("plays Horde's own Effects at an intensity set to Same as Horde, and follows a change of the setting at once", function()
 		local harness = in_horde({ effects_horde = "profile_1" })
 		assert_equal(harness:last_play().opts.effects, "1/reverb")

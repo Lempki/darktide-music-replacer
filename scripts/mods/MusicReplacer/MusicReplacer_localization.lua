@@ -1192,8 +1192,47 @@ local strings = {
 			highlight("Off") .. " follows the game, which plays no boss music for weakened monstrosities.",
 	},
 
-	music_holds = {
-		en = "Music Holds",
+	event_music = {
+		en = "Event Music",
+	},
+	event_effects_high = {
+		en = "Effects at High Intensity",
+	},
+	event_effects_high_tooltip = {
+		en = "The effect profile in the Effects group that Event's songs play through while the game reports the event at high intensity. " ..
+			"The game turns it high as an event starts and while its progress moves on.\n\n" ..
+			highlight("Same as Event") .. " plays Event's own " .. highlight("Effects") .. " in Music per Situation.",
+	},
+	event_effects_low = {
+		en = "Effects at Low Intensity",
+	},
+	event_effects_low_tooltip = {
+		en = "The effect profile in the Effects group that Event's songs play through while the game reports the event at low intensity. " ..
+			"The game lets it fall to low over about 80 seconds once nothing moves the event on, such as while a decoder is blocked. " ..
+			"Event keeps the last intensity until it is over.\n\n" ..
+			highlight("Same as Event") .. " plays Event's own " .. highlight("Effects") .. " in Music per Situation.",
+	},
+	event_effects_same = {
+		en = "Same as Event",
+	},
+	event_intensity_hold_seconds = {
+		en = "Intensity Hold",
+	},
+	event_intensity_hold_seconds_tooltip = {
+		en = "How long the game has to report an event at low intensity before Event turns low. " ..
+			"An event turns high again at once. " ..
+			"The game can flip between high and low within seconds, so a hold keeps the music from switching back and forth. " ..
+			"Mortis Trials waves follow it too.\n\n" ..
+			"Set to " .. highlight("0") .. " to follow every flip.",
+	},
+	event_intensity_fade_seconds = {
+		en = "Intensity Fade",
+	},
+	event_intensity_fade_seconds_tooltip = {
+		en = "How long the song playing takes to move from one intensity's effects to the other's. " ..
+			"The effects crossfade, and the speed glides like a tape speeding up or slowing down.\n\n" ..
+			"Between no effects and a profile, the effects switch at once unless your audio output runs at 48,000 Hz.\n\n" ..
+			"Set to " .. highlight("0") .. " to switch at once.",
 	},
 	seconds_unit = {
 		en = "s",
