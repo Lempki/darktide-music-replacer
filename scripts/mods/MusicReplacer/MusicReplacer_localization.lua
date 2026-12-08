@@ -1141,7 +1141,7 @@ local strings = {
 	horde_intensity_fade_seconds_tooltip = {
 		en = "How long the song playing takes to move from one intensity's effects to the other's. " ..
 			"The effects crossfade, and the speed glides like a tape speeding up or slowing down.\n\n" ..
-			"Between no effects and a profile, the effects switch at once unless your audio output runs at 48,000 Hz.\n\n" ..
+			"Between no effects and a profile, the effects switch at once if your audio output runs faster than 48,000 Hz.\n\n" ..
 			"Set to " .. highlight("0") .. " to switch at once.",
 	},
 
@@ -1263,7 +1263,7 @@ local strings = {
 	event_intensity_fade_seconds_tooltip = {
 		en = "How long the song playing takes to move from one intensity's effects to the other's. " ..
 			"The effects crossfade, and the speed glides like a tape speeding up or slowing down.\n\n" ..
-			"Between no effects and a profile, the effects switch at once unless your audio output runs at 48,000 Hz.\n\n" ..
+			"Between no effects and a profile, the effects switch at once if your audio output runs faster than 48,000 Hz.\n\n" ..
 			"Set to " .. highlight("0") .. " to switch at once.",
 	},
 	seconds_unit = {

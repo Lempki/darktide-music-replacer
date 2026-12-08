@@ -118,8 +118,11 @@ int32_t MusicReplacer_CreateFX(const MusicReplacer_GUID *clsid, void **effect, c
 
 -- The effects voices' format. XAudio2's reverb takes 20,000 to 48,000 Hz, XAPOFX's EQ 22,000 to 48,000 Hz, and all of them stereo.
 -- Every song with effects plays through the effects voice of its profile and setup, which converts its rate and channels.
+-- They run at the output's rate when the effects take it, since XAudio2 sends a song to two voices at once only at one rate.
+-- So a song crossfades between no effects and a profile on such an output, and a faster output gets the effects' fastest rate.
 local EFFECTS_CHANNELS = 2
-local EFFECTS_SAMPLE_RATE = 48000
+local EFFECTS_MIN_SAMPLE_RATE = 22000
+local EFFECTS_MAX_SAMPLE_RATE = 48000
 
 -- The classes CreateFX makes XAPOFX's effects from, CLSID_FXEQ and CLSID_FXEcho in xapofx.h.
 local CLSID_FXEQ = { 0xF5E01117, 0xD6C4, 0x485A, { 0xA3, 0xF5, 0x69, 0x51, 0x96, 0xF3, 0xDB, 0xFA } }
@@ -220,6 +223,7 @@ local engine = nil
 local mastering_voice = nil
 local mastering_channels = 0 -- The output's channels, which a song's send to it is mixed into.
 local mastering_rate = 0 -- The output's sample rate, which Windows' audio device sets.
+local effects_rate = EFFECTS_MAX_SAMPLE_RATE -- The effects voices' sample rate, the output's when the effects take it.
 local init_error = nil
 local init_can_retry = false -- True when init_error came from creating the engine or its output, which an audio device coming back can fix.
 local failure = nil -- Why the engine stopped working, or nil.
@@ -307,6 +311,10 @@ function XAudio.available()
 	call(mastering_voice, GET_VOICE_DETAILS, details)
 	mastering_channels = details.InputChannels
 	mastering_rate = details.InputSampleRate
+	effects_rate = EFFECTS_MAX_SAMPLE_RATE
+	if mastering_rate >= EFFECTS_MIN_SAMPLE_RATE and mastering_rate <= EFFECTS_MAX_SAMPLE_RATE then
+		effects_rate = mastering_rate
+	end
 	return true
 end
 
@@ -426,7 +434,7 @@ local function effects_sends(effects)
 	chain.pEffectDescriptors = descriptors
 
 	local out = ffi.new("void *[1]")
-	local hresult = call(engine, CREATE_SUBMIX_VOICE, out, EFFECTS_CHANNELS, EFFECTS_SAMPLE_RATE, 0, 0, nil, chain)
+	local hresult = call(engine, CREATE_SUBMIX_VOICE, out, EFFECTS_CHANNELS, effects_rate, 0, 0, nil, chain)
 	-- The voice holds its own reference to each effect, so these are let go either way.
 	for index = 0, #CHAIN - 1 do
 		NativeFfi.release(effects_out[index])
@@ -672,8 +680,8 @@ function Voice:begin_effects_crossfade(effects)
 		return false
 	end
 	-- XAudio2 refuses sends to voices of different sample rates as an invalid call, which counts as a failed engine.
-	-- The effects voices run at EFFECTS_SAMPLE_RATE, so a crossfade to or from no effects needs an output at that rate.
-	if (target == nil or self.effects == nil) and mastering_rate ~= EFFECTS_SAMPLE_RATE then
+	-- The effects voices run at the output's rate only when the effects take it, so a crossfade to or from no effects needs that.
+	if (target == nil or self.effects == nil) and mastering_rate ~= effects_rate then
 		return false
 	end
 
