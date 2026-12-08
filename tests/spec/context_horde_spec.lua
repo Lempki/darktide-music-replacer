@@ -16,7 +16,7 @@ local function in_mission(horde_hold_seconds, settings)
 	return harness
 end
 
--- Returns a harness as in_mission does, with Horde Follows set to Enemies Near.
+-- Returns a harness as in_mission does, with Horde Detection set to Enemies Near.
 local function near_mission(horde_hold_seconds, settings)
 	settings = settings or {}
 	settings.horde_follows = "near"
@@ -424,5 +424,23 @@ describe("context.lua hordes from the enemies near", function()
 		harness:horde(0)
 
 		assert_deep_equal(harness.changes, { "horde", "explore" })
+	end)
+
+	it("names the count the horde's intensity follows under Enemies Near", function()
+		local lines = {}
+		local harness = Harness.new({ horde_follows = "near" }, nil, function(line) lines[#lines + 1] = line end)
+		harness:cold_start_to_hub()
+		harness:leave_hub()
+		harness:enter_mission("lm_cooling", "zone_3")
+
+		harness:horde(12)
+
+		local logged = nil
+		for _, line in ipairs(lines) do
+			if line:find("[horde] intensity", 1, true) then
+				logged = line
+			end
+		end
+		assert_equal(logged, "[horde] intensity high, 12 enemies of one horde within 30 m are after the team")
 	end)
 end)

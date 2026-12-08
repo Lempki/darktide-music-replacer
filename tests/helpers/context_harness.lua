@@ -11,12 +11,12 @@ Harness.__index = Harness
 local FRAME_SECONDS = 0.1
 
 -- Settings not given read as the mod's defaults, as in the game.
--- `logger`, if given, receives the important lines context.lua logs.
-function Harness.new(settings, logger)
+-- `logger`, if given, receives the important lines context.lua logs, and `detail_logger` those of Detailed Logging.
+function Harness.new(settings, logger, detail_logger)
 	local merged = settings or {}
 	local engine = FakeEngine.new({ settings = merged })
 	local Context = engine:load("modules/situations/context")
-	Context.init(engine.mod, nil, logger)
+	Context.init(engine.mod, detail_logger, logger)
 
 	local harness = setmetatable({ engine = engine, Context = Context, changes = {}, settings = merged }, Harness)
 

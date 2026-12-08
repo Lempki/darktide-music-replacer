@@ -876,7 +876,13 @@ local function follow_intensity(mod, name, situation)
 	end
 
 	intensity.value = value
-	log_detail(string.format("[%s] intensity %s", name, tostring(value)))
+	-- Under Enemies Near, the horde's line names the count it follows, which no other line logs as it changes.
+	local count_text = ""
+	if name == "horde" and value and mod:get("horde_follows") == "near" then
+		count_text = string.format(", %d enemies of one horde within %d m are after %s", horde_near_count,
+			mod:get("horde_distance_meters"), mod:get("horde_counts_for") == "you" and "you" or "the team")
+	end
+	log_detail(string.format("[%s] intensity %s%s", name, tostring(value), count_text))
 	for _, listener in ipairs(intensity_listeners) do
 		local ok, err = pcall(listener, name, value)
 		if not ok then
