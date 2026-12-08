@@ -1012,6 +1012,12 @@ return {
 					},
 				}, intensity_settings("event"), {
 					{
+						setting_id = "event_hordes_keep_event",
+						type = "checkbox",
+						tooltip = "event_hordes_keep_event_tooltip",
+						default_value = false,
+					},
+					{
 						setting_id = "event_hold_seconds",
 						type = "numeric",
 						tooltip = "event_hold_seconds_tooltip",

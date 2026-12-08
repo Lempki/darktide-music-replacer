@@ -1308,6 +1308,17 @@ local strings = {
 	event_hold_seconds = {
 		en = "Event Music Hold",
 	},
+	event_hordes_keep_event = {
+		en = "Event Hordes Keep Event",
+	},
+	event_hordes_keep_event_tooltip = {
+		en = "Keeps " .. highlight("Event") .. " playing after the game stops reporting an event, " ..
+			"while enemies of the event's hordes within " .. highlight("Combat Distance") .. " are after your team, " ..
+			"or after you with " .. highlight("Counts For") .. " in Combat Music set to " .. highlight("Only You") .. ". " ..
+			highlight("Event Music Hold") .. " starts once they are gone.\n\n" ..
+			"Some events are several objectives in a row with no event music between them, such as Warren 6-19's gauntlet.\n\n" ..
+			highlight("Off") .. " follows the game, which stops its event music between them.",
+	},
 	event_hold_seconds_tooltip = {
 		en = "How long Event keeps playing after the game stops reporting an event. " ..
 			"Some events drop that signal for a few seconds between their stages.\n\n" ..

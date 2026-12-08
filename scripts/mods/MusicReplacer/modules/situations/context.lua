@@ -95,6 +95,8 @@
 --	  Some events clear `music_objective` for a few seconds between their stages, such as Cargo's end event.
 --	  So `event` holds for `event_hold_seconds` after it clears, and the event's song does not start over at every stage.
 --	  Event Music's settings for mid events, end events, escapes, and Operations can leave an event's kind to the checks below it.
+--	  With `event_hordes_keep_event` on, an event also goes on while enemies of its hordes within Combat Distance are after the team.
+--	  Warren 6-19's gauntlet is several objectives in a row, and the game clears its music between two of them.
 --	* Mortis Trials is recognized by its own music zone, "horde_mode".
 --	  Its waves, objective rounds and final win set `music_objective` and resolve "mortis_trials_wave".
 --	  The breaks between them resolve "mortis_trials_break".
@@ -173,6 +175,7 @@ local boss_near_order = 0 -- Counts up with every boss that comes near, so the f
 local is_fight_near = false -- True while enough enemies near the player are after the team, by the Combat Music settings.
 local is_horde_near = false -- True while enough enemies of one horde near the player are after the team, by the Horde Music settings.
 local horde_near_count = 0 -- The enemies of the largest counted kind near the player at the last read, by the Horde Music settings.
+local is_event_horde_near = false -- True while enemies of an event's hordes within Combat Distance are after the team, or you.
 local is_held = false -- True while an enemy holds the player, or a teammate who counts, by the Combat Music settings.
 local is_hit_now = false -- True only while the context resolves for a hit, a dodge, or a suppressing shot that starts combat.
 -- The enemies after the team within Combat Distance at the last read, as { count, after_you, meters }, or nil with nothing to read.
@@ -448,8 +451,12 @@ local function holding(name)
 end
 
 -- Operations count as one event from start to end. Last stand shares the group, but is not an event.
-local function is_event_active()
-	return (music_objective ~= nil and music_objective ~= "None" and music_objective ~= LAST_MAN_STANDING) or mission_is_operation
+-- With Event Hordes Keep Event on, an event goes on after the game clears its music while its hordes are still after the team.
+local function is_event_active(mod)
+	if (music_objective ~= nil and music_objective ~= "None" and music_objective ~= LAST_MAN_STANDING) or mission_is_operation then
+		return true
+	end
+	return event_kind ~= nil and is_event_horde_near and mod:get("event_hordes_keep_event") == true
 end
 
 -- The category the game's objectives give the event now, "mid_event" or "end_event", read where the event_category group reads it, or nil.
@@ -766,7 +773,7 @@ local function resolve(mod)
 	-- Operations script their music across the whole mission, in stages with short gaps between them, so each is one long event.
 	-- An event of a kind set not to play Event falls to the checks below, and its hold keeps no Event either.
 	local event_plays = event_kind_plays(mod)
-	if takes_over(mod, "event", is_event_active() and event_plays) then
+	if takes_over(mod, "event", is_event_active(mod) and event_plays) then
 		start_hold(mod, "event")
 		return "event"
 	end
@@ -918,7 +925,7 @@ local function recompute(mod)
 	-- An event's kind lasts until the event and its hold are over, so a cutscene in the middle of it keeps it for its return.
 	-- The game does not set music_objective again after such an interruption, so the kind would not come back on its own.
 	-- The category starts the next event as the game reports it, since it can arrive a moment before the event's music_objective.
-	if not is_event_active() and hold_named.event.remaining == 0 then
+	if not is_event_active(mod) and hold_named.event.remaining == 0 then
 		event_kind = nil
 		event_is_end = event_category == "end_event"
 	end
@@ -1167,6 +1174,7 @@ local function track_transition(mod, group_name, current, new_state)
 			is_fight_near = false
 			is_horde_near = false
 			horde_near_count = 0
+			is_event_horde_near = false
 			is_held = false
 			-- A new zone starts fresh, not partway through the last hold.
 			for _, hold in ipairs(HOLDS) do
@@ -1618,7 +1626,7 @@ function Context.on_enemies(mod, enemies)
 			mod:get("horde_counts_for") == "you" and "you" or "the team"))
 	end
 
-	local count, after_you, nearest = 0, 0, nil
+	local count, after_you, nearest, event_horde_count = 0, 0, nil, 0
 	local combat_distance = mod:get("combat_distance_meters")
 	local is_only_you = mod:get("combat_counts_for") == "you"
 	for _, enemy in ipairs(enemies or {}) do
@@ -1628,14 +1636,30 @@ function Context.on_enemies(mod, enemies)
 			if enemy.targets_you then
 				after_you = after_you + 1
 			end
+			if enemy.kind == "event_horde" then
+				event_horde_count = event_horde_count + 1
+			end
 		end
 	end
 	enemies_near = enemies ~= false and { count = count, after_you = after_you, nearest = nearest, meters = combat_distance } or nil
 
+	-- An event's hordes count within Combat Distance, as the enemies of a fight do, for Event Hordes Keep Event.
+	local is_event_horde_near_now = enemies ~= false and mission_mode ~= "expeditions" and event_horde_count > 0
+	local is_event_hordes_changed = is_event_horde_near_now ~= is_event_horde_near
+	if is_event_hordes_changed then
+		is_event_horde_near = is_event_horde_near_now
+		-- It logs only while it can keep an event, so the log shows the hordes that decide the music.
+		if event_kind ~= nil and mod:get("event_hordes_keep_event") then
+			log_detail(string.format("[event] %s, %d enemies of the event's hordes within %d m are after %s",
+				is_event_horde_near and "hordes near" or "hordes gone", event_horde_count, combat_distance,
+				is_only_you and "you" or "the team"))
+		end
+	end
+
 	local enemies_needed = is_fight_near and 1 or mod:get("combat_enemies")
 	local is_fight_near_now = enemies ~= false and mission_mode ~= "expeditions" and count >= enemies_needed
 	if is_fight_near_now == is_fight_near then
-		if is_horde_changed or is_intensity_changed then
+		if is_horde_changed or is_intensity_changed or is_event_hordes_changed then
 			recompute(mod)
 		end
 		return

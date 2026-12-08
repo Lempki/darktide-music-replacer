@@ -1836,6 +1836,7 @@ local RESOLVING_SETTINGS = {
 	end_event_music = true,
 	escape_event_music = true,
 	operation_event_music = true,
+	event_hordes_keep_event = true,
 	source_meat_grinder = true,
 	meat_grinder_situation = true,
 	-- Menu takes over or leaves the situation underneath playing by its choice and its songs.
