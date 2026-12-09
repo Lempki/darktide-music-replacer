@@ -1630,17 +1630,17 @@ function Context.on_enemies(mod, enemies)
 	local combat_distance = mod:get("combat_distance_meters")
 	local event_horde_distance = mod:get("event_horde_distance_meters")
 	local is_only_you = mod:get("combat_counts_for") == "you"
+	local is_event_only_you = mod:get("event_horde_counts_for") == "you"
 	for _, enemy in ipairs(enemies or {}) do
-		local counts_for = enemy.targets_you or not is_only_you
-		if enemy.distance <= combat_distance and counts_for then
+		if enemy.distance <= combat_distance and (enemy.targets_you or not is_only_you) then
 			count = count + 1
 			nearest = math.min(nearest or enemy.distance, enemy.distance)
 			if enemy.targets_you then
 				after_you = after_you + 1
 			end
 		end
-		-- An event's hordes count within their own distance for Event Hordes Keep Event, and Counts For applies to them too.
-		if enemy.kind == "event_horde" and enemy.distance <= event_horde_distance and counts_for then
+		-- An event's hordes count by Event Music's own Counts For and distance, for Event Hordes Keep Event.
+		if enemy.kind == "event_horde" and enemy.distance <= event_horde_distance and (enemy.targets_you or not is_event_only_you) then
 			event_horde_count = event_horde_count + 1
 		end
 	end
@@ -1654,7 +1654,7 @@ function Context.on_enemies(mod, enemies)
 		if event_kind ~= nil and mod:get("event_hordes_keep_event") then
 			log_detail(string.format("[event] %s, %d enemies of the event's hordes within %d m are after %s",
 				is_event_horde_near and "hordes near" or "hordes gone", event_horde_count, event_horde_distance,
-				is_only_you and "you" or "the team"))
+				is_event_only_you and "you" or "the team"))
 		end
 	end
 

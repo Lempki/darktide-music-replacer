@@ -1312,20 +1312,24 @@ local strings = {
 		en = "Event Hordes Keep Event",
 	},
 	event_hordes_keep_event_tooltip = {
-		en = "Keeps " .. highlight("Event") .. " playing after the game stops reporting an event, " ..
-			"while enemies of the event's hordes within " .. highlight("Event Horde Distance") .. " are after your team, " ..
-			"or after you with " .. highlight("Counts For") .. " in Combat Music set to " .. highlight("Only You") .. ". " ..
+		en = "Keeps " .. highlight("Event") .. " playing after the game stops reporting an event, while the event's hordes are still after your team. " ..
 			highlight("Event Music Hold") .. " starts once they are gone.\n\n" ..
-			"Some events are several objectives in a row with no event music between them, such as Warren 6-19's gauntlet.\n\n" ..
-			highlight("Off") .. " follows the game, which stops its event music between them.",
+			highlight("Off") .. " follows the game, which stops its event music between the objectives of an event that has several in a row.",
+	},
+	event_horde_counts_for = {
+		en = "Counts For",
+	},
+	event_horde_counts_for_tooltip = {
+		en = "Whose fight with an event's hordes keeps " .. highlight("Event") .. " playing.\n\n" ..
+			highlight("Your Team") .. " counts the enemies of the event's hordes within " .. highlight("Event Horde Distance") ..
+			" that are after any of you. " ..
+			highlight("Only You") .. " counts only those that are after you, so a teammate's fight with them leaves your music as it is.",
 	},
 	event_horde_distance_meters = {
 		en = "Event Horde Distance",
 	},
 	event_horde_distance_meters_tooltip = {
-		en = "How close enemies of an event's hordes have to be for " .. highlight("Event Hordes Keep Event") ..
-			" to count them. It works apart from " .. highlight("Combat Distance") .. ", so it can count an event's hordes " ..
-			"from farther away without changing when " .. highlight("Combat") .. " starts.",
+		en = "How close enemies of the event's hordes after your team have to be to keep " .. highlight("Event") .. " playing.",
 	},
 	event_hold_seconds_tooltip = {
 		en = "How long Event keeps playing after the game stops reporting an event. " ..

@@ -84,6 +84,17 @@ describe("context.lua event hordes", function()
 		assert_equal(harness:current(), "event")
 	end)
 
+	it("counts only the event's hordes after you with Counts For set to Only You", function()
+		local harness = in_mission({ event_hordes_keep_event = true, event_horde_counts_for = "you" })
+		harness:state("music_objective", "gauntlet_event")
+		event_hordes_at(harness, 2, 10)
+
+		harness:state("music_objective", "None")
+		harness:wait(8.1)
+
+		assert_equal(harness:current(), "explore")
+	end)
+
 	it("starts no event for an event's hordes with no event before them", function()
 		local harness = in_mission({ event_hordes_keep_event = true })
 
