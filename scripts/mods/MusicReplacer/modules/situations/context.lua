@@ -95,7 +95,7 @@
 --	  Some events clear `music_objective` for a few seconds between their stages, such as Cargo's end event.
 --	  So `event` holds for `event_hold_seconds` after it clears, and the event's song does not start over at every stage.
 --	  Event Music's settings for mid events, end events, escapes, and Operations can leave an event's kind to the checks below it.
---	  With `event_hordes_keep_event` on, an event also goes on while enemies of its hordes within Combat Distance are after the team.
+--	  With `event_hordes_keep_event` on, an event goes on while its hordes within `event_horde_distance_meters` are after the team.
 --	  Warren 6-19's gauntlet is several objectives in a row, and the game clears its music between two of them.
 --	* Mortis Trials is recognized by its own music zone, "horde_mode".
 --	  Its waves, objective rounds and final win set `music_objective` and resolve "mortis_trials_wave".
@@ -175,7 +175,7 @@ local boss_near_order = 0 -- Counts up with every boss that comes near, so the f
 local is_fight_near = false -- True while enough enemies near the player are after the team, by the Combat Music settings.
 local is_horde_near = false -- True while enough enemies of one horde near the player are after the team, by the Horde Music settings.
 local horde_near_count = 0 -- The enemies of the largest counted kind near the player at the last read, by the Horde Music settings.
-local is_event_horde_near = false -- True while enemies of an event's hordes within Combat Distance are after the team, or you.
+local is_event_horde_near = false -- True while enemies of an event's hordes within Event Horde Distance are after the team, or you.
 local is_held = false -- True while an enemy holds the player, or a teammate who counts, by the Combat Music settings.
 local is_hit_now = false -- True only while the context resolves for a hit, a dodge, or a suppressing shot that starts combat.
 -- The enemies after the team within Combat Distance at the last read, as { count, after_you, meters }, or nil with nothing to read.
@@ -1628,22 +1628,24 @@ function Context.on_enemies(mod, enemies)
 
 	local count, after_you, nearest, event_horde_count = 0, 0, nil, 0
 	local combat_distance = mod:get("combat_distance_meters")
+	local event_horde_distance = mod:get("event_horde_distance_meters")
 	local is_only_you = mod:get("combat_counts_for") == "you"
 	for _, enemy in ipairs(enemies or {}) do
-		if enemy.distance <= combat_distance and (enemy.targets_you or not is_only_you) then
+		local counts_for = enemy.targets_you or not is_only_you
+		if enemy.distance <= combat_distance and counts_for then
 			count = count + 1
 			nearest = math.min(nearest or enemy.distance, enemy.distance)
 			if enemy.targets_you then
 				after_you = after_you + 1
 			end
-			if enemy.kind == "event_horde" then
-				event_horde_count = event_horde_count + 1
-			end
+		end
+		-- An event's hordes count within their own distance for Event Hordes Keep Event, and Counts For applies to them too.
+		if enemy.kind == "event_horde" and enemy.distance <= event_horde_distance and counts_for then
+			event_horde_count = event_horde_count + 1
 		end
 	end
 	enemies_near = enemies ~= false and { count = count, after_you = after_you, nearest = nearest, meters = combat_distance } or nil
 
-	-- An event's hordes count within Combat Distance, as the enemies of a fight do, for Event Hordes Keep Event.
 	local is_event_horde_near_now = enemies ~= false and mission_mode ~= "expeditions" and event_horde_count > 0
 	local is_event_hordes_changed = is_event_horde_near_now ~= is_event_horde_near
 	if is_event_hordes_changed then
@@ -1651,7 +1653,7 @@ function Context.on_enemies(mod, enemies)
 		-- It logs only while it can keep an event, so the log shows the hordes that decide the music.
 		if event_kind ~= nil and mod:get("event_hordes_keep_event") then
 			log_detail(string.format("[event] %s, %d enemies of the event's hordes within %d m are after %s",
-				is_event_horde_near and "hordes near" or "hordes gone", event_horde_count, combat_distance,
+				is_event_horde_near and "hordes near" or "hordes gone", event_horde_count, event_horde_distance,
 				is_only_you and "you" or "the team"))
 		end
 	end

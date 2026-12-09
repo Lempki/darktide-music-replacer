@@ -62,7 +62,7 @@ describe("context.lua event hordes", function()
 		assert_deep_equal(harness.changes, { "event", "combat", "event" })
 	end)
 
-	it("counts only the event's hordes within Combat Distance", function()
+	it("counts only the event's hordes within Event Horde Distance", function()
 		local harness = in_mission({ event_hordes_keep_event = true })
 		harness:state("music_objective", "gauntlet_event")
 		event_hordes_at(harness, 2, 31)
@@ -71,6 +71,17 @@ describe("context.lua event hordes", function()
 		harness:wait(8.1)
 
 		assert_equal(harness:current(), "explore")
+	end)
+
+	it("counts the event's hordes beyond Combat Distance with a longer Event Horde Distance", function()
+		local harness = in_mission({ event_hordes_keep_event = true, event_horde_distance_meters = 50 })
+		harness:state("music_objective", "gauntlet_event")
+		event_hordes_at(harness, 2, 45)
+
+		harness:state("music_objective", "None")
+		harness:wait(19)
+
+		assert_equal(harness:current(), "event")
 	end)
 
 	it("starts no event for an event's hordes with no event before them", function()

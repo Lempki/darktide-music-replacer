@@ -1313,11 +1313,19 @@ local strings = {
 	},
 	event_hordes_keep_event_tooltip = {
 		en = "Keeps " .. highlight("Event") .. " playing after the game stops reporting an event, " ..
-			"while enemies of the event's hordes within " .. highlight("Combat Distance") .. " are after your team, " ..
+			"while enemies of the event's hordes within " .. highlight("Event Horde Distance") .. " are after your team, " ..
 			"or after you with " .. highlight("Counts For") .. " in Combat Music set to " .. highlight("Only You") .. ". " ..
 			highlight("Event Music Hold") .. " starts once they are gone.\n\n" ..
 			"Some events are several objectives in a row with no event music between them, such as Warren 6-19's gauntlet.\n\n" ..
 			highlight("Off") .. " follows the game, which stops its event music between them.",
+	},
+	event_horde_distance_meters = {
+		en = "Event Horde Distance",
+	},
+	event_horde_distance_meters_tooltip = {
+		en = "How close enemies of an event's hordes have to be for " .. highlight("Event Hordes Keep Event") ..
+			" to count them. It works apart from " .. highlight("Combat Distance") .. ", so it can count an event's hordes " ..
+			"from farther away without changing when " .. highlight("Combat") .. " starts.",
 	},
 	event_hold_seconds_tooltip = {
 		en = "How long Event keeps playing after the game stops reporting an event. " ..

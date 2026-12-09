@@ -1016,6 +1016,18 @@ return {
 						type = "checkbox",
 						tooltip = "event_hordes_keep_event_tooltip",
 						default_value = false,
+						-- A checkbox shows its sub-settings only while it is on, so the distance shows only while event hordes count.
+						sub_widgets = {
+							{
+								setting_id = "event_horde_distance_meters",
+								type = "numeric",
+								tooltip = "event_horde_distance_meters_tooltip",
+								default_value = 30,
+								range = { 10, 60 },
+								decimals_number = 0,
+								unit_text = "meters_unit",
+							},
+						},
 					},
 					{
 						setting_id = "event_hold_seconds",
