@@ -38,16 +38,18 @@ local strings = {
 			"This button is for drives where Windows cannot report changes, such as some network drives, " ..
 			"for retrying a song that would not play, and for bringing back a situation's folder that went missing.",
 	},
+	restore_removed_songs = {
+		en = "Restore All Removed Songs",
+	},
+	restore_removed_songs_button = {
+		en = "Restore",
+	},
+	restore_removed_songs_tooltip = {
+		en = "Puts every song that Remove from Rotation took out back into its folder's rotation, and a message says how many came back.",
+	},
+
 	playback = {
 		en = "Playback",
-	},
-	fade_seconds = {
-		en = "Fade Length",
-	},
-	fade_seconds_tooltip = {
-		en = "How long the music crossfades when the situation changes, and how long a song fades out at its end. " ..
-			"A switch to the game's music or to silence always takes half a second.\n\n" ..
-			"Set to " .. highlight("0") .. " to switch at once.",
 	},
 	shuffle = {
 		en = "Shuffle",
@@ -81,6 +83,17 @@ local strings = {
 			"Explore, Combat, Mortis Trials Wave and Break, Expedition Combat, and Expedition Safe Room songs always do. " ..
 			"Horde, Boss Near, Boss, and Event songs do as long as that horde, boss fight, or event lasts. " ..
 			"Every mission and hub visit starts with fresh songs.",
+	},
+	fade_seconds = {
+		en = "Fade Length",
+	},
+	fade_seconds_tooltip = {
+		en = "How long the music crossfades when the situation changes, and how long a song fades out at its end. " ..
+			"A switch to the game's music or to silence always takes half a second.\n\n" ..
+			"Set to " .. highlight("0") .. " to switch at once.",
+	},
+	seconds_unit = {
+		en = "s",
 	},
 
 	playback_controls = {
@@ -127,15 +140,6 @@ local strings = {
 			highlight("Restore All Removed Songs") .. " puts every removed song back, " ..
 			"and a situation's own " .. highlight("Restore Removed Songs") .. " puts back the ones removed from it.",
 	},
-	restore_removed_songs = {
-		en = "Restore All Removed Songs",
-	},
-	restore_removed_songs_button = {
-		en = "Restore",
-	},
-	restore_removed_songs_tooltip = {
-		en = "Puts every song that Remove from Rotation took out back into its folder's rotation, and a message says how many came back.",
-	},
 	shuffle_keybind = {
 		en = "Toggle Shuffle",
 	},
@@ -160,6 +164,250 @@ local strings = {
 			"Fade Length still sets the fades when the situation changes and when a song ends by itself.\n\n" ..
 			"Set to " .. highlight("0") .. " to switch at once.",
 	},
+
+	volume = {
+		en = "Volume",
+	},
+	-- DMF formats this string, since the mod names it, so it shows as a single percent sign.
+	meters_unit = {
+		en = "m",
+	},
+	percent_unit = {
+		en = "%%",
+	},
+	normalize_loudness = {
+		en = "Even Out Loudness",
+	},
+	normalize_loudness_tooltip = {
+		en = "Plays every song at about the same loudness, without changing your files.\n\n" ..
+			"Each song is measured once in the background and remembered. " ..
+			"A song not measured yet plays at its own level, and a quiet song is only raised as far as it can go without distorting.",
+	},
+	custom_music_volume = {
+		en = "Custom Music Volume",
+	},
+	custom_music_volume_tooltip = {
+		en = "How loud your songs play, on top of the game's master and music volume.\n\n" ..
+			"At " .. highlight("100%%") .. " they play as loud as the files themselves. The game's music is not affected.",
+	},
+	lowered_volume = {
+		en = "Lowered Volume",
+	},
+	lowered_volume_tooltip = {
+		en = "How loud your songs play while a menu is open with Lower for Menus on, and while someone speaks with Lower for Dialogue on.\n\n" ..
+			"It is a share of the Custom Music Volume. " .. highlight("100%%") .. " keeps the music at full volume.",
+	},
+	lower_for_menus = {
+		en = "Lower for Menus",
+	},
+	lower_for_menus_tooltip = {
+		en = "Lowers your songs to the Lowered Volume while a menu is open, such as the Esc menu, the Operative Menu, the Mission Terminal, or a vendor.\n\n" ..
+			"Songs from the Menu situation's own folders play at full volume in menus.",
+	},
+	lower_for_dialogue = {
+		en = "Lower for Dialogue",
+	},
+	lower_for_dialogue_tooltip = {
+		en = "Lowers your songs to the Lowered Volume while someone speaks: the mission giver and other vox lines, " ..
+			"the people of the Mourningstar, a boss's story lines, and cutscenes.\n\n" ..
+			"The operatives' lines, such as for an ability, a tag, or their talk between themselves, and the enemies' shouts leave the music as it is.",
+	},
+
+	audio_effects = {
+		en = "Effects",
+	},
+	profile_title = {
+		en = "Profile",
+	},
+	shown_profile_tooltip = {
+		en = "The effect profile whose settings show below.\n\n" ..
+			highlight("Global") .. " plays for every situation, so turning on one of its effects puts it on all your songs. " ..
+			"A situation that should sound different picks another profile, or None, with its own " .. highlight("Effects") ..
+			" under Music per Situation.\n\n" ..
+			highlight("Profile 1") .. " to " .. highlight("Profile 3") .. " start as examples, a hall, a cave with an echo, and a faster speed, " ..
+			"and are yours to change. The game's own music always plays without effects.",
+	},
+	profile_global = {
+		en = "Global",
+	},
+	reset_profile = {
+		en = "Reset Profile",
+	},
+	reset_profile_tooltip = {
+		en = "Puts every setting of the profile shown back to that profile's own default, and a message says so.\n\n" ..
+			highlight("Global") .. " goes back to every effect off, " .. highlight("Profile 1") .. " to a hall, " ..
+			highlight("Profile 2") .. " to a cave with an echo, and " .. highlight("Profile 3") .. " to playing half again as fast.",
+	},
+	reset_profile_button = {
+		en = "Reset",
+	},
+	profile_1 = {
+		en = "Profile 1",
+	},
+	profile_2 = {
+		en = "Profile 2",
+	},
+	profile_3 = {
+		en = "Profile 3",
+	},
+	use_reverb = {
+		en = "Use Reverb",
+	},
+	use_reverb_tooltip = {
+		en = "Plays the songs of every situation whose Effects picks this profile through the reverb, which makes them sound as if they played in a place such as a large hall.",
+	},
+	reverb_room = {
+		en = "Reverb Room",
+	},
+	reverb_room_tooltip = {
+		en = "The place the reverb makes your songs sound as if they played in, from a small room to a large hall or the open air.",
+	},
+	reverb_mix = {
+		en = "Reverb Mix",
+	},
+	reverb_mix_tooltip = {
+		en = "How much of the reverb you hear in place of the plain song.\n\n" ..
+			highlight("0%%") .. " plays your songs without reverb, and " .. highlight("100%%") .. " plays only the reverb.",
+	},
+	reverb_strength = {
+		en = "Reverb Strength",
+	},
+	reverb_strength_tooltip = {
+		en = "Makes the reverb louder or quieter than the room itself has it, in decibels, while the plain song stays as loud as Reverb Mix sets.\n\n" ..
+			highlight("0") .. " plays the room as it is. Large rooms, such as Large Hall, have a soft reverb of their own.",
+	},
+	reverb_decay = {
+		en = "Reverb Decay",
+	},
+	reverb_decay_tooltip = {
+		en = "How long the reverb takes to fade out, as a share of the room's own.\n\n" ..
+			highlight("100%%") .. " plays the room as it is. " .. highlight("200%%") .. " makes its reverb last twice as long.",
+	},
+	reverb_pre_delay = {
+		en = "Reverb Pre-Delay",
+	},
+	reverb_pre_delay_tooltip = {
+		en = "How much longer the first echo of the reverb waits after the song, in milliseconds, on top of the room's own wait.\n\n" ..
+			highlight("0") .. " plays the room as it is. A longer wait keeps the song clearer in front of its reverb.",
+	},
+	reverb_damping = {
+		en = "Reverb Damping",
+	},
+	reverb_damping_tooltip = {
+		en = "Makes the high notes in the reverb fade faster than the room has them, in decibels, so the reverb sounds softer and darker. " ..
+			"A negative value makes them fade more slowly, as far as the rest of the reverb.\n\n" ..
+			highlight("0") .. " plays the room as it is.",
+	},
+	use_eq = {
+		en = "Use EQ",
+	},
+	use_eq_tooltip = {
+		en = "Plays the songs of every situation whose Effects picks this profile through the EQ, which raises or lowers their bass, middle, and treble.",
+	},
+	-- The EQ's four bands, each named by the part of the music it raises or lowers.
+	eq_bass = {
+		en = "EQ Bass",
+	},
+	eq_bass_tooltip = {
+		en = "Raises or lowers the bass of your songs, around 100 Hz, in decibels.\n\n" .. highlight("0") .. " leaves it as it is.",
+	},
+	eq_low_mids = {
+		en = "EQ Low Mids",
+	},
+	eq_low_mids_tooltip = {
+		en = "Raises or lowers the low middle of your songs, around 800 Hz, in decibels.\n\n" .. highlight("0") .. " leaves it as it is.",
+	},
+	eq_high_mids = {
+		en = "EQ High Mids",
+	},
+	eq_high_mids_tooltip = {
+		en = "Raises or lowers the high middle of your songs, around 2,000 Hz, in decibels.\n\n" .. highlight("0") .. " leaves it as it is.",
+	},
+	eq_treble = {
+		en = "EQ Treble",
+	},
+	eq_treble_tooltip = {
+		en = "Raises or lowers the treble of your songs, around 10,000 Hz, in decibels.\n\n" .. highlight("0") .. " leaves it as it is.",
+	},
+	use_echo = {
+		en = "Use Echo",
+	},
+	use_echo_tooltip = {
+		en = "Plays the songs of every situation whose Effects picks this profile through the echo, which repeats them a moment later, each repeat quieter than the last.",
+	},
+	echo_mix = {
+		en = "Echo Mix",
+	},
+	echo_mix_tooltip = {
+		en = "How much of the echo you hear in place of the plain song.\n\n" ..
+			highlight("0%%") .. " plays your songs without echo, and " .. highlight("100%%") .. " plays only the echo.",
+	},
+	echo_feedback = {
+		en = "Echo Feedback",
+	},
+	echo_feedback_tooltip = {
+		en = "How much of each repeat comes back as the next one, so a higher value repeats the song for longer.\n\n" ..
+			highlight("0%%") .. " plays a single repeat.",
+	},
+	echo_delay = {
+		en = "Echo Delay",
+	},
+	echo_delay_tooltip = {
+		en = "How long the echo waits between repeats, in milliseconds, from 1 to 2,000.",
+	},
+	use_speed = {
+		en = "Use Playback Speed",
+	},
+	use_speed_tooltip = {
+		en = "Plays the songs of every situation whose Effects picks this profile at Playback Speed below.",
+	},
+	playback_speed = {
+		en = "Playback Speed",
+	},
+	playback_speed_tooltip = {
+		en = "How fast your songs play, as a share of their own speed. The pitch moves with it, as on a tape, so a faster song also sounds higher.\n\n" ..
+			highlight("100%%") .. " plays them as recorded, " .. highlight("200%%") .. " twice as fast and an octave higher, and " ..
+			highlight("50%%") .. " half as fast and an octave lower.",
+	},
+	-- The unit of Reverb Strength, Reverb Damping, and the EQ's bands.
+	decibels_unit = {
+		en = "dB",
+	},
+	-- The unit of Reverb Pre-Delay and Echo Delay.
+	milliseconds_unit = {
+		en = "ms",
+	},
+	-- The rooms of Reverb Room, from small rooms to large halls and the open air.
+	reverb_room_padded_cell = { en = "Padded Cell" },
+	reverb_room_room = { en = "Room" },
+	reverb_room_bathroom = { en = "Bathroom" },
+	reverb_room_living_room = { en = "Living Room" },
+	reverb_room_small_room = { en = "Small Room" },
+	reverb_room_medium_room = { en = "Medium Room" },
+	reverb_room_large_room = { en = "Large Room" },
+	reverb_room_stone_room = { en = "Stone Room" },
+	reverb_room_carpeted_hallway = { en = "Carpeted Hallway" },
+	reverb_room_hallway = { en = "Hallway" },
+	reverb_room_stone_corridor = { en = "Stone Corridor" },
+	reverb_room_medium_hall = { en = "Medium Hall" },
+	reverb_room_large_hall = { en = "Large Hall" },
+	reverb_room_auditorium = { en = "Auditorium" },
+	reverb_room_concert_hall = { en = "Concert Hall" },
+	reverb_room_arena = { en = "Arena" },
+	reverb_room_hangar = { en = "Hangar" },
+	reverb_room_cave = { en = "Cave" },
+	reverb_room_sewer_pipe = { en = "Sewer Pipe" },
+	reverb_room_underwater = { en = "Underwater" },
+	reverb_room_alley = { en = "Alley" },
+	reverb_room_parking_lot = { en = "Parking Lot" },
+	reverb_room_city = { en = "City" },
+	reverb_room_forest = { en = "Forest" },
+	reverb_room_mountains = { en = "Mountains" },
+	reverb_room_quarry = { en = "Quarry" },
+	reverb_room_plain = { en = "Plain" },
+	reverb_room_plate = { en = "Plate Reverb" },
+	reverb_room_generic = { en = "Generic" },
+
 	on_screen_messages = {
 		en = "On-Screen Messages",
 	},
@@ -462,29 +710,12 @@ local strings = {
 	situation_music = {
 		en = "Music",
 	},
-	situation_shuffle = {
-		en = "Shuffle",
+	situation_volume = {
+		en = "Volume",
 	},
-	situation_shuffle_tooltip = {
-		en = "Whether this situation's songs play in a random order, as " .. highlight("Shuffle") .. " in the Playback group does for all of them.\n\n" ..
-			highlight("Global") .. " follows that setting. " .. highlight("On") .. " and " .. highlight("Off") .. " decide for this situation alone.",
-	},
-	situation_repeat = {
-		en = "Repeat Song",
-	},
-	situation_repeat_tooltip = {
-		en = "Whether this situation's song loops, as " .. highlight("Repeat Song") .. " in the Playback group does for all of them.\n\n" ..
-			highlight("Global") .. " follows that setting. " .. highlight("On") .. " and " .. highlight("Off") .. " decide for this situation alone.",
-	},
-	situation_effects = {
-		en = "Effects",
-	},
-	situation_effects_tooltip = {
-		en = "The effect profile in the Effects group that this situation's songs play through.\n\n" ..
-			highlight("Global") .. " plays the profile every situation shares, and " .. highlight("None") .. " plays them without effects.",
-	},
-	situation_effects_none = {
-		en = "None",
+	situation_volume_tooltip = {
+		en = "How loud this situation's songs play, as a share of " .. highlight("Custom Music Volume") .. ".\n\n" ..
+			highlight("100%%") .. " plays them at the full Custom Music Volume.",
 	},
 	situation_own_fade = {
 		en = "Own Fade Length",
@@ -500,12 +731,19 @@ local strings = {
 		en = "How long the music crossfades as this situation takes over, and how long its songs fade out at their end.\n\n" ..
 			"Set to " .. highlight("0") .. " to switch at once.",
 	},
-	situation_restore_removed = {
-		en = "Restore Removed Songs",
+	situation_shuffle = {
+		en = "Shuffle",
 	},
-	situation_restore_removed_tooltip = {
-		en = "Puts the songs that Remove from Rotation took out of this situation's folder and its override folders back into their rotation, " ..
-			"and a message says how many came back.",
+	situation_shuffle_tooltip = {
+		en = "Whether this situation's songs play in a random order, as " .. highlight("Shuffle") .. " in the Playback group does for all of them.\n\n" ..
+			highlight("Global") .. " follows that setting. " .. highlight("On") .. " and " .. highlight("Off") .. " decide for this situation alone.",
+	},
+	situation_repeat = {
+		en = "Repeat Song",
+	},
+	situation_repeat_tooltip = {
+		en = "Whether this situation's song loops, as " .. highlight("Repeat Song") .. " in the Playback group does for all of them.\n\n" ..
+			highlight("Global") .. " follows that setting. " .. highlight("On") .. " and " .. highlight("Off") .. " decide for this situation alone.",
 	},
 	situation_global = {
 		en = "Global",
@@ -516,12 +754,22 @@ local strings = {
 	situation_off = {
 		en = "Off",
 	},
-	situation_volume = {
-		en = "Volume",
+	situation_effects = {
+		en = "Effects",
 	},
-	situation_volume_tooltip = {
-		en = "How loud this situation's songs play, as a share of " .. highlight("Custom Music Volume") .. ".\n\n" ..
-			highlight("100%%") .. " plays them at the full Custom Music Volume.",
+	situation_effects_tooltip = {
+		en = "The effect profile in the Effects group that this situation's songs play through.\n\n" ..
+			highlight("Global") .. " plays the profile every situation shares, and " .. highlight("None") .. " plays them without effects.",
+	},
+	situation_effects_none = {
+		en = "None",
+	},
+	situation_restore_removed = {
+		en = "Restore Removed Songs",
+	},
+	situation_restore_removed_tooltip = {
+		en = "Puts the songs that Remove from Rotation took out of this situation's folder and its override folders back into their rotation, " ..
+			"and a message says how many came back.",
 	},
 	source_custom = {
 		en = "Custom",
@@ -719,245 +967,6 @@ local strings = {
 			"a folder inside Boss's folder such as " .. highlight("boss\\chaos_spawn") .. ".",
 	},
 
-	volume = {
-		en = "Volume",
-	},
-	-- DMF formats this string, since the mod names it, so it shows as a single percent sign.
-	meters_unit = {
-		en = "m",
-	},
-	percent_unit = {
-		en = "%%",
-	},
-	custom_music_volume = {
-		en = "Custom Music Volume",
-	},
-	custom_music_volume_tooltip = {
-		en = "How loud your songs play, on top of the game's master and music volume.\n\n" ..
-			"At " .. highlight("100%%") .. " they play as loud as the files themselves. The game's music is not affected.",
-	},
-	normalize_loudness = {
-		en = "Even Out Loudness",
-	},
-	normalize_loudness_tooltip = {
-		en = "Plays every song at about the same loudness, without changing your files.\n\n" ..
-			"Each song is measured once in the background and remembered. " ..
-			"A song not measured yet plays at its own level, and a quiet song is only raised as far as it can go without distorting.",
-	},
-	lowered_volume = {
-		en = "Lowered Volume",
-	},
-	lowered_volume_tooltip = {
-		en = "How loud your songs play while a menu is open with Lower for Menus on, and while someone speaks with Lower for Dialogue on.\n\n" ..
-			"It is a share of the Custom Music Volume. " .. highlight("100%%") .. " keeps the music at full volume.",
-	},
-	lower_for_menus = {
-		en = "Lower for Menus",
-	},
-	lower_for_menus_tooltip = {
-		en = "Lowers your songs to the Lowered Volume while a menu is open, such as the Esc menu, the Operative Menu, the Mission Terminal, or a vendor.\n\n" ..
-			"Songs from the Menu situation's own folders play at full volume in menus.",
-	},
-	lower_for_dialogue = {
-		en = "Lower for Dialogue",
-	},
-	lower_for_dialogue_tooltip = {
-		en = "Lowers your songs to the Lowered Volume while someone speaks: the mission giver and other vox lines, " ..
-			"the people of the Mourningstar, a boss's story lines, and cutscenes.\n\n" ..
-			"The operatives' lines, such as for an ability, a tag, or their talk between themselves, and the enemies' shouts leave the music as it is.",
-	},
-
-	audio_effects = {
-		en = "Effects",
-	},
-	profile_title = {
-		en = "Profile",
-	},
-	shown_profile_tooltip = {
-		en = "The effect profile whose settings show below.\n\n" ..
-			highlight("Global") .. " plays for every situation, so turning on one of its effects puts it on all your songs. " ..
-			"A situation that should sound different picks another profile, or None, with its own " .. highlight("Effects") ..
-			" under Music per Situation.\n\n" ..
-			highlight("Profile 1") .. " to " .. highlight("Profile 3") .. " start as examples, a hall, a cave with an echo, and a faster speed, " ..
-			"and are yours to change. The game's own music always plays without effects.",
-	},
-	profile_global = {
-		en = "Global",
-	},
-	reset_profile = {
-		en = "Reset Profile",
-	},
-	reset_profile_tooltip = {
-		en = "Puts every setting of the profile shown back to that profile's own default, and a message says so.\n\n" ..
-			highlight("Global") .. " goes back to every effect off, " .. highlight("Profile 1") .. " to a hall, " ..
-			highlight("Profile 2") .. " to a cave with an echo, and " .. highlight("Profile 3") .. " to playing half again as fast.",
-	},
-	reset_profile_button = {
-		en = "Reset",
-	},
-	profile_1 = {
-		en = "Profile 1",
-	},
-	profile_2 = {
-		en = "Profile 2",
-	},
-	profile_3 = {
-		en = "Profile 3",
-	},
-	use_reverb = {
-		en = "Use Reverb",
-	},
-	use_reverb_tooltip = {
-		en = "Plays the songs of every situation whose Effects picks this profile through the reverb, which makes them sound as if they played in a place such as a large hall.",
-	},
-	use_eq = {
-		en = "Use EQ",
-	},
-	use_eq_tooltip = {
-		en = "Plays the songs of every situation whose Effects picks this profile through the EQ, which raises or lowers their bass, middle, and treble.",
-	},
-	reverb_room = {
-		en = "Reverb Room",
-	},
-	reverb_room_tooltip = {
-		en = "The place the reverb makes your songs sound as if they played in, from a small room to a large hall or the open air.",
-	},
-	reverb_mix = {
-		en = "Reverb Mix",
-	},
-	reverb_mix_tooltip = {
-		en = "How much of the reverb you hear in place of the plain song.\n\n" ..
-			highlight("0%%") .. " plays your songs without reverb, and " .. highlight("100%%") .. " plays only the reverb.",
-	},
-	reverb_strength = {
-		en = "Reverb Strength",
-	},
-	reverb_strength_tooltip = {
-		en = "Makes the reverb louder or quieter than the room itself has it, in decibels, while the plain song stays as loud as Reverb Mix sets.\n\n" ..
-			highlight("0") .. " plays the room as it is. Large rooms, such as Large Hall, have a soft reverb of their own.",
-	},
-	reverb_decay = {
-		en = "Reverb Decay",
-	},
-	reverb_decay_tooltip = {
-		en = "How long the reverb takes to fade out, as a share of the room's own.\n\n" ..
-			highlight("100%%") .. " plays the room as it is. " .. highlight("200%%") .. " makes its reverb last twice as long.",
-	},
-	reverb_pre_delay = {
-		en = "Reverb Pre-Delay",
-	},
-	reverb_pre_delay_tooltip = {
-		en = "How much longer the first echo of the reverb waits after the song, in milliseconds, on top of the room's own wait.\n\n" ..
-			highlight("0") .. " plays the room as it is. A longer wait keeps the song clearer in front of its reverb.",
-	},
-	reverb_damping = {
-		en = "Reverb Damping",
-	},
-	reverb_damping_tooltip = {
-		en = "Makes the high notes in the reverb fade faster than the room has them, in decibels, so the reverb sounds softer and darker. " ..
-			"A negative value makes them fade more slowly, as far as the rest of the reverb.\n\n" ..
-			highlight("0") .. " plays the room as it is.",
-	},
-	-- The EQ's four bands, each named by the part of the music it raises or lowers.
-	eq_bass = {
-		en = "EQ Bass",
-	},
-	eq_bass_tooltip = {
-		en = "Raises or lowers the bass of your songs, around 100 Hz, in decibels.\n\n" .. highlight("0") .. " leaves it as it is.",
-	},
-	eq_low_mids = {
-		en = "EQ Low Mids",
-	},
-	eq_low_mids_tooltip = {
-		en = "Raises or lowers the low middle of your songs, around 800 Hz, in decibels.\n\n" .. highlight("0") .. " leaves it as it is.",
-	},
-	eq_high_mids = {
-		en = "EQ High Mids",
-	},
-	eq_high_mids_tooltip = {
-		en = "Raises or lowers the high middle of your songs, around 2,000 Hz, in decibels.\n\n" .. highlight("0") .. " leaves it as it is.",
-	},
-	eq_treble = {
-		en = "EQ Treble",
-	},
-	eq_treble_tooltip = {
-		en = "Raises or lowers the treble of your songs, around 10,000 Hz, in decibels.\n\n" .. highlight("0") .. " leaves it as it is.",
-	},
-	use_echo = {
-		en = "Use Echo",
-	},
-	use_echo_tooltip = {
-		en = "Plays the songs of every situation whose Effects picks this profile through the echo, which repeats them a moment later, each repeat quieter than the last.",
-	},
-	echo_mix = {
-		en = "Echo Mix",
-	},
-	echo_mix_tooltip = {
-		en = "How much of the echo you hear in place of the plain song.\n\n" ..
-			highlight("0%%") .. " plays your songs without echo, and " .. highlight("100%%") .. " plays only the echo.",
-	},
-	echo_feedback = {
-		en = "Echo Feedback",
-	},
-	echo_feedback_tooltip = {
-		en = "How much of each repeat comes back as the next one, so a higher value repeats the song for longer.\n\n" ..
-			highlight("0%%") .. " plays a single repeat.",
-	},
-	echo_delay = {
-		en = "Echo Delay",
-	},
-	echo_delay_tooltip = {
-		en = "How long the echo waits between repeats, in milliseconds, from 1 to 2,000.",
-	},
-	use_speed = {
-		en = "Use Playback Speed",
-	},
-	use_speed_tooltip = {
-		en = "Plays the songs of every situation whose Effects picks this profile at Playback Speed below.",
-	},
-	playback_speed = {
-		en = "Playback Speed",
-	},
-	playback_speed_tooltip = {
-		en = "How fast your songs play, as a share of their own speed. The pitch moves with it, as on a tape, so a faster song also sounds higher.\n\n" ..
-			highlight("100%%") .. " plays them as recorded, " .. highlight("200%%") .. " twice as fast and an octave higher, and " ..
-			highlight("50%%") .. " half as fast and an octave lower.",
-	},
-	-- The unit of Reverb Strength, Reverb Damping, and the EQ's bands.
-	decibels_unit = {
-		en = "dB",
-	},
-	-- The rooms of Reverb Room, from small rooms to large halls and the open air.
-	reverb_room_padded_cell = { en = "Padded Cell" },
-	reverb_room_room = { en = "Room" },
-	reverb_room_bathroom = { en = "Bathroom" },
-	reverb_room_living_room = { en = "Living Room" },
-	reverb_room_small_room = { en = "Small Room" },
-	reverb_room_medium_room = { en = "Medium Room" },
-	reverb_room_large_room = { en = "Large Room" },
-	reverb_room_stone_room = { en = "Stone Room" },
-	reverb_room_carpeted_hallway = { en = "Carpeted Hallway" },
-	reverb_room_hallway = { en = "Hallway" },
-	reverb_room_stone_corridor = { en = "Stone Corridor" },
-	reverb_room_medium_hall = { en = "Medium Hall" },
-	reverb_room_large_hall = { en = "Large Hall" },
-	reverb_room_auditorium = { en = "Auditorium" },
-	reverb_room_concert_hall = { en = "Concert Hall" },
-	reverb_room_arena = { en = "Arena" },
-	reverb_room_hangar = { en = "Hangar" },
-	reverb_room_cave = { en = "Cave" },
-	reverb_room_sewer_pipe = { en = "Sewer Pipe" },
-	reverb_room_underwater = { en = "Underwater" },
-	reverb_room_alley = { en = "Alley" },
-	reverb_room_parking_lot = { en = "Parking Lot" },
-	reverb_room_city = { en = "City" },
-	reverb_room_forest = { en = "Forest" },
-	reverb_room_mountains = { en = "Mountains" },
-	reverb_room_quarry = { en = "Quarry" },
-	reverb_room_plain = { en = "Plain" },
-	reverb_room_plate = { en = "Plate Reverb" },
-	reverb_room_generic = { en = "Generic" },
-
 	combat_music = {
 		en = "Combat Music",
 	},
@@ -987,6 +996,18 @@ local strings = {
 			"With " .. highlight("Counts For") .. " set to " .. highlight("Your Team") .. ", a hit on a teammate counts when the enemy that dealt it is within " ..
 			highlight("Combat Distance") .. ". " ..
 			highlight("Combat") .. " then plays for " .. highlight("Combat Music Hold") .. ", so at 0 seconds a hit starts none.",
+	},
+	combat_hits_off = {
+		en = "Off",
+	},
+	combat_hits_melee = {
+		en = "Melee",
+	},
+	combat_hits_ranged = {
+		en = "Ranged",
+	},
+	combat_hits_both = {
+		en = "Melee and Ranged",
 	},
 	combat_dodges = {
 		en = "Dodges Start Combat",
@@ -1018,25 +1039,6 @@ local strings = {
 			highlight("Combat") .. " plays for as long as the enemy holds you, and " .. highlight("Combat Music Hold") .. " starts once you are free.\n\n" ..
 			"With " .. highlight("Counts For") .. " set to " .. highlight("Your Team") .. ", a teammate held within " .. highlight("Combat Distance") .. " counts too.",
 	},
-	combat_hits_off = {
-		en = "Off",
-	},
-	combat_hits_melee = {
-		en = "Melee",
-	},
-	combat_hits_ranged = {
-		en = "Ranged",
-	},
-	combat_hits_both = {
-		en = "Melee and Ranged",
-	},
-	combat_distance_meters = {
-		en = "Combat Distance",
-	},
-	combat_distance_meters_tooltip = {
-		en = "How close the enemies after your team have to be to count for " .. highlight("Combat Enemies") .. ". " ..
-			"A fight your teammates have farther away leaves your music as it is.",
-	},
 	combat_enemies = {
 		en = "Combat Enemies",
 	},
@@ -1045,6 +1047,21 @@ local strings = {
 			highlight("Combat") .. " to start. An enemy is after your team once it has picked one of you as its target. " ..
 			"Once started, Combat plays until no enemy within " .. highlight("Combat Distance") .. " is after your team.\n\n" ..
 			"The default, " .. highlight("3") .. ", leaves out the one or two stray enemies that often linger near you with nothing going on.",
+	},
+	combat_distance_meters = {
+		en = "Combat Distance",
+	},
+	combat_distance_meters_tooltip = {
+		en = "How close the enemies after your team have to be to count for " .. highlight("Combat Enemies") .. ". " ..
+			"A fight your teammates have farther away leaves your music as it is.",
+	},
+	combat_hold_seconds = {
+		en = "Combat Music Hold",
+	},
+	combat_hold_seconds_tooltip = {
+		en = "How long Combat keeps playing once no enemy near you is after your team. " ..
+			"Enemies come and go between attacks, so a short lull does not switch to Explore.\n\n" ..
+			"Set to " .. highlight("0") .. " to switch to Explore at once.",
 	},
 
 	horde_music = {
@@ -1159,6 +1176,15 @@ local strings = {
 			"Between no effects and a profile, the effects switch at once if your audio output runs faster than 48,000 Hz.\n\n" ..
 			"Set to " .. highlight("0") .. " to switch at once.",
 	},
+	horde_hold_seconds = {
+		en = "Horde Music Hold",
+	},
+	horde_hold_seconds_tooltip = {
+		en = "How long Horde keeps playing once the horde is over. " ..
+			"The game drops its report of a horde for a moment whenever few enemies are on you, " ..
+			"and a horde arrives in several groups a few seconds apart, so a short hold keeps the song from switching away and back.\n\n" ..
+			"Set to " .. highlight("0") .. " to end Horde at once.",
+	},
 
 	boss_music = {
 		en = "Boss Music",
@@ -1181,6 +1207,14 @@ local strings = {
 			"A captain that comes as part of a mission event, such as the Karnak Twins, plays " .. highlight("Event") .. " instead.\n\n" ..
 			highlight("Off") .. " follows the game, which plays no boss music for captains.",
 	},
+	weakened_boss_music = {
+		en = "Boss Music for Weakened Monstrosities",
+	},
+	weakened_boss_music_tooltip = {
+		en = "Counts weakened monstrosities as bosses, for " .. highlight("Boss Near") .. " and " .. highlight("Boss") .. ". " ..
+			"A weakened monstrosity is one the game spawns with less than its full health.\n\n" ..
+			highlight("Off") .. " follows the game, which plays no boss music for weakened monstrosities.",
+	},
 	daemonhost_boss_music = {
 		en = "Boss Music for Daemonhosts",
 	},
@@ -1197,14 +1231,6 @@ local strings = {
 			"It lets go once the daemonhost is 40 m farther away than that.\n\n" ..
 			"The default, " .. highlight("20 m") .. ", is shorter than " .. highlight("Boss Distance") ..
 			", since some levels keep you near a sleeping daemonhost for a long time.",
-	},
-	weakened_boss_music = {
-		en = "Boss Music for Weakened Monstrosities",
-	},
-	weakened_boss_music_tooltip = {
-		en = "Counts weakened monstrosities as bosses, for " .. highlight("Boss Near") .. " and " .. highlight("Boss") .. ". " ..
-			"A weakened monstrosity is one the game spawns with less than its full health.\n\n" ..
-			highlight("Off") .. " follows the game, which plays no boss music for weakened monstrosities.",
 	},
 
 	event_music = {
@@ -1281,33 +1307,6 @@ local strings = {
 			"Between no effects and a profile, the effects switch at once if your audio output runs faster than 48,000 Hz.\n\n" ..
 			"Set to " .. highlight("0") .. " to switch at once.",
 	},
-	seconds_unit = {
-		en = "s",
-	},
-	-- The unit of Reverb Pre-Delay and Echo Delay.
-	milliseconds_unit = {
-		en = "ms",
-	},
-	combat_hold_seconds = {
-		en = "Combat Music Hold",
-	},
-	combat_hold_seconds_tooltip = {
-		en = "How long Combat keeps playing once no enemy near you is after your team. " ..
-			"Enemies come and go between attacks, so a short lull does not switch to Explore.\n\n" ..
-			"Set to " .. highlight("0") .. " to switch to Explore at once.",
-	},
-	horde_hold_seconds = {
-		en = "Horde Music Hold",
-	},
-	horde_hold_seconds_tooltip = {
-		en = "How long Horde keeps playing once the horde is over. " ..
-			"The game drops its report of a horde for a moment whenever few enemies are on you, " ..
-			"and a horde arrives in several groups a few seconds apart, so a short hold keeps the song from switching away and back.\n\n" ..
-			"Set to " .. highlight("0") .. " to end Horde at once.",
-	},
-	event_hold_seconds = {
-		en = "Event Music Hold",
-	},
 	event_hordes_keep_event = {
 		en = "Event Hordes Keep Event",
 	},
@@ -1330,6 +1329,9 @@ local strings = {
 	},
 	event_horde_distance_meters_tooltip = {
 		en = "How close enemies of the event's hordes after your team have to be to keep " .. highlight("Event") .. " playing.",
+	},
+	event_hold_seconds = {
+		en = "Event Music Hold",
 	},
 	event_hold_seconds_tooltip = {
 		en = "How long Event keeps playing after the game stops reporting an event. " ..
@@ -1356,12 +1358,6 @@ local strings = {
 		en = "Shows, in the top left corner of the screen, which situation the mod sees, the song playing, and how loud it plays. " ..
 			"It shows on every screen, loading screens included.\n\n" ..
 			"Useful for checking which music a moment counts as.",
-	},
-	debug_overlay_keybind = {
-		en = "Toggle Debug Overlay",
-	},
-	debug_overlay_keybind_tooltip = {
-		en = "Shows or hides the debug overlay, the same as turning Debug Overlay on or off.",
 	},
 	debug_overlay_situation = {
 		en = "Show Situation",
@@ -1396,6 +1392,12 @@ local strings = {
 	debug_overlay_opacity_tooltip = {
 		en = "How dark the backdrop behind the debug overlay is. The text always stays fully visible.\n\n" ..
 			highlight("0%%") .. " leaves out the backdrop.",
+	},
+	debug_overlay_keybind = {
+		en = "Toggle Debug Overlay",
+	},
+	debug_overlay_keybind_tooltip = {
+		en = "Shows or hides the debug overlay, the same as turning Debug Overlay on or off.",
 	},
 }
 
