@@ -37,6 +37,7 @@ What changes for players in each release of Music Replacer. The format follows [
 * Remove from Rotation on the Menu situation's last song stops that song at once. Before, it played on until the situation underneath took over.
 * Even Out Loudness shows its `Even Out Loudness measured 12 songs.` notice and saves `loudness.txt` when the song it measured last is removed from rotation or deleted partway through. Before, the notice did not show, `loudness.txt` waited until the next batch or the game closed, and the next batch's notice counted the songs of both.
 * A song that Lowered Volume lowers stays lowered as it fades out for the Menu situation's own songs, such as when you open a vendor with songs of its own from the Esc menu. Before, it rose back to full volume while it faded out.
+* A game mode folder inside `victory` or `defeat`, such as `victory\havoc\` or `victory\mortis_trials\game_score_win\`, keeps playing on the score screen. Before, the mod stopped looking for the game mode once the score screen opened.
 
 ## [1.4.0] - 2026-11-29
 

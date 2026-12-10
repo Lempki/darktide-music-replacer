@@ -1416,6 +1416,13 @@ end
 function Context.update(mod, dt)
 	local current_mission_name, current_mission_is_hub, current_mission_is_operation, current_mode, template = read_mission()
 
+	-- The game stops reporting the mission's game mode once the score screen opens, and Victory and Defeat play on until the loading screen.
+	-- No other mission can start before then, so the mission stays as it was, for the override folders of Victory and Defeat.
+	if mission_outcome and mission_name then
+		current_mission_name, current_mission_is_hub = mission_name, mission_is_hub
+		current_mission_is_operation, current_mode = mission_is_operation, mission_mode
+	end
+
 	if current_mode ~= mission_mode then
 		log_detail(string.format("[mission] game mode: %s", tostring(current_mode or "ordinary")))
 		mission_mode = current_mode
