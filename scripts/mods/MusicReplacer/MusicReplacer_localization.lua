@@ -156,6 +156,18 @@ local strings = {
 			"While the situation playing now has its own " .. highlight("Repeat Song") .. " set to On or Off, " ..
 			"it changes that one instead, and the message names the situation.",
 	},
+	lower_volume_keybind = {
+		en = "Lower Volume",
+	},
+	lower_volume_keybind_tooltip = {
+		en = "Lowers " .. highlight("Custom Music Volume") .. " by 5%%, and the message says the new volume.",
+	},
+	raise_volume_keybind = {
+		en = "Raise Volume",
+	},
+	raise_volume_keybind_tooltip = {
+		en = "Raises " .. highlight("Custom Music Volume") .. " by 5%%, and the message says the new volume.",
+	},
 	key_fade_seconds = {
 		en = "Key Fade Length",
 	},
@@ -683,6 +695,10 @@ local strings = {
 	},
 	control_repeat_song_off = {
 		en = "Repeat song off",
+	},
+	-- The %s is Custom Music Volume after the key press, such as 75.
+	control_volume = {
+		en = "Volume %s%%",
 	},
 	-- The %s is the situation's name, such as "Boss", whose own choice the key changed.
 	control_shuffle_on_for = {

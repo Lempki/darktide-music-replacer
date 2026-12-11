@@ -1336,6 +1336,29 @@ mod.toggle_repeat_song = function()
 	})
 end
 
+-- How far one press of Lower Volume or Raise Volume moves Custom Music Volume, in percent.
+local VOLUME_STEP_PERCENT = 5
+
+-- Moves Custom Music Volume by `percent`, within its range of 0 to 100.
+-- Like Toggle Shuffle, it changes the setting itself, so the mod options show the new value and it lasts.
+-- It works whatever plays, since the volume applies to every song.
+local function step_volume(percent)
+	local volume = math.max(0, math.min(100, mod:get("custom_music_volume") + percent))
+	log(string.format("[control] volume %d%%", volume))
+	mod:set("custom_music_volume", volume, true)
+	notify_control("control_volume", volume)
+end
+
+-- The Lower Volume key.
+mod.lower_volume = function()
+	step_volume(-VOLUME_STEP_PERCENT)
+end
+
+-- The Raise Volume key.
+mod.raise_volume = function()
+	step_volume(VOLUME_STEP_PERCENT)
+end
+
 -- The Restore Removed Songs button. Listing the folders again brings the songs back into every rotation.
 mod.restore_removed_songs = function()
 	local count = RemovedSongs.clear()

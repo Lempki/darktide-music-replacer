@@ -27,7 +27,7 @@ Everything below is optional detail.
 |---|---|
 | …see which song is playing. | It shows by default: each new song's name appears for a few seconds in the bottom left corner. The On-Screen Messages group in the mod options turns it off, and its Look setting, set to Custom, changes its size, colors, and position. |
 | …skip a song, or never hear it again. | Bind Next Song or Remove from Rotation under Playback Controls in the mod options. |
-| …make my songs louder or quieter. | Change Custom Music Volume in the Volume group. For one situation alone, pick it under Music per Situation and change its Volume. |
+| …make my songs louder or quieter. | Change Custom Music Volume in the Volume group, or bind Lower Volume and Raise Volume under Playback Controls to change it in game. For one situation alone, pick it under Music per Situation and change its Volume. |
 | …keep the game's music in one situation. | Leave its folder empty, or set it to Vanilla under Music per Situation in the mod options. |
 | …hear the game's music now and then among my songs. | Put an empty file named `vanilla` into the folder, a [Vanilla marker](#the-vanilla-marker). |
 | …keep the game's music for one mission or one boss, and my songs everywhere else. | Make the override folder for that mission or boss, such as `event\spillway\`, and put only an empty file named `vanilla` into it. |

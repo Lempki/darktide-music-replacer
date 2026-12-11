@@ -2547,6 +2547,32 @@ describe("MusicReplacer.lua Shuffle", function()
 		assert_equal(harness:last_on_screen_message(), "<control_shuffle_on>")
 	end)
 
+	it("lowers and raises Custom Music Volume by 5% with its keys, saves it, and says the new volume", function()
+		local harness = in_hub(THREE_HUB_SONGS, { settings = { custom_music_volume = 80 } })
+
+		harness.mod.lower_volume()
+		assert_equal(harness.settings.custom_music_volume, 75)
+		assert_equal(harness.client.volume, 0.75)
+		assert_equal(harness:last_on_screen_message(), "<control_volume: 75>")
+
+		harness.mod.raise_volume()
+		harness.mod.raise_volume()
+		assert_equal(harness.settings.custom_music_volume, 85)
+		assert_equal(harness.client.volume, 0.85)
+		assert_equal(harness:last_on_screen_message(), "<control_volume: 85>")
+	end)
+
+	it("keeps Custom Music Volume within 0% and 100% with its keys", function()
+		local harness = in_hub(THREE_HUB_SONGS, { settings = { custom_music_volume = 98 } })
+		harness.mod.raise_volume()
+		assert_equal(harness.settings.custom_music_volume, 100)
+
+		harness:set_setting("custom_music_volume", 3)
+		harness.mod.lower_volume()
+		assert_equal(harness.settings.custom_music_volume, 0)
+		assert_equal(harness:last_on_screen_message(), "<control_volume: 0>")
+	end)
+
 	it("follows the situation's own Shuffle over Playback's", function()
 		local harness = in_hub(THREE_HUB_SONGS, { settings = { shuffle = true, shuffle_hub = "off" } })
 

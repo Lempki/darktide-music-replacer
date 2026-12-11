@@ -50,6 +50,7 @@ local MESSAGE_ARGUMENTS = {
 	control_shuffle_off_for = 1,
 	control_repeat_song_on_for = 1,
 	control_repeat_song_off_for = 1,
+	control_volume = 1,
 	override_folder_label = 2,
 	vanilla_pick_name = 0,
 	silence_pick_name = 0,
