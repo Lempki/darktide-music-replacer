@@ -28,6 +28,7 @@ What changes for players in each release of Music Replacer. The format follows [
 * Combat Music Hold, Horde Music Hold, and Event Music Hold are now at the end of Combat Music, Horde Music, and the new Event Music, and keep the values you set. The Music Holds group is gone. Horde Music Hold's default is now 8 seconds, as long as the other holds, so Horde no longer switches away and back between a horde's groups.
 * Boss Distance now comes first in Boss Music, since it applies to every boss. Daemonhost Distance now sits under Boss Music for Daemonhosts and shows only while that is on. Both keep the values you set.
 * Menu Volume is now Lowered Volume, and keeps the value you set. The debug overlay's Ducked marker is now Lowered, the same as the setting. It lights up blue, apart from the gold Loudness marker, and says why the music is lowered: Menu or Dialogue.
+* A song fades out over Fade Length when Silence takes over, the same as a switch to another song, and over Key Fade Length when a key picks a Silence marker. Before, it always faded out over half a second. A switch to the game's music still takes half a second.
 
 ### Fixes
 

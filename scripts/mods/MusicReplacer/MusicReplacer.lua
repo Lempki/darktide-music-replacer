@@ -534,14 +534,21 @@ local function hand_back(status)
 	Suppression.release()
 end
 
+-- Stops any custom song for `context_name`'s silence.
+-- Nothing comes in after the song, so it fades out as long as a switch to another song would, over `key_fade_seconds` for a key.
+local function fade_to_silence(context_name, key_fade_seconds)
+	AudioClient.stop(key_fade_seconds or situation_fade_seconds(context_name) or mod:get("fade_seconds"))
+end
+
 -- Plays the game's music or silence as the pick `file_path`, a marker, for `context_name`.
 -- A marker that is its folder's only file keeps the game's music or silence there for good.
-local function play_marker_pick(context_name, file_path, is_only_file)
+-- `key_fade_seconds` is the fade of a key that picked a Silence marker, else nil.
+local function play_marker_pick(context_name, file_path, is_only_file, key_fade_seconds)
 	local marker = Library.marker(file_path)
 	playing_track = { context_name = context_name, file_path = file_path, is_only_file = is_only_file, marker = marker }
 	if marker == "silence" then
 		log(string.format("[playback] %s: %s is the pick, playing silence", context_name, file_path))
-		AudioClient.stop()
+		fade_to_silence(context_name, key_fade_seconds)
 		silence_game_music(context_name)
 		context_status = SILENCE_PICK_STATUS
 		return
@@ -710,7 +717,7 @@ play_context = function(context_name, is_new_context)
 	end
 
 	if source == "silence" then
-		AudioClient.stop()
+		fade_to_silence(context_name)
 		silence_game_music(context_name)
 		log(string.format("[playback] %s: set to silence", context_name))
 		return
@@ -1050,7 +1057,7 @@ local function play_manual_pick(file_path, duration, is_only_file, start_positio
 
 	paused = false
 	if Library.marker(file_path) then
-		play_marker_pick(current_context, file_path, is_only_file)
+		play_marker_pick(current_context, file_path, is_only_file, fade_seconds)
 	else
 		-- The game's music played for a Vanilla marker, so it is silenced again for the song.
 		if marker_pick() == "vanilla" then

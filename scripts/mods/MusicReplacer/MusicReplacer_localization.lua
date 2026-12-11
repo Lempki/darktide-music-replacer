@@ -89,7 +89,7 @@ local strings = {
 	},
 	fade_seconds_tooltip = {
 		en = "How long the music crossfades when the situation changes, and how long a song fades out at its end. " ..
-			"A switch to the game's music or to silence always takes half a second.\n\n" ..
+			"A switch to the game's music always takes half a second.\n\n" ..
 			"Set to " .. highlight("0") .. " to switch at once.",
 	},
 	seconds_unit = {

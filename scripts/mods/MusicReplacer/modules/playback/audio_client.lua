@@ -608,8 +608,8 @@ function AudioClient.set_loop(on, duration_seconds)
 	return true
 end
 
--- Fades the current track out quickly, for falling back to the game's music and for contexts without music.
--- `seconds` sets the fade instead, as for the Pause key.
+-- Fades the current track out quickly, for falling back to the game's music.
+-- `seconds` sets the fade instead, as for the Pause key and for silence.
 function AudioClient.stop(seconds)
 	if current and current.stream then
 		fade_out(current, seconds or STOP_FADE_SECONDS)

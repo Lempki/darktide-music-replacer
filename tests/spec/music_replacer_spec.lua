@@ -268,6 +268,23 @@ describe("MusicReplacer.lua music per situation", function()
 		assert_equal(harness.engine:wwise_state("music_zone"), "None")
 	end)
 
+	it("fades a song out over Fade Length into Silence, and quickly into the game's music", function()
+		local harness = in_hub()
+		harness:set_setting("source_hub", "silence")
+		assert_equal(harness.client.stop_seconds, 2)
+
+		harness:set_setting("source_hub", "custom")
+		harness:set_setting("source_hub", "game")
+		assert_equal(harness.client.stop_seconds, nil)
+	end)
+
+	it("fades a song out into Silence over the situation's own Fade Length", function()
+		local harness = in_hub(nil, { settings = { own_fade_hub = true, fade_seconds_hub = 6 } })
+		harness:set_setting("source_hub", "silence")
+
+		assert_equal(harness.client.stop_seconds, 6)
+	end)
+
 	it("follows a changed setting for the context playing now at once", function()
 		local harness = in_hub()
 
@@ -2087,6 +2104,32 @@ describe("MusicReplacer.lua the Silence marker", function()
 			assert_equal(harness:last_on_screen_message(), "<control_no_song>")
 			assert_equal(harness:playing(), nil)
 		end
+	end)
+
+	it("fades the song out over Fade Length when a Silence marker is the pick, and over Key Fade Length when a key picks it", function()
+		local harness = MainHarness.new({ settings = { key_fade_seconds = 1.5 }, files = {
+			explore = { { name = "silence" }, { name = "x.mp3", duration = 300 } },
+			combat = { { name = "c.mp3", duration = 200 } },
+			hub = { { name = "a.mp3", duration = 200 }, { name = "silence" } },
+		} })
+		harness:cold_start_to_hub()
+		harness:settle()
+		assert_equal(harness:playing(), "hub/a.mp3")
+		press(harness, "next_song")
+		assert_equal(harness:playing(), nil)
+		assert_equal(harness.client.stop_seconds, 1.5)
+
+		harness:leave_hub()
+		harness:enter_mission("lm_cooling", "zone_3")
+		harness:fight(true)
+		harness:settle()
+		assert_equal(harness:playing(), "combat/c.mp3")
+
+		harness:fight(false)
+		harness:wait(8)
+		harness:settle()
+		assert_equal(harness:playing(), nil)
+		assert_equal(harness.client.stop_seconds, 2)
 	end)
 
 	it("is silent again once Explore comes back after a fight, as a song would continue", function()
