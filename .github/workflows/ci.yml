@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   ci:
-    uses: Lempki/dev-standards/.github/workflows/lua-ci.yml@v0.8.2
+    uses: Lempki/dev-standards/.github/workflows/lua-ci.yml@v0.9.1
     with:
       test-command: luajit tests/run.lua
 
