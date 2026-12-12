@@ -4,6 +4,8 @@ What changes for players in each release of Music Replacer. The format follows [
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-13
+
 ### Features
 
 * The `audio` folder keeps the mod options that go with your songs in `settings.txt`, so a copy of the folder plays as yours does. Keys and Debug stay each player's own. A setting changed in game is written to the file, and Rescan Audio Folders applies edits made by hand. The first launch after updating writes the file from your current mod options.
@@ -180,7 +182,8 @@ What changes for players in each release of Music Replacer. The format follows [
 
 First public release.
 
-[Unreleased]: https://github.com/Lempki/darktide-music-replacer/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/Lempki/darktide-music-replacer/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/Lempki/darktide-music-replacer/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/Lempki/darktide-music-replacer/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/Lempki/darktide-music-replacer/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/Lempki/darktide-music-replacer/compare/v1.1.0...v1.2.0
