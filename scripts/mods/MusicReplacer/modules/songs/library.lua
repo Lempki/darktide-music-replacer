@@ -13,7 +13,7 @@
 -- A missing or empty folder resolves to nil here, which is the caller's signal to fall back to the game's music.
 -- Every listing is passed on to the Library.on_listed listeners, which is how the loudness measurements learn of changed files.
 -- A listing that a change on disk started, and that finds the same songs as before, is passed on to no one.
--- The mod's own files, loudness.txt and removed.txt, are in the audio folder, so writing them is such a change.
+-- The mod's own files, loudness.txt, removed.txt, and settings.txt, are in the audio folder, so writing them is such a change.
 -- Once its files are measured, the Library.on_checked listeners learn how many songs Windows can play, and in how many folders.
 -- A song the player removed from rotation stays on disk, but no listing holds it, so nothing picks, finds, or measures it.
 -- A Vanilla marker, a file named vanilla, is listed among a folder's songs as one more pick, which plays the game's music.
@@ -188,7 +188,7 @@ local function scan_folders(what, quiet_if_unchanged)
 	local songs = describe_songs()
 	local unchanged = songs == listed_songs
 	listed_songs = songs
-	-- The mod's own writes to loudness.txt and removed.txt end here, so the line is only for Detailed Logging.
+	-- The mod's own writes to loudness.txt, removed.txt, and settings.txt end here, so the line is only for Detailed Logging.
 	if quiet_if_unchanged and unchanged then
 		log_detail("[library] a file changed in the audio folder, but no song did")
 		return false
@@ -509,7 +509,7 @@ function Library.usable_entries(context_name)
 end
 
 -- The path of a picked file on disk, relative to the game's working directory.
--- The audio folder itself, where the mod also keeps loudness.txt and removed.txt, since they belong to the songs.
+-- The audio folder itself, where the mod also keeps loudness.txt, removed.txt, and settings.txt, since they belong to the songs.
 function Library.folder()
 	return AUDIO_ROOT
 end

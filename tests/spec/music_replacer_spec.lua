@@ -4087,3 +4087,65 @@ describe("MusicReplacer.lua settings.txt at launch", function()
 		assert_equal(harness:logged("[settings] settings.txt changed"), false)
 	end)
 end)
+
+describe("MusicReplacer.lua settings.txt in game", function()
+	local function setting_line(text, setting_id)
+		for line in text:gmatch("[^\n]+") do
+			if line:match("^([%w_]+) = ") == setting_id then
+				return line
+			end
+		end
+		return nil
+	end
+
+	it("writes settings.txt when a setting it holds changes in the mod options", function()
+		local audio_files = {}
+		local harness = in_hub(nil, { audio_files = audio_files })
+
+		harness:set_setting("custom_music_volume", 55)
+
+		assert_equal(setting_line(audio_files["settings.txt"], "custom_music_volume"), "custom_music_volume = 55")
+	end)
+
+	it("writes settings.txt when a key changes a setting it holds", function()
+		local audio_files = {}
+		local harness = in_hub(nil, { settings = { custom_music_volume = 80 }, audio_files = audio_files })
+
+		harness.mod.raise_volume()
+
+		assert_equal(setting_line(audio_files["settings.txt"], "custom_music_volume"), "custom_music_volume = 85")
+	end)
+
+	it("leaves settings.txt as it is when a setting it does not hold changes", function()
+		local audio_files = {}
+		local harness = in_hub(nil, { audio_files = audio_files })
+		audio_files["settings.txt"] = "untouched"
+
+		harness:set_setting("diagnostic_mode", true)
+
+		assert_equal(audio_files["settings.txt"], "untouched")
+	end)
+
+	it("applies a player's edits to settings.txt on Rescan Audio Folders, and the mod follows them at once", function()
+		local audio_files = {}
+		local harness = in_hub(nil, { settings = { custom_music_volume = 80 }, audio_files = audio_files })
+		audio_files["settings.txt"] = audio_files["settings.txt"]:gsub("custom_music_volume = 80", "custom_music_volume = 30")
+
+		harness.mod.rescan_audio()
+
+		assert_equal(harness.settings.custom_music_volume, 30)
+		assert_equal(harness.client.volume, 0.3)
+		assert_equal(setting_line(audio_files["settings.txt"], "custom_music_volume"), "custom_music_volume = 30")
+		assert_equal(harness:logged("[settings] settings.txt changed 1 setting(s)"), true)
+	end)
+
+	it("writes settings.txt again on Rescan Audio Folders after a player deleted it", function()
+		local audio_files = {}
+		local harness = in_hub(nil, { settings = { shuffle = false }, audio_files = audio_files })
+		audio_files["settings.txt"] = nil
+
+		harness.mod.rescan_audio()
+
+		assert_equal(setting_line(audio_files["settings.txt"], "shuffle"), "shuffle = false")
+	end)
+end)

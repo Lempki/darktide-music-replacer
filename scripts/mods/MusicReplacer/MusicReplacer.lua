@@ -1774,8 +1774,9 @@ end
 
 -- Applies settings.txt to the mod options, and writes it again, so it holds every setting it should, such as one an update added.
 -- Without the file, such as at the first launch after an update, it is written from the mod options, so the setup keeps its settings.
--- It runs before anything reads the settings, so they are set without on_setting_changed.
-local function apply_settings_file()
+-- `options.notify_mod` calls on_setting_changed for each changed setting, so a running mod follows it.
+-- At launch nothing has read the settings yet, so they are set without it.
+local function apply_settings_file(options)
 	local values = SettingsFile.read()
 	if values == nil then
 		if write_settings_file() then
@@ -1787,7 +1788,8 @@ local function apply_settings_file()
 	local changed_count = 0
 	for setting_id, setting_value in pairs(values) do
 		if not is_same_value(mod:get(setting_id), setting_value) then
-			mod:set(setting_id, setting_value)
+			-- With `notify_mod`, on_setting_changed writes the file before the rest are set, and the write below completes it.
+			mod:set(setting_id, setting_value, options.notify_mod)
 			changed_count = changed_count + 1
 		end
 	end
@@ -1806,7 +1808,7 @@ mod.on_all_mods_loaded = function()
 	-- Their renames of old settings have run already, so this time they change nothing.
 	local widgets = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/MusicReplacer_data").options.widgets
 	SettingsFile.init(log, Library.folder(), widgets)
-	apply_settings_file()
+	apply_settings_file({ notify_mod = false })
 	RemovedSongs.init(log, Library.folder())
 	Library.init(log, AudioFolders, { detail = log_detail, is_removed = RemovedSongs.contains })
 	XAudio.init(NativeFfi)
@@ -1927,6 +1929,11 @@ local RESOLVING_SETTINGS = {
 }
 
 mod.on_setting_changed = function(setting_id)
+	-- settings.txt follows every change, from the mod options or a key such as Toggle Shuffle, so the audio folder keeps it.
+	if SettingsFile.holds(setting_id) then
+		write_settings_file()
+	end
+
 	-- Meat Grinder's own choice reaches the last branch below when it moves between Silence and its folder, which both resolve meat_grinder.
 	-- A situation that can be skipped changes what resolves when it moves to or from Skip.
 	local skippable_source = setting_id:match("^source_(.+)$")
@@ -1994,6 +2001,8 @@ end
 
 -- The Rescan Audio Folders button in the mod settings calls this.
 mod.rescan_audio = function()
+	-- It applies settings.txt first, so a player's edits take effect without a restart, and the rescan plays by them.
+	apply_settings_file({ notify_mod = true })
 	-- Pressing it is also the player's way to ask for another try after playback gave up.
 	AudioClient.try_again()
 	-- It also picks up lines a player deleted from removed.txt by hand.
