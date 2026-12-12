@@ -37,6 +37,7 @@ It writes the files that belong to your songs into the `audio` folder itself, so
 
 * `loudness.txt`, the remembered results of Even Out Loudness, so each song is measured only once, and again after its file changes. Deleting it while the game is closed measures every song again at the next launch. While the game runs, the mod keeps its measurements and writes the file back.
 * `removed.txt`, the songs Remove from Rotation took out of their folder's rotation, one per line, such as `hub/Song.mp3`. The song files themselves stay where they are. Deleting a line, or the whole file, and then pressing Rescan Audio Folders puts those songs back.
+* `settings.txt`, every mod option except those in Playback Controls and Debug, one per line as `setting_id = value`, such as `shuffle = false`. A setting changed in game is written to it, and at launch and on Rescan Audio Folders the mod applies it to the mod options, so an edit by hand takes effect then. A line the mod does not know, or a value outside its setting's range or choices, is left out and logged, and the setting keeps its value. Comments in the file are not kept, since the mod writes it again in full. Without the file, the mod writes it from the mod options.
 
 Versions before 1.3.0 kept `loudness.txt` and `removed.txt` in `%APPDATA%`. The first launch after updating moves them into the `audio` folder, unless the `audio` folder already has one.
 

@@ -6,6 +6,7 @@ What changes for players in each release of Music Replacer. The format follows [
 
 ### Features
 
+* The `audio` folder keeps the mod options that go with your songs in `settings.txt`, so a copy of the folder plays as yours does. Keys and Debug stay each player's own. A setting changed in game is written to the file, and Rescan Audio Folders applies edits made by hand. The first launch after updating writes the file from your current mod options.
 * Lower Volume and Raise Volume, in Playback Controls, lower and raise Custom Music Volume by 5% in game, and the message says the new volume. Both start unbound.
 * Lower for Dialogue, off by default, lowers your songs to the Lowered Volume while someone speaks: the mission giver and other vox lines, the people of the Mourningstar, the NPCs in missions, a boss's story lines, and the voices in cutscenes. The operatives' own lines and the enemies' shouts leave the music as it is.
 * Lower for Menus, on by default, lowers your songs to the Lowered Volume while a menu is open, as the mod always did. Turn it off to keep your songs at full volume in menus while Lower for Dialogue still lowers them.

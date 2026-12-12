@@ -42,7 +42,7 @@ Everything below is optional detail.
 | …hear my own music in menus, or at one vendor. | Put songs into `menu` for every menu, or into a folder named after the menu inside it, such as `menu\vendor_menu\` for every vendor or `menu\crafting_view\` for the Shrine of the Omnissiah alone. [Menus](docs/override-folders.md#menus) lists the names. |
 | …find out which folder plays right now. | Turn on Debug Overlay in the mod options, or bind Toggle Debug Overlay to show it with a key. It shows the folder that plays, and the override names the moment looks for. |
 | …try out my songs without starting a mission. | Under Music per Situation, set Meat Grinder Music to One Situation and pick the situation in Meat Grinder Situation. |
-| …share my songs with a friend. | Zip your `audio` folder, as [Share your setup](#share-your-setup) explains. |
+| …share my song setup with a friend. | Zip your `audio` folder, as [Share your setup](#share-your-setup) explains. Its settings travel with it, in `settings.txt`. |
 | …hear one song through a whole mission without it starting over. | Put a copy of that one file, and nothing else, into each folder you want it in, such as `explore`, `combat`, `horde`, and `boss`. |
 | …give one kind of boss its own music. | Make a folder named after the boss inside `boss`, such as `boss\chaos_spawn\`. [Override folders](docs/override-folders.md#folder-names) lists every name. |
 | …give one mission or Operation its own music. | Make a folder named after the mission's code inside the folders you want, such as `explore\spillway\` and `combat\spillway\`. Operations play `event` all the way through, so use `event\op_train\` for Rolling Steel and `event\op_no_mans_land\` for No Man's Land. [Override folders](docs/override-folders.md#missions) lists every mission's folder name. |
@@ -190,7 +190,7 @@ Override folders are optional and for advanced use. A folder can hold folders of
 
 All your songs live in your `audio` folder, override folders included. To share your setup, zip that folder and send it. A player who puts it in place of their own `audio` folder hears the same songs in the same situations.
 
-The folder also holds `removed.txt`, so songs you took out with Remove from Rotation stay out in the copy, and `loudness.txt`, so Even Out Loudness needs no measuring on the other player's PC. The mod options do not travel, so each player keeps their own choices, such as Skip or Silence for a situation.
+The folder also holds `settings.txt`, the mod options that go with your songs, so the other player's mod plays them as yours does, with your choices such as Skip or Silence for a situation. The settings in Playback Controls and Debug stay each player's own. It holds `removed.txt` too, so songs you took out with Remove from Rotation stay out in the copy, and `loudness.txt`, so Even Out Loudness needs no measuring on the other player's PC.
 
 ## How it plays your music
 
@@ -198,7 +198,7 @@ Music Replacer needs no FFmpeg, no extra program, and no other mod beyond the mo
 
 ## Safe by design
 
-* **No game files are changed.** The mod creates its own audio folders, writes `loudness.txt` and `removed.txt` into its `audio` folder, and writes its log only to its own folder in `%APPDATA%`.
+* **No game files are changed.** The mod creates its own audio folders, writes `loudness.txt`, `removed.txt`, and `settings.txt` into its `audio` folder, and writes its log only to its own folder in `%APPDATA%`.
 * **No extra programs or DLLs.** The mod uses the audio decoder and audio engine that come with Windows.
 * **The game's music is the fallback.** The game's music plays wherever the mod has no songs, cannot play them, or cannot start Windows audio at all. It also plays when a game update reports a music state the mod does not know yet, instead of your songs silencing something new. The game's music is only silenced once one of your songs is ready to play, or where you chose Silence.
 * **Broken files are skipped.** A file Windows cannot decode is skipped once the mod has checked it, shortly after launch, and `diagnostic.log` names it. If three songs in a row from one folder fail to play, that folder gives way to the game's music until the game restarts or the folders are listed again. An override folder gives way to its parent folder instead.
