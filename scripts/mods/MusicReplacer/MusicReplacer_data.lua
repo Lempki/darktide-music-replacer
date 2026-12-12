@@ -48,9 +48,6 @@ local function source_widget(context)
 	}
 end
 
--- One Situation dropdown, whose choice shows only that situation's settings, so the menu does not grow by a row per situation.
--- Every situation's settings exist all along, hidden while another is chosen, so their saved values stay as they are.
--- Meat Grinder's situations to choose from come from the same list.
 -- A situation's own choice of a Playback setting: Global follows the Playback group, and On and Off decide for it alone.
 -- Its value stays "default", as 1.3.0 saved it, so the choices players made then still hold.
 local function own_choice_widget(setting_id, title)
@@ -388,6 +385,9 @@ for profile = EffectProfiles.GLOBAL, EffectProfiles.COUNT do
 	profile_options[#profile_options + 1] = { text = text, value = profile, show_widgets = shown }
 end
 
+-- One Situation dropdown, whose choice shows only that situation's settings, so the menu does not grow by a row per situation.
+-- Every situation's settings exist all along, hidden while another is chosen, so their saved values stay as they are.
+-- Meat Grinder's situations to choose from come from the same list.
 local situation_widgets = {}
 local situation_options = {}
 local meat_grinder_situations = {}

@@ -130,6 +130,11 @@ local function set_events(should_suppress)
 	events_suppressed = should_suppress
 end
 
+-- True for an event that plays a cutscene's music, by its name.
+local function is_cutscene_music(event_name)
+	return event_name:find(CUTSCENE_EVENT_PREFIX, 1, true) and event_name:find(CUTSCENE_MUSIC_WORD, 1, true) and true or false
+end
+
 -- ###########################################################################
 -- Public API
 -- ###########################################################################
@@ -141,10 +146,6 @@ function Suppression.init(detail_logger)
 end
 
 -- The single trigger_resource_event hook in MusicReplacer.lua calls this for every Wwise event.
-local function is_cutscene_music(event_name)
-	return event_name:find(CUTSCENE_EVENT_PREFIX, 1, true) and event_name:find(CUTSCENE_MUSIC_WORD, 1, true) and true or false
-end
-
 -- Returns true if the caller should stop the event it just started.
 -- A cutscene's music is stopped as it starts only while Cutscene itself plays a song or silence.
 -- Under any other context, the cutscene may still be set to the game's music, so its music waits for Suppression.engage.

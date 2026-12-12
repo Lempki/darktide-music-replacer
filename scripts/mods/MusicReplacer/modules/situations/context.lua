@@ -58,9 +58,9 @@ local HORDE_INTENSITIES = { horde_high = "high", horde_low = "low" }
 local state_moment = nil -- The moment music_game_state names now, or named less than MOMENT_GRACE_SECONDS ago, else nil.
 local state_moment_grace = 0 -- Seconds left of state_moment once the game state has moved on, else 0.
 local mission_outcome = nil -- "victory" or "defeat" from that game state until the next level starts, else nil.
-local open_bosses = {} -- Boss unit -> { breed = name, order = n } for every open encounter window.
+local open_bosses = {} -- Boss unit -> { breed, order, weakened, no_hp_bar } for every open encounter window.
 local boss_open_order = 0 -- Counts up with every newly opened window, so the earliest one can be found.
-local near_bosses = {} -- Boss unit -> { breed = name, order = n } for every boss near enough, until it is far enough away again.
+local near_bosses = {} -- Boss unit -> { breed, order, weakened } for every boss near enough, until it is far enough away again.
 -- Boss unit -> true once its encounter window has closed.
 -- The game sends the end event as the boss dies, a moment before the boss leaves the list of the living, so it must not come near again.
 local finished_bosses = {}
@@ -71,7 +71,7 @@ local horde_near_count = 0 -- The enemies of the largest counted kind near the p
 local is_event_horde_near = false -- True while enemies of an event's hordes within Event Horde Distance are after the team, or you.
 local is_held = false -- True while an enemy holds the player, or a teammate who counts, by the Combat Music settings.
 local is_hit_now = false -- True only while the context resolves for a hit, a dodge, or a suppressing shot that starts combat.
--- The enemies after the team within Combat Distance at the last read, as { count, after_you, meters }, or nil with nothing to read.
+-- The enemies after the team within Combat Distance at the last read, as Context.enemies_near() returns them.
 local enemies_near = nil
 
 local resolved_context = nil -- Last computed context string, for example "hub".
@@ -260,7 +260,7 @@ local MORTIS_TRIALS_ZONE = "horde_mode"
 -- Resolution
 -- ###########################################################################
 
--- True when an open encounter window plays boss music by its breed's setting.
+-- True when `boss` is of a breed that plays boss music only with its setting on, and that setting is on.
 local function opted_in(mod, boss)
 	local setting_id = OPT_IN_BOSS_SETTINGS[boss.breed]
 	return setting_id ~= nil and mod:get(setting_id) == true

@@ -384,7 +384,6 @@ local function describe_effects(effects, speed)
 	return text
 end
 
--- The settings that pick Horde's effects at the game's high or low horde intensity.
 -- The settings that pick a situation's effects at the game's high or low intensity, by setting, with the situation each belongs to.
 local INTENSITY_EFFECTS_SETTINGS = {
 	horde_effects_high = "horde",

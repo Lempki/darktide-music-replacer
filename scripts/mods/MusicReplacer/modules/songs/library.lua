@@ -269,7 +269,6 @@ local function measure_next_duration()
 	end
 end
 
--- Call once, after all mods have loaded, with an initialized audio_folders.lua.
 -- Creates the audio folder and every context's folder that is missing. An existing folder is left as it is.
 local function create_folders()
 	AudioFolders.create(AUDIO_ROOT)
@@ -294,6 +293,7 @@ local function start_watching()
 	end
 end
 
+-- Call once, after all mods have loaded, with an initialized audio_folders.lua.
 -- Creates any missing folder at once, and lists them on the first update.
 -- `logger`, if given, receives the library's log lines.
 -- `options.detail`, if given, receives the lines only Detailed Logging writes.
@@ -508,12 +508,12 @@ function Library.usable_entries(context_name)
 	return usable
 end
 
--- The path of a picked file on disk, relative to the game's working directory.
 -- The audio folder itself, where the mod also keeps loudness.txt, removed.txt, and settings.txt, since they belong to the songs.
 function Library.folder()
 	return AUDIO_ROOT
 end
 
+-- The path of a picked file on disk, relative to the game's working directory.
 function Library.disk_path(file_path)
 	return AUDIO_ROOT .. "/" .. file_path
 end
