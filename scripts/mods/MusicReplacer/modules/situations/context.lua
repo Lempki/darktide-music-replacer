@@ -1,114 +1,7 @@
 -- Tracks the game state that decides which music should play, and resolves it into one `resolved_context` string.
 -- Knows nothing about audio files or playback.
 -- See library.lua for file lookup and MusicReplacer.lua for the wiring.
---
--- Resolution rules that are not obvious from the code:
---	* The hub is told apart from a mission by `music_zone`, since `music_game_state` is "mission" for both.
---	  The hub zone wins over every mission state, since quitting mid-event or mid-last-stand can leave `music_objective` set.
---	* A boss fight is the boss's encounter window, which opens with its HP bar and closes once the boss has died or despawned.
---	  A monstrosity opens it when first hurt, and a captain or a daemonhost when it notices the player.
---	  The window never closes while the boss lives, so the fight needs no hold.
---	  A breed whose data turns its HP bar off, such as Rodin Karnak in Spillway, opens a window with no bar, which does not count.
---	  His fight is the event it is part of.
---	* A captain's or a daemonhost's encounter window counts as a boss only with its setting on.
---	  A weakened monstrosity gets none of the game's boss music, so its window counts only with its setting on too.
---	  Scripted captains appear during events, and event music wins over bosses, so the setting only matters for random ones.
---	* Encounter windows are tracked per boss unit, since several bosses can be open at once and a start can repeat.
---	  A window stays open until its own end event, which the game sends once the boss has died or despawned.
---	  After a death, that event can come a few seconds later.
---	  A boss that the game leaves stuck somewhere keeps its window open, just as it keeps the game's own boss music.
---	* A boss only counts in a mission, never in the hub or on a loading screen.
---	  Boss windows are also cleared by every loading screen, so a window whose end event never came cannot reach the next level.
---	  Meat Grinder's boss dummies leave `music_combat` at "boss" after leaving, until the next mission's intro ends.
---	* Combat is a fight as the player experiences it: it starts at `combat_enemies` enemies within `combat_distance_meters` after the team.
---	  It goes on until none of them are left within that distance, since Explore under the last few enemies of a fight sounds wrong.
---	  The game's own combat state turns on for any enemy that targets the player, however far away, and drops out in mid-fight lulls.
---	  So combat follows the enemies near the player instead, which Enemies.update reads from each enemy's target.
---	  An Expedition keeps to its own fight levels, so this does not count there.
---	* The enemies near the player still come and go between attacks.
---	  So `combat` holds for `combat_hold_seconds` after the fight quiets, and a lull does not drop to `explore`.
---	  Entering combat is never delayed.
---	* With `combat_hits` on, a hit of its kind by an enemy within `combat_distance_meters` starts combat too, and the combat hold keeps it.
---	  With `combat_dodges` on, a dodge of an enemy's attack does the same.
---	  With `combat_suppression` on, so does each shot that leaves a player suppressed, by the game's own count.
---	  A hit, a dodge, or a shot lasts no time of its own, so with no combat hold it starts nothing.
---	* With `combat_disables` on, combat plays for as long as an enemy holds a player, as a Trapper's net or a Hound's pounce does.
---	  Nothing else keeps combat while a player is held alone, so the combat hold only starts once they are free.
---	* A boss within the Boss Distance of the player resolves "boss_near", between horde and boss.
---	  It outranks a horde, as the game's own boss music does.
---	  It stays near until it is LET_GO_MARGIN_METERS farther away than that.
---	  So moving back and forth at the edge keeps the music steady.
---	  A daemonhost sleeps where it is put, and some levels keep the player near one for long, so it has a distance of its own.
---	  A weakened monstrosity gets none of the game's boss music, so it neither comes near nor fights without its setting.
---	* An Expedition keeps to its own situations, so no boss comes near or fights there.
---	* The game reports "boss" in place of every other combat state once a boss has come near, for as long as any monstrosity lives.
---	  So the mod asks the game's own combat check again with the boss check left out, and hordes follow that answer.
---	  A boss left far behind then still lets hordes play their music.
---	* With `horde_follows` at "game", the default, "horde_low" and "horde_high" resolve "horde", below bosses.
---	  The game plays its own horde music for both.
---	  The game reports a horde only while at least 5 enemies are aggroed, so it drops out for a second or two mid-horde.
---	* With `horde_follows` at "near", a horde is a horde as the player experiences it.
---	  It starts at `horde_enemies` enemies of one horde within `horde_distance_meters` after the team.
---	  It goes on until none of them are left within that distance, as a fight does.
---	  The horde's enemies are those of the groups the game starts a horde sound for, which Hordes.kind_of tells apart.
---	  Wave hordes always count, and hound packs and patrols each count with their own setting.
---	  Each kind counts on its own, so a few hounds and a few horde enemies together start no horde.
---	  It resolves "horde", below bosses, and outside an Expedition.
---	* `horde` holds for `horde_hold_seconds` after the horde ends.
---	  Once that hold runs out, the enemies near the player decide, with no combat hold added on top.
---	* While Horde plays, its intensity is "high" or "low", the last one reported.
---	  With `horde_follows` at "game", it is the game's "horde_high" or "horde_low".
---	  With it at "near", it is "high" from `horde_high_enemies` enemies of one horde near the player, and "low" below that.
---	  It names an override folder and picks the effects of Effects at High or Effects at Low.
---	  It rises to high at once, and drops to low only once low has lasted `horde_intensity_hold_seconds`.
---	* While Event or Mortis Trials Wave plays, its intensity follows event_intensity the same way, with `event_intensity_hold_seconds`.
---	* A `music_combat` value outside KNOWN_COMBAT_STATES is one the mod does not know, so its meaning is unknown.
---	  Below the last stand, Mortis Trials, the Expedition extraction, and events, it resolves no context.
---	  So the game's music plays instead of an explore song silencing it.
---	  Each such value is logged once, so a bug report names it.
---	* The hub and mission contexts only resolve while the game state is in the world: "mission", "mission_board" or "mission_ready".
---	  The Mission Terminal and matchmaking with no level loaded resolve "character_select", where the player still is.
---	  Loading screens and the briefing resolve "loading" or "mission_briefing" instead, even once the zone has arrived.
---	  The game sends the hub zone about 10 seconds before the loading screen ends, and a mission zone partway through the briefing.
---	  Each follows the game state alone, so only the game's "mission_briefing" resolves "mission_briefing".
---	  Joining a mission in progress passes through that state too, and every other loading screen is "loading".
---	* A trip into a mission runs from the Mission Terminal's "mission_ready" until the mission's intro or another arrival.
---	  It only names the mission and its game mode for the override folders, before the level names them.
---	  A mission picked from character select returns the game state to "main_menu" first, which ends the trip there.
---	  With the board closed, matchmaking that ends without a mission leaves the game state on "mission".
---	  That ends the trip after a few seconds.
---	  The mission preparation screen, where the party gathers before a mission, resolves "mission_preparation".
---	  The game reports it as "loadout" in every game mode.
---	* The mission's intro resolves "mission_intro" for as long as the game reports it, whatever zone has arrived.
---	* Meat Grinder has no `wwise_state`, so it is recognized by its mission name instead.
---	  Its own setting decides what it resolves: "meat_grinder" through every fight, one situation the player picks, or the mission contexts.
---	* Some missions never report a zone.
---	  No zone plus `music_game_state == "mission"` counts as a mission until a victory or defeat state ends it.
---	  It does not count while the hub is still loaded, since leaving the hub clears the zone a moment before the game state changes.
---	  Nor does it count with no mission loaded at all.
---	  Leaving the hub for character select unloads the hub a few seconds before the game state changes.
---	* `music_objective == "last_man_standing"` resolves "last_stand", over bosses, combat and explore.
---	  The game sets it when one player of the team is alive. Once it ends, the context follows the other states again.
---	* Any other `music_objective` value is mission event music, for example "kill_event" or "fortification_event".
---	  It resolves "event", over bosses, as the game's own event music does. Spillway's scripted bosses are events.
---	  Last stand and event music share the group, so the game itself decides between them, and last stand wins there.
---	  Some events clear `music_objective` for a few seconds between their stages, such as Cargo's end event.
---	  So `event` holds for `event_hold_seconds` after it clears, and the event's song does not start over at every stage.
---	  Event Music's settings for mid events, end events, escapes, and Operations can leave an event's kind to the checks below it.
---	  With `event_hordes_keep_event` on, an event goes on while its hordes within `event_horde_distance_meters` are after the team.
---	  Warren 6-19's gauntlet is several objectives in a row, and the game clears its music between two of them.
---	* Mortis Trials is recognized by its own music zone, "horde_mode".
---	  Its waves, objective rounds and final win set `music_objective` and resolve "mortis_trials_wave".
---	  The breaks between them resolve "mortis_trials_break".
---	  Bosses, hordes and combat change neither, since nearly every wave brings bosses. A last stand still wins over both.
---	* Victory and defeat resolve to their own contexts, from their state until the next level starts.
---	  The game state returns to "mission" in between, so the outcome is tracked in `mission_outcome`.
---	  A loading screen or a real zone clears it, since a story mission's cutscene can skip the loading screen.
---	  A menu before the hub, such as character select, clears it too.
---	* Context.override_keys() names the conditions a context's override folders can use.
---	  They are the moment, the event's or the horde's intensity, the mission, its circumstance, and the game mode.
---	  A moment is the game's own name for what happens inside the context, such as an event's kind or a boss's breed.
---	  On the way into a mission, the mission and its game mode come from the game's mechanism data, since the level names them late.
+-- Each situation's rule sits beside the code that decides it, and resolve() shows the order they are checked in.
 
 local Context = {}
 
@@ -203,7 +96,8 @@ local function listener_failed(description, err)
 	end
 end
 
--- The holds that keep a context playing for a while after the game's state for it went quiet, in the order resolve() checks them.
+-- The holds that keep a context playing for a while after its state went quiet, in the order resolve() checks them.
+-- Enemies come and go between attacks, and the game's states drop out for moments, so without a hold a lull would switch the music.
 -- Each is named after the context it keeps, and `remaining` is its seconds left.
 -- Its setting always has a value, since DMF writes every setting's default before the mod's script runs.
 local HOLDS = {
@@ -225,6 +119,7 @@ local MISSION_OUTCOME_CONTEXTS = { victory = "victory", defeat = "defeat" }
 
 -- Breeds the game plays no boss music for, mapped to the setting that makes them count as bosses.
 -- The game has several daemonhost breeds, for mutators and other modes, and all of them behave alike.
+-- Scripted captains appear during events, which win over bosses, so the captains' setting only matters for random ones.
 local OPT_IN_BOSS_SETTINGS = {
 	chaos_daemonhost = "daemonhost_boss_music",
 	chaos_daemonhost_torment = "daemonhost_boss_music",
@@ -236,6 +131,7 @@ local OPT_IN_BOSS_SETTINGS = {
 }
 
 -- How much farther away than its distance setting a boss has to get before it lets go.
+-- Without it, moving back and forth at the edge of that distance would keep switching the music.
 -- Those distances are settings, so a fixed margin keeps the let-go distance beyond them whatever they are set to.
 local LET_GO_MARGIN_METERS = 40
 
@@ -267,6 +163,8 @@ local EXPEDITION_FIGHT_STATES = { low_combat = true, med_combat = true, high_com
 
 -- The values the game's wwise_game_sync_settings.lua lists for music_combat, and those it lists for music_expedition_combat.
 -- Every Expedition sets the second ones in music_combat too.
+-- The mod cannot tell what any other value means, so everything ranked below an event resolves no context then.
+-- The game's music plays instead, rather than an explore song silencing it.
 local KNOWN_COMBAT_STATES = { None = true, normal = true, horde_low = true, horde_high = true, boss = true }
 for state in pairs(EXPEDITION_ONLY_COMBAT_STATES) do
 	KNOWN_COMBAT_STATES[state] = true
@@ -282,6 +180,8 @@ local IN_WORLD_GAME_STATES = { mission = true, mission_board = true, mission_rea
 local MISSION_SEARCH_GAME_STATES = { mission_board = true, mission_ready = true }
 
 -- Game states of a loading screen, and of the briefing before a mission.
+-- They decide alone, whatever zone is set, since the game sends the next zone before they end.
+-- The hub's comes about 10 seconds before the loading screen ends, and a mission's partway through the briefing.
 local LOADING_GAME_STATES = { loading = true, mission_loading = true, mission_briefing = true }
 
 -- Game states of a cutscene, which each cutscene names in its template.
@@ -289,6 +189,7 @@ local LOADING_GAME_STATES = { loading = true, mission_loading = true, mission_br
 local CUTSCENE_GAME_STATES = { cinematic = true, cinematic_pot = true }
 
 -- Game states that end a trip into a mission: the mission's intro, its end, a cutscene, the title screen, and character select.
+-- A mission picked from character select returns the game state to "main_menu" first, which ends the trip there.
 local ARRIVAL_GAME_STATES = {
 	mission_intro = true,
 	victory = true,
@@ -309,7 +210,7 @@ end
 -- The preparation screen and the briefing start the trip again.
 local MATCHMAKING_PASS_SECONDS = 5
 
--- Game states of the mission preparation screen.
+-- Game states of the mission preparation screen, where the party gathers before a mission of any game mode.
 local PREPARATION_GAME_STATES = { loadout = true, loadout_ready = true }
 
 -- Game states of the menus before the hub, by the context each resolves.
@@ -366,7 +267,8 @@ local function opted_in(mod, boss)
 end
 
 -- A captain or daemonhost with its setting off plays no boss music, so its window does not count.
--- Nor does a weakened monstrosity's with its setting off, or the window of a boss that shows no HP bar.
+-- Nor does a weakened monstrosity's with its setting off, since the game plays no boss music for one either.
+-- Nor does that of a boss that shows no HP bar, such as Rodin Karnak in Spillway, whose fight is part of an event.
 local function counts_as_boss(mod, boss)
 	if boss.no_hp_bar or (boss.weakened and not mod:get("weakened_boss_music")) then
 		return false
@@ -389,6 +291,10 @@ local function current_boss_breed(mod)
 	return first and first.breed
 end
 
+-- A boss fight lasts while the boss's encounter window is open, which the game opens with the boss's HP bar.
+-- A monstrosity opens it when first hurt, and a captain or a daemonhost when it notices a player.
+-- It closes only once the boss has died or despawned, so the fight needs no hold.
+-- An Expedition keeps to its own situations, so no boss fights or comes near there.
 local function is_boss_active(mod)
 	return mission_mode ~= "expeditions" and current_boss_breed(mod) ~= nil
 end
@@ -415,7 +321,9 @@ local function is_boss_near(mod)
 	return mission_mode ~= "expeditions" and first_near_boss(mod) ~= nil
 end
 
--- The combat state that decides combat and hordes: the game's own, or the one under its boss state.
+-- The combat state that decides hordes: the game's own, or the one under its boss state.
+-- The game reports "boss" in place of every other state once a boss has come near, for as long as any monstrosity lives.
+-- With the state under it, a boss left far behind still lets hordes play their music.
 local function fight_state()
 	if music_combat == "boss" then
 		return combat_under_boss or "None"
@@ -423,6 +331,9 @@ local function fight_state()
 	return music_combat
 end
 
+-- With Horde Detection at the game's own horde music, both of its levels count as a horde.
+-- The game reports a horde only while at least 5 enemies are aggroed, so it drops out for a second or two mid-horde, which the hold covers.
+-- At Enemies Near, the enemies near the player decide, as read_horde_near describes.
 local function is_horde_active(mod)
 	if mod:get("horde_follows") == "near" then
 		return is_horde_near
@@ -450,8 +361,11 @@ local function holding(name)
 	return true
 end
 
--- Operations count as one event from start to end. Last stand shares the group, but is not an event.
+-- Every music_objective value but last stand's is the music of a mission event, for example "kill_event" or "fortification_event".
+-- Operations count as one event from start to end.
+-- Some events clear the group for a few seconds between their stages, such as Cargo's end event, which the hold covers.
 -- With Event Hordes Keep Event on, an event goes on after the game clears its music while its hordes are still after the team.
+-- Some events are several objectives in a row, such as Warren 6-19's gauntlet, and the game clears its music between them.
 local function is_event_active(mod)
 	if (music_objective ~= nil and music_objective ~= "None" and music_objective ~= LAST_MAN_STANDING) or mission_is_operation then
 		return true
@@ -488,6 +402,8 @@ local function event_kind_plays(mod)
 	return mod:get(setting_id) ~= false
 end
 
+-- Combat is a fight near the player, as on_enemies, on_held, and start_combat_at tell it, not the game's own combat state.
+-- That state turns on for any enemy that targets the player, however far away, and drops out in mid-fight lulls.
 local function is_combat_active()
 	return is_fight_near or is_held or is_hit_now
 end
@@ -677,6 +593,8 @@ local function has_no_zone()
 end
 
 -- Some missions never report a zone, so a "mission" game state with no zone still counts as a mission.
+-- It does not count while the hub is loaded, since leaving the hub clears the zone a moment before the game state changes.
+-- Nor does it count with no mission loaded, since leaving for character select unloads the hub a few seconds before that change.
 local function is_zoneless_mission()
 	return has_no_zone() and music_game_state == "mission" and not mission_outcome and mission_name ~= nil and not mission_is_hub
 end
@@ -745,11 +663,13 @@ local function resolve(mod)
 	end
 
 	-- No zone outside a zoneless mission means the player is between levels, as when leaving the hub clears its zone first.
-	-- This comes before the boss signals, since `music_combat` can stay at "boss" after a level ends.
+	-- This comes before the boss signals, since `music_combat` can stay at "boss" after a level ends, as after Meat Grinder's boss dummies.
 	if has_no_zone() and not is_zoneless_mission() then
 		return nil
 	end
 
+	-- Only the zone tells the hub from a mission, since `music_game_state` is "mission" in both.
+	-- It wins over every mission state, since quitting mid-event or mid-last-stand can leave `music_objective` set.
 	if music_zone == "hub" then
 		return "hub"
 	end
@@ -760,6 +680,8 @@ local function resolve(mod)
 		return "last_stand"
 	end
 
+	-- Mortis Trials sets `music_objective` for its waves, objective rounds, and final win, and clears it for the breaks.
+	-- Bosses, hordes, and combat change neither, since nearly every wave brings bosses.
 	if music_zone == MORTIS_TRIALS_ZONE then
 		local in_wave = music_objective ~= nil and music_objective ~= "None"
 		return takes_over(mod, "mortis_trials_wave", in_wave) and "mortis_trials_wave" or "mortis_trials_break"
@@ -770,6 +692,7 @@ local function resolve(mod)
 		return "expedition_extraction"
 	end
 
+	-- An event wins over bosses, as the game's own event music does.
 	-- Operations script their music across the whole mission, in stages with short gaps between them, so each is one long event.
 	-- An event of a kind set not to play Event falls to the checks below, and its hold keeps no Event either.
 	local event_plays = event_kind_plays(mod)
@@ -794,6 +717,7 @@ local function resolve(mod)
 		return "boss"
 	end
 
+	-- A boss that is near outranks a horde, as the game's own boss music does.
 	if takes_over(mod, "boss_near", is_boss_near(mod)) then
 		return "boss_near"
 	end
@@ -1379,6 +1303,8 @@ function Context.init(mod, detail_logger, logger)
 
 	-- Managers.event:register needs the callback as a string method name, looked up on the registered object.
 	-- Passing a function registers without error, then crashes the game when the event fires.
+	-- Several bosses can be open at once, so each unit has a window of its own.
+	-- A window stays open until its own end event, which can come a few seconds after the boss has died.
 	-- A repeated start for an open unit keeps its window as it is, and is not logged.
 	-- Meat Grinder's boss dummies repeat their start over and over.
 	function mod:on_boss_start(unit, boss_extension)
@@ -1522,6 +1448,7 @@ end
 
 -- Call with each read from Bosses.update, which lists every boss alive and its distance from the player.
 -- A boss comes near within its distance setting, and stays near until it is farther than its let-go distance or gone.
+-- A daemonhost has a distance of its own, since it sleeps where it is put, and some levels keep the player near one for long.
 -- A boss whose fight has ended stays gone, and a distance the engine refused to measure leaves the boss as it was.
 function Context.on_bosses(mod, bosses)
 	local alive = {}
@@ -1581,6 +1508,7 @@ end
 
 -- Whether a horde is near by the Horde Music settings, from the same read of the enemies as on_enemies.
 -- It starts once at least Horde Enemies of one kind are within the Horde Distance, outside an Expedition.
+-- Each kind counts on its own, so a few hounds and a few horde enemies together start no horde.
 -- It goes on until none of the counted kinds are left within that distance, so the last few enemies of a horde still play Horde.
 -- Returns whether it is near, and the count of the largest kind for the log.
 local function read_horde_near(mod, enemies)
@@ -1681,6 +1609,7 @@ function Context.on_enemies(mod, enemies)
 end
 
 -- Starts combat for a hit, a dodge, or a suppressing shot, outside an Expedition, and the combat hold keeps it.
+-- It lasts no time of its own, so with no combat hold it starts nothing.
 -- One on a teammate counts when `distance` is within Combat Distance and Counts For is Your Team.
 -- `describe()` names it for the log, and is only called when it starts combat.
 local function start_combat_at(mod, on_you, distance, describe)
@@ -1750,6 +1679,7 @@ end
 
 -- Call at each read of the enemies with the players an enemy holds, as Hits.read_held reads them, or an empty list.
 -- With Disables Start Combat on, combat plays for as long as an enemy holds the player, outside an Expedition.
+-- Nothing else keeps combat while a player is held alone, so the combat hold only starts once they are free.
 -- A held teammate counts when within Combat Distance and Counts For is Your Team.
 -- The settings apply at the next read, so changing one while held takes effect at once.
 function Context.on_held(mod, held)
