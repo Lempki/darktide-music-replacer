@@ -149,13 +149,19 @@ local function read_held()
 	return held
 end
 
--- Logs a failure to read the game once for each kind.
-local function report_failure(err)
-	local text = tostring(err)
+-- What `read(...)` returns, or nil when it fails to read the game, which is logged once for each kind of failure.
+local function read_safely(read, ...)
+	local ok, reading = pcall(read, ...)
+	if ok then
+		return reading
+	end
+
+	local text = tostring(reading)
 	if not reported_failures[text] then
 		reported_failures[text] = true
 		log("[hits] could not read a hit: " .. text)
 	end
+	return nil
 end
 
 -- Call once from the main mod file's top level.
@@ -165,62 +171,38 @@ end
 
 -- Call with each attack result the game reports.
 -- Returns the hit, as read_hit describes it, or nil when it is no hit by an enemy on the player's team.
--- A failure to read the game is logged once for each kind, and counts as no hit.
+-- A failure to read the game counts as no hit.
 function Hits.read(damage_profile_name, attacked_unit, attacking_unit, attack_result, attack_type)
-	local ok, hit = pcall(read_hit, damage_profile_name, attacked_unit, attacking_unit, attack_result, attack_type)
-	if not ok then
-		report_failure(hit)
-		return nil
-	end
-
-	return hit
+	return read_safely(read_hit, damage_profile_name, attacked_unit, attacking_unit, attack_result, attack_type)
 end
 
 -- Call with each sound the game plays for one player alone, with the unit of the player it plays for.
 -- Returns the dodge, as read_on_team describes it, or nil when the sound is no dodge by the player or a teammate.
--- A failure to read the game is logged once for each kind, and counts as no dodge.
+-- A failure to read the game counts as no dodge.
 function Hits.read_dodge(player_unit, event_name)
 	if not DODGE_SOUNDS[event_name] then
 		return nil
 	end
 
-	local ok, dodge = pcall(read_on_team, player_unit)
-	if not ok then
-		report_failure(dodge)
-		return nil
-	end
-
-	return dodge
+	return read_safely(read_on_team, player_unit)
 end
 
 -- Call with each rise in a player's suppression count, with the unit of that player.
 -- Returns the suppressing shot, as read_on_team describes it, or nil when the player or teammate is not suppressed by it.
--- A failure to read the game is logged once for each kind, and counts as no suppression.
+-- A failure to read the game counts as no suppression.
 function Hits.read_suppression(player_unit, num_suppression_hits)
 	if num_suppression_hits < SUPPRESSED_HITS then
 		return nil
 	end
 
-	local ok, suppression = pcall(read_on_team, player_unit)
-	if not ok then
-		report_failure(suppression)
-		return nil
-	end
-
-	return suppression
+	return read_safely(read_on_team, player_unit)
 end
 
 -- Call at each read of the enemies.
 -- Returns the player and teammates an enemy holds now, as read_held describes them, or an empty list when it holds none.
--- A failure to read the game is logged once for each kind, and counts as no one held.
+-- A failure to read the game counts as no one held.
 function Hits.read_held()
-	local ok, held = pcall(read_held)
-	if not ok then
-		report_failure(held)
-		return {}
-	end
-
-	return held
+	return read_safely(read_held) or {}
 end
 
 return Hits

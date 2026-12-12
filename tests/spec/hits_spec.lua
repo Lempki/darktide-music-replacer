@@ -204,12 +204,15 @@ describe("hits.lua", function()
 		assert_deep_equal(hit, { kind = "melee", distance = 28, on_you = true })
 	end)
 
-	it("logs a failure to read the game once, and reads no hit", function()
+	it("logs a failure to read the game once, and reads no hit, dodge, suppression, or hold", function()
 		local Hits, lines = new_hits()
 		rawset(Managers, "player", { local_player = function() error("no player") end })
 
 		assert_equal(Hits.read("default", {}, {}, "damaged", "melee"), nil)
 		assert_equal(Hits.read("default", {}, {}, "damaged", "melee"), nil)
+		assert_equal(Hits.read_dodge({}, "wwise/events/player/play_player_dodge_melee_success"), nil)
+		assert_equal(Hits.read_suppression({}, 3), nil)
+		assert_deep_equal(Hits.read_held(), {})
 
 		assert_equal(#lines, 1)
 		assert_equal(lines[1]:find("[hits] could not read a hit", 1, true), 1)
