@@ -1,4 +1,4 @@
--- Shows what the mod is doing in the top left corner of the screen: the situation, the song, and how loud it plays.
+-- Shows what the mod is doing in the top left corner of the screen: the situation, the song and how loud it plays, and the mission.
 -- It is a debug aid behind the Debug Overlay setting, so it is off by default.
 --
 -- The text is drawn by an element in the game's constant UI, which constant_element_slot.lua keeps there.

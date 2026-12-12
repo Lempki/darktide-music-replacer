@@ -1,6 +1,6 @@
 -- The mod options, grouped and ordered by how often players need them.
 -- Their songs, how they play, the keys, and how loud come first, then the on-screen messages.
--- What plays where follows, then fine timing, and troubleshooting last.
+-- What plays where follows, then what counts as combat, a horde, a boss, and an event, and troubleshooting last.
 -- Every setting names its tooltip: DMF formats named strings, turning "%%" into "%", but shows an implicit description's "%%" as it is.
 
 local Contexts = get_mod("MusicReplacer"):io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/contexts")

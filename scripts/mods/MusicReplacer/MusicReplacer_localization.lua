@@ -181,10 +181,10 @@ local strings = {
 	volume = {
 		en = "Volume",
 	},
-	-- DMF formats this string, since the mod names it, so it shows as a single percent sign.
 	meters_unit = {
 		en = "m",
 	},
+	-- DMF formats this string, since the mod names it, so it shows as a single percent sign.
 	percent_unit = {
 		en = "%%",
 	},
@@ -221,8 +221,9 @@ local strings = {
 		en = "Lower for Dialogue",
 	},
 	lower_for_dialogue_tooltip = {
-		en = "Lowers your songs to the Lowered Volume while someone speaks: the mission giver and other vox lines, " ..
-			"the people of the Mourningstar, a boss's story lines, and cutscenes.\n\n" ..
+		en = "Lowers your songs to the Lowered Volume while someone speaks. " ..
+			"That covers the mission giver and other vox lines, the people of the Mourningstar, the NPCs in missions, " ..
+			"a boss's story lines, and cutscenes.\n\n" ..
 			"The operatives' lines, such as for an ability, a tag, or their talk between themselves, and the enemies' shouts leave the music as it is.",
 	},
 
@@ -428,7 +429,8 @@ local strings = {
 		en = "For Key Presses",
 	},
 	key_press_messages_tooltip = {
-		en = "Shows a message in Message Color when you press a Playback Controls key or a Restore button, such as the song that plays next.\n\n" ..
+		en = "Shows a message in Message Color when you press a Playback Controls key, " ..
+			"or a Restore or Reset Profile button, such as the song that plays next.\n\n" ..
 			highlight("Off") .. " shows none for them, and the keys still work.",
 	},
 	song_change_messages = {
@@ -831,7 +833,7 @@ local strings = {
 		en = "Loading",
 	},
 	source_loading_tooltip = {
-		en = source_tooltip("on every loading screen, wherever it leads: after starting the game, into a mission and out of one, and on the way to Meat Grinder"),
+		en = source_tooltip("on every loading screen, such as the ones after starting the game, into a mission and out of one, and to Meat Grinder"),
 	},
 	source_mission_preparation = {
 		en = "Mission Preparation",
@@ -1117,7 +1119,7 @@ local strings = {
 		en = "Hound Packs Count",
 	},
 	horde_hound_packs_tooltip = {
-		en = "Whether a pack of Hounds counts as a horde, as the ones some circumstances send, such as darkness. " ..
+		en = "Whether a pack of Hounds counts as a horde, as the ones some circumstances send, such as Hunting Grounds. " ..
 			"The game plays no horde music for them.\n\n" ..
 			"A pack counts on its own, so its Hounds do not add up with a horde's enemies toward " .. highlight("Horde Enemies") .. ".",
 	},
@@ -1160,7 +1162,7 @@ local strings = {
 	},
 	horde_effects_high_tooltip = {
 		en = "The effect profile in the Effects group that Horde's songs play through while the horde is at high intensity. " ..
-			"Under " .. highlight("Like the Game") .. ", that is with 10 or more enemies in the level after your team, which every horde starts at. " ..
+			"Under " .. highlight("Like the Game") .. ", that is with 10 or more enemies in the level after your team. " ..
 			"Under " .. highlight("Enemies Near") .. ", it is from " .. highlight("High Intensity Enemies") .. " near you.\n\n" ..
 			highlight("Same as Horde") .. " plays Horde's own " .. highlight("Effects") .. " in Music per Situation.",
 	},
@@ -1201,8 +1203,8 @@ local strings = {
 	},
 	horde_hold_seconds_tooltip = {
 		en = "How long Horde keeps playing once the horde is over. " ..
-			"The game drops its report of a horde for a moment whenever few enemies are on you, " ..
-			"and a horde arrives in several groups a few seconds apart, so a short hold keeps the song from switching away and back.\n\n" ..
+			"The game drops its report of a horde while fewer than 5 enemies in the level are after your team, " ..
+			"and a horde arrives in several groups a few seconds apart, so a hold keeps the song from switching away and back.\n\n" ..
 			"Set to " .. highlight("0") .. " to end Horde at once.",
 	},
 
@@ -1331,8 +1333,9 @@ local strings = {
 		en = "Event Hordes Keep Event",
 	},
 	event_hordes_keep_event_tooltip = {
-		en = "Keeps " .. highlight("Event") .. " playing after the game stops reporting an event, while the event's hordes are still after your team. " ..
-			highlight("Event Music Hold") .. " starts once they are gone.\n\n" ..
+		en = "Keeps " .. highlight("Event") .. " playing after the game stops reporting an event, " ..
+			"while the event's hordes within " .. highlight("Event Horde Distance") .. " are still after your team. " ..
+			highlight("Event Music Hold") .. " starts once none are left within it.\n\n" ..
 			highlight("Off") .. " follows the game, which stops its event music between the objectives of an event that has several in a row.",
 	},
 	event_horde_counts_for = {
@@ -1366,8 +1369,8 @@ local strings = {
 		en = "Detailed Logging",
 	},
 	diagnostic_mode_tooltip = {
-		en = "Writes much more to " .. highlight("diagnostic.log") .. ": every change in the game's music, " ..
-			"each time the mod silences it, the game's sound events, and the bosses in the level.\n\n" ..
+		en = "Writes much more to " .. highlight("diagnostic.log") .. ". The extra lines show every change in the game's music, " ..
+			"each time the mod silences it, the game's sound events, the bosses in the level, the fights and hordes near you, and the dialogue.\n\n" ..
 			"The important events are always logged, which is enough for most bug reports. " ..
 			"The extra lines add up quickly, so turn this on only while tracking down a problem.",
 	},
@@ -1383,21 +1386,21 @@ local strings = {
 		en = "Show Situation",
 	},
 	debug_overlay_situation_tooltip = {
-		en = "Shows the overlay's rows about the situation: its name and what plays there, its folder, " ..
+		en = "Shows the situation's name and what plays there, its folder, " ..
 			"the override folders it looks for, the situation under a menu, and what the music waits for before it changes.",
 	},
 	debug_overlay_song = {
 		en = "Show Song",
 	},
 	debug_overlay_song_tooltip = {
-		en = "Shows the overlay's rows about the song playing: its name and time, the level meter, the fades, " ..
+		en = "Shows the song's name and time, the level meter, the fades, " ..
 			"and how many songs Even Out Loudness has measured.",
 	},
 	debug_overlay_mission = {
 		en = "Show Mission",
 	},
 	debug_overlay_mission_tooltip = {
-		en = "Shows the overlay's table of the mission: the enemies near you that are after your team, each kind of horde, and the horn of the horde under way.",
+		en = "Shows a table of the enemies near you that are after your team, each kind of horde, and the horn of the horde under way.",
 	},
 	debug_overlay_scale = {
 		en = "Overlay Size",
