@@ -4,7 +4,7 @@ Fixes for common problems, how to report one, and what the mod writes where.
 
 ## Common problems
 
-* **No custom music anywhere.** Check that `MusicReplacer` is listed below `dmf` in `mod_load_order.txt`, that Music Replacer appears in the mod options and is turned on, and that your files sit directly inside the audio folders in a supported format.
+* **No custom music anywhere.** Check that Music Replacer appears in the mod options and is turned on, and that your files sit directly inside the audio folders in a supported format. If you installed the mod by hand and it does not appear, check that `mod_load_order.txt` has a line with `MusicReplacer`.
 * **A notice says "No songs found" although you added songs.** The mod reads only the `audio` folder of the installed mod, `...\Warhammer 40,000 DARKTIDE\mods\MusicReplacer\audio\` in the game folder. Check that your songs are there, and not in a downloaded copy of the mod or in a mod manager's own folder.
 * **A red message says "Windows audio playback could not start".** The mod could not start Windows' audio decoder or audio engine, so the game's music plays as usual. `diagnostic.log` gives the reason on its `[player] unavailable` line. On a Windows "N" edition, install the Media Feature Pack. If Windows had no audio output at that moment, the mod keeps trying and starts once there is one.
 * **One file never plays, or a notice says files were skipped.** A file in a format the mod does not play, such as `.ogg` or `.opus`, or one Windows cannot decode, is skipped. `diagnostic.log` names each skipped file. Convert it to a supported format, and the mod picks up the new file by itself.
