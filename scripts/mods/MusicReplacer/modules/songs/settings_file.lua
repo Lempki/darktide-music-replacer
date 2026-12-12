@@ -195,9 +195,9 @@ function SettingsFile.write(value_of)
 		return false
 	end
 
-	local file = _io.open(file_path_on_disk, "w")
+	local file, err = _io.open(file_path_on_disk, "w")
 	if not file then
-		log(string.format("[settings] could not write %s", FILE_NAME))
+		log(string.format("[settings] could not write %s: %s", FILE_NAME, tostring(err)))
 		return false
 	end
 

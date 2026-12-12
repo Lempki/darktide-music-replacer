@@ -4309,4 +4309,58 @@ describe("MusicReplacer.lua settings.txt in game", function()
 
 		assert_equal(setting_line(audio_files["settings.txt"], "shuffle"), "shuffle = false")
 	end)
+
+	-- How many times the mod has shown the message about changes the next launch undoes.
+	local function unsaved_messages(harness)
+		local count = 0
+		for _, text in ipairs(harness.on_screen_message.shown) do
+			if text == "<error_settings_unsaved>" then
+				count = count + 1
+			end
+		end
+		return count
+	end
+
+	it("says once that changes are undone at the next launch while settings.txt cannot be written, and logs why", function()
+		local harness = in_hub(nil, { settings = { custom_music_volume = 80 }, audio_files = {} })
+		harness.read_only_files["settings.txt"] = true
+
+		harness:set_setting("custom_music_volume", 70)
+		harness:set_setting("custom_music_volume", 60)
+
+		assert_equal(unsaved_messages(harness), 1)
+		assert_equal(harness.on_screen_message.kinds[#harness.on_screen_message.kinds], "error")
+		assert_equal(harness:logged("[settings] could not write settings.txt: access denied"), true)
+		assert_equal(harness.client.volume, 0.6)
+	end)
+
+	it("says it again for a later change once settings.txt was written in between", function()
+		local harness = in_hub(nil, { settings = { custom_music_volume = 80 }, audio_files = {} })
+		harness.read_only_files["settings.txt"] = true
+		harness:set_setting("custom_music_volume", 70)
+		harness.read_only_files["settings.txt"] = nil
+		harness:set_setting("custom_music_volume", 60)
+		harness.read_only_files["settings.txt"] = true
+
+		harness:set_setting("custom_music_volume", 50)
+
+		assert_equal(unsaved_messages(harness), 2)
+	end)
+
+	it("says nothing when settings.txt cannot be written but no change is lost", function()
+		local audio_files = {}
+		local harness = in_hub(nil, { settings = { custom_music_volume = 80 }, audio_files = audio_files })
+		harness.read_only_files["settings.txt"] = true
+
+		-- Rescan Audio Folders applies a player's edit, which the file already holds.
+		audio_files["settings.txt"] = audio_files["settings.txt"]:gsub("custom_music_volume = 80", "custom_music_volume = 30")
+		harness.mod.rescan_audio()
+		assert_equal(harness.settings.custom_music_volume, 30)
+		assert_equal(unsaved_messages(harness), 0)
+
+		-- Without the file, the mod options keep the change.
+		audio_files["settings.txt"] = nil
+		harness:set_setting("custom_music_volume", 70)
+		assert_equal(unsaved_messages(harness), 0)
+	end)
 end)

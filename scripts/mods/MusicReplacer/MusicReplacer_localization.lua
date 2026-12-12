@@ -489,6 +489,9 @@ local strings = {
 	error_log_unavailable = {
 		en = "diagnostic.log could not be opened, so nothing is logged this launch.",
 	},
+	error_settings_unsaved = {
+		en = "settings.txt could not be written, so your changes are undone at the next launch. Details in diagnostic.log.",
+	},
 	message_look = {
 		en = "Look",
 	},

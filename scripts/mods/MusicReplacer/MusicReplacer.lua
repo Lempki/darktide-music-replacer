@@ -1765,10 +1765,34 @@ local function is_same_value(first, second)
 	return true
 end
 
+-- True once a change that settings.txt could not take has shown its message, until the file is written again.
+-- Every step of a slider is a change, so without it the message would repeat for each.
+local has_shown_unsaved_change = false
+
 local function write_settings_file()
-	return SettingsFile.write(function(setting_id)
+	local is_written = SettingsFile.write(function(setting_id)
 		return mod:get(setting_id)
 	end)
+	if is_written then
+		has_shown_unsaved_change = false
+	end
+	return is_written
+end
+
+-- Writes a changed setting to settings.txt, and tells the player when the next launch would undo the change.
+-- That is when the file cannot be written and still holds another value, which the launch applies to the mod options.
+-- With no file, or with the same value in it, as when Rescan Audio Folders applies a player's edit, nothing is undone.
+local function save_changed_setting(setting_id)
+	if write_settings_file() or has_shown_unsaved_change then
+		return
+	end
+
+	local kept_values = SettingsFile.read()
+	local kept_value = kept_values and kept_values[setting_id]
+	if kept_value ~= nil and not is_same_value(kept_value, mod:get(setting_id)) then
+		has_shown_unsaved_change = true
+		Messages.show_error("error_settings_unsaved")
+	end
 end
 
 -- Applies settings.txt to the mod options, and writes it again, so it holds every setting it should, such as one an update added.
@@ -1931,7 +1955,7 @@ local RESOLVING_SETTINGS = {
 mod.on_setting_changed = function(setting_id)
 	-- settings.txt follows every change, from the mod options or a key such as Toggle Shuffle, so the audio folder keeps it.
 	if SettingsFile.holds(setting_id) then
-		write_settings_file()
+		save_changed_setting(setting_id)
 	end
 
 	-- Meat Grinder's own choice reaches the last branch below when it moves between Silence and its folder, which both resolve meat_grinder.

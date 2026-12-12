@@ -320,7 +320,8 @@ local function new_on_screen_message()
 end
 
 -- A stand-in for Mods.lua.io over `texts`, which maps a file's name in the audio folder to its whole text.
-local function new_audio_folder_io(texts)
+-- A file whose name is true in `read_only` cannot be written.
+local function new_audio_folder_io(texts, read_only)
 	local function name_of(path)
 		return path:sub(1, #AUDIO_FOLDER + 1) == AUDIO_FOLDER .. "/" and path:sub(#AUDIO_FOLDER + 2) or nil
 	end
@@ -338,7 +339,7 @@ local function new_audio_folder_io(texts)
 				}
 			end
 
-			if not name then
+			if not name or read_only[name] then
 				return nil, "access denied"
 			end
 			texts[name] = ""
@@ -381,13 +382,15 @@ function MainHarness.new(options)
 	local boss_read = {}
 	-- Whether a line plays that the music lowers for, which dialogue() sets.
 	local dialogue_read = { is_playing = false }
+	-- The names of the audio folder's files that cannot be written, which a spec sets as fields.
+	local read_only_files = {}
 	-- The next read the enemies stand-in returns, which fight() sets.
 	local enemy_read = {}
 
 	local engine = FakeEngine.new({
 		settings = settings,
 		metadata = { version = "0.0.0" },
-		lua = options.audio_files and { io = new_audio_folder_io(options.audio_files) },
+		lua = options.audio_files and { io = new_audio_folder_io(options.audio_files, read_only_files) },
 		modules = {
 			library = library,
 			playlist = new_playlist(),
@@ -436,7 +439,7 @@ function MainHarness.new(options)
 
 	local harness = setmetatable({ engine = engine, mod = engine.mod, library = library, client = client, loudness = loudness, overlay = overlay,
 		on_screen_message = on_screen_message, lines = lines, settings = settings, audio_files = options.audio_files, boss_read = boss_read,
-		dialogue_read = dialogue_read, enemy_read = enemy_read }, MainHarness)
+		dialogue_read = dialogue_read, enemy_read = enemy_read, read_only_files = read_only_files }, MainHarness)
 
 	engine:load("MusicReplacer")
 	if options.turned_off then

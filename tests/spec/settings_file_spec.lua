@@ -217,7 +217,7 @@ describe("settings_file.lua", function()
 		fs.read_only = true
 
 		assert_equal(SettingsFile.write(function() return nil end), false)
-		assert_equal(lines[1], "[settings] could not write settings.txt")
+		assert_equal(lines[1], "[settings] could not write settings.txt: access denied")
 	end)
 
 	it("reads back every default of the mod's own options, and holds no key or Debug setting", function()
