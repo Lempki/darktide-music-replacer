@@ -402,7 +402,7 @@ local function event_kind_plays(mod)
 	return mod:get(setting_id) ~= false
 end
 
--- Combat is a fight near the player, as on_enemies, on_held, and start_combat_at tell it, not the game's own combat state.
+-- Combat is a fight near the player, as follow_fight_near, on_held, and start_combat_at tell it, not the game's own combat state.
 -- That state turns on for any enemy that targets the player, however far away, and drops out in mid-fight lulls.
 local function is_combat_active()
 	return is_fight_near or is_held or is_hit_now
@@ -876,52 +876,9 @@ local function recompute(mod)
 	end
 end
 
--- A group caught up with its value unchanged, after a load or Context.relearn(), has no real previous value to show.
-local function describe_transition(group_name, from, to)
-	if from == to then
-		return string.format("[raw] %s: %s, read again", group_name, tostring(to))
-	end
-
-	return string.format("[raw] %s: %s -> %s", group_name, tostring(from), tostring(to))
-end
-
 -- ###########################################################################
--- Public API
+-- The moment a context plays in
 -- ###########################################################################
-
--- The listener receives (new_context, old_context, boss_breed_or_nil) whenever the resolved context changes.
--- The breed is only given when the new context is boss.
-function Context.on_change(listener)
-	change_listeners[#change_listeners + 1] = listener
-end
-
-function Context.current()
-	return resolved_context
-end
-
--- Why no context resolves now, for the debug overlay: "unknown_state", else nil.
-function Context.idle_reason()
-	if resolved_context then
-		return nil
-	elseif music_combat ~= nil and not KNOWN_COMBAT_STATES[music_combat] then
-		return "unknown_state"
-	end
-	return nil
-end
-
--- The name of the hold that keeps the current context, such as "combat", its seconds left, and its full length, or nil.
-function Context.hold()
-	if not active_hold then
-		return nil
-	end
-	local hold = hold_named[active_hold]
-	return active_hold, hold.remaining, hold.length or hold.remaining
-end
-
--- The skipped contexts whose state is active, highest first, as a new list.
-function Context.skipped()
-	return { unpack(skipped_now) }
-end
 
 -- The name of the cutscene playing now, such as "path_of_trust_03", from the game's cutscene system, or nil.
 local function cutscene_name()
@@ -961,106 +918,17 @@ local function moment_kind(mod, context_name)
 	return nil
 end
 
--- The conditions that hold for `context_name`'s override folders right now, most specific first.
--- They are the moment's kind, the event's or the horde's intensity, the mission's code, its circumstance, and the game mode.
--- A context the catalog marks as belonging to no one mission gets only the moment's kind.
--- Menu gets the open views that declare the menu's state, topmost first, the menu's state, and the situation underneath.
--- MusicReplacer.lua ranks the folders by them, through override_folders.lua.
-function Context.override_keys(mod, context_name)
-	local keys = {}
+-- ###########################################################################
+-- Following the game's music states
+-- ###########################################################################
 
-	-- Menu's folders are named after the open views, the menu's state, and the situation underneath, in that order.
-	if Contexts.is_on_top(context_name) then
-		if is_menu_open() then
-			for _, view_name in ipairs(menu_views()) do
-				keys[#keys + 1] = view_name
-			end
-			keys[#keys + 1] = menu_state
-		end
-		keys[#keys + 1] = under_menu
-		return keys
+-- A group caught up with its value unchanged, after a load or Context.relearn(), has no real previous value to show.
+local function describe_transition(group_name, from, to)
+	if from == to then
+		return string.format("[raw] %s: %s, read again", group_name, tostring(to))
 	end
 
-	keys[#keys + 1] = moment_kind(mod, context_name)
-
-	local context = Contexts.get(context_name)
-	if context and context.mission_overrides == false then
-		return keys
-	end
-
-	for _, intensity in pairs(INTENSITIES) do
-		if intensity.value and intensity.situations[context_name] then
-			keys[#keys + 1] = intensity.value .. "_intensity"
-		end
-	end
-
-	if mission_name and not mission_is_hub then
-		keys[#keys + 1] = mission_name
-	else
-		keys[#keys + 1] = upcoming_mission
-	end
-
-	keys[#keys + 1] = circumstance
-	keys[#keys + 1] = mission_mode or upcoming_mode
-
-	return keys
-end
-
--- True while the game shows a menu, such as the Esc menu, the Operative Menu, the Mission Terminal, or a vendor.
--- The score screen counts as none, since no player opens or closes it.
-function Context.menu_open()
-	return is_menu_open()
-end
-
--- The situation Menu plays over while it has taken over, or nil.
-function Context.under_menu()
-	return under_menu
-end
-
--- `listener(context_name)` is called when the situation under Menu changes while Menu stays.
-function Context.on_under_menu_change(listener)
-	under_menu_listeners[#under_menu_listeners + 1] = listener
-end
-
--- The intensity named `name`, "horde" or "event": "high" or "low" while its situations play and the game has reported one, else nil.
-function Context.intensity(name)
-	return INTENSITIES[name].value
-end
-
--- `listener(name, value)` is called with an intensity's name and its new value whenever Context.intensity() changes.
-function Context.on_intensity_change(listener)
-	intensity_listeners[#intensity_listeners + 1] = listener
-end
-
--- Resolves again after a setting change.
-function Context.refresh(mod)
-	recompute(mod)
-end
-
--- Makes the next value the game sets for every state group count as a change, so this module and its listeners catch up.
--- It is for when the hook missed changes, as while the mod is turned off, since DMF disables a mod's hooks then.
--- The next change it resolves is reported even if it matches the context from before.
-function Context.relearn()
-	learned_groups = {}
-	resolved_context = nil
-end
-
--- Register a function to call with the mission's name and template whenever the mission changes, before the context follows it.
--- Both are nil while no level is loaded.
-function Context.on_mission_change(listener)
-	mission_listeners[#mission_listeners + 1] = listener
-end
-
--- Register a function to call, with no arguments, whenever one of the listeners above fails.
--- The failure and its error are already logged when it is called.
-function Context.on_failure(listener)
-	failure_listeners[#failure_listeners + 1] = listener
-end
-
--- Register a function to call on every real transition of a music state group, after context.lua has tracked it.
--- The listener receives (group_name, new_state) for music_combat, music_zone, music_game_state, music_objective, and expeditions_intensity.
-function Context.on_state_change(listener)
-	state_listeners[#state_listeners + 1] = listener
+	return string.format("[raw] %s: %s -> %s", group_name, tostring(from), tostring(to))
 end
 
 -- Tracks a real transition of a state group, after the game has set it.
@@ -1257,6 +1125,296 @@ local function after_set_state(mod, group_name, current, new_state, is_transitio
 	end
 
 	return ...
+end
+
+-- ###########################################################################
+-- Following the fight near the player
+-- ###########################################################################
+
+-- Whether `enemy` is within `meters` of the player and after the team, or after the player when `is_only_you`.
+local function is_counted(enemy, meters, is_only_you)
+	return enemy.distance <= meters and (enemy.targets_you or not is_only_you)
+end
+
+-- Whether the enemies of a group of `kind`, as Hordes.kind_of names it, count toward a horde by the Horde Music settings.
+local function counts_as_horde(mod, kind)
+	if kind == "horde" then
+		return true
+	elseif kind == "hounds" then
+		return mod:get("horde_hound_packs")
+	elseif kind == "patrol" then
+		return mod:get("horde_patrols")
+	end
+	return false
+end
+
+-- Whether a horde is near by the Horde Music settings, from one read of the enemies.
+-- It starts once at least Horde Enemies of one kind are within the Horde Distance, outside an Expedition.
+-- Each kind counts on its own, so a few hounds and a few horde enemies together start no horde.
+-- It goes on until none of the counted kinds are left within that distance, so the last few enemies of a horde still play Horde.
+-- Returns whether it is near, and the count of the largest kind for the log.
+local function read_horde_near(mod, enemies)
+	if enemies == false or mission_mode == "expeditions" then
+		return false, 0
+	end
+
+	local horde_distance = mod:get("horde_distance_meters")
+	local is_only_you = mod:get("horde_counts_for") == "you"
+	local counts_by_kind = {}
+	local largest_count = 0
+	for _, enemy in ipairs(enemies) do
+		if counts_as_horde(mod, enemy.kind) and is_counted(enemy, horde_distance, is_only_you) then
+			counts_by_kind[enemy.kind] = (counts_by_kind[enemy.kind] or 0) + 1
+			largest_count = math.max(largest_count, counts_by_kind[enemy.kind])
+		end
+	end
+
+	local enemies_needed = is_horde_near and 1 or mod:get("horde_enemies")
+	return largest_count >= enemies_needed, largest_count
+end
+
+-- Follows whether a horde is near, and how many of its enemies are, for Horde Detection at Enemies Near.
+-- Returns true when the context or the horde's intensity can change by it.
+local function follow_horde_near(mod, enemies)
+	local intensity_before = reported_intensity(mod, "horde")
+	local was_near = is_horde_near
+	is_horde_near, horde_near_count = read_horde_near(mod, enemies)
+
+	-- Only the setting in use decides the music, so only then is the change logged and resolved.
+	local is_changed = is_horde_near ~= was_near and mod:get("horde_follows") == "near"
+	if is_changed then
+		log_detail(string.format("[horde] %s, %d enemies of one horde within %d m are after %s",
+			is_horde_near and "started" or "quiet", horde_near_count, mod:get("horde_distance_meters"),
+			mod:get("horde_counts_for") == "you" and "you" or "the team"))
+	end
+
+	-- A count that crosses High Intensity Enemies changes the horde's intensity, which resolving follows.
+	return is_changed or reported_intensity(mod, "horde") ~= intensity_before
+end
+
+-- Follows whether an event's hordes are near, by Event Music's own Counts For and distance, for Event Hordes Keep Event.
+-- Returns true when that changed.
+local function follow_event_hordes_near(mod, enemies)
+	local event_horde_distance = mod:get("event_horde_distance_meters")
+	local is_only_you = mod:get("event_horde_counts_for") == "you"
+	local count = 0
+	for _, enemy in ipairs(enemies or {}) do
+		if enemy.kind == "event_horde" and is_counted(enemy, event_horde_distance, is_only_you) then
+			count = count + 1
+		end
+	end
+
+	local is_near_now = mission_mode ~= "expeditions" and count > 0
+	if is_near_now == is_event_horde_near then
+		return false
+	end
+
+	is_event_horde_near = is_near_now
+	-- It logs only while it can keep an event, so the log shows the hordes that decide the music.
+	if event_kind ~= nil and mod:get("event_hordes_keep_event") then
+		log_detail(string.format("[event] %s, %d enemies of the event's hordes within %d m are after %s",
+			is_event_horde_near and "hordes near" or "hordes gone", count, event_horde_distance, is_only_you and "you" or "the team"))
+	end
+	return true
+end
+
+-- Follows whether a fight is near, and keeps its enemies for the debug overlay.
+-- A fight starts once at least Combat Enemies of them are within the Combat Distance, outside an Expedition.
+-- With Counts For set to Only You, only the enemies after the player count.
+-- It goes on until none of them are left within that distance, so the last few enemies of a fight still play Combat.
+-- Returns true when that changed.
+local function follow_fight_near(mod, enemies)
+	local combat_distance = mod:get("combat_distance_meters")
+	local is_only_you = mod:get("combat_counts_for") == "you"
+	local count, after_you, nearest = 0, 0, nil
+	for _, enemy in ipairs(enemies or {}) do
+		if is_counted(enemy, combat_distance, is_only_you) then
+			count = count + 1
+			nearest = math.min(nearest or enemy.distance, enemy.distance)
+			if enemy.targets_you then
+				after_you = after_you + 1
+			end
+		end
+	end
+	enemies_near = enemies and { count = count, after_you = after_you, nearest = nearest, meters = combat_distance } or nil
+
+	local enemies_needed = is_fight_near and 1 or mod:get("combat_enemies")
+	local is_near_now = mission_mode ~= "expeditions" and count >= enemies_needed
+	if is_near_now == is_fight_near then
+		return false
+	end
+
+	is_fight_near = is_near_now
+	log_detail(string.format("[fight] %s, %d enemies within %d m are after %s",
+		is_fight_near and "started" or "quiet", count, combat_distance, is_only_you and "you" or "the team"))
+	return true
+end
+
+-- Starts combat for a hit, a dodge, or a suppressing shot, outside an Expedition, and the combat hold keeps it.
+-- It lasts no time of its own, so with no combat hold it starts nothing.
+-- One on a teammate counts when `distance` is within Combat Distance and Counts For is Your Team.
+-- `describe()` names it for the log, and is only called when it starts combat.
+local function start_combat_at(mod, on_you, distance, describe)
+	if music_zone == "hub" or mission_mode == "expeditions" or mod:get("combat_hold_seconds") == 0 then
+		return
+	end
+	if not on_you and (mod:get("combat_counts_for") == "you" or distance > mod:get("combat_distance_meters")) then
+		return
+	end
+	-- A fight near the player already keeps combat active, so a hit, a dodge, or a shot during it changes nothing.
+	if is_fight_near then
+		return
+	end
+
+	local context_before = resolved_context
+	is_hit_now = true
+	recompute(mod)
+	is_hit_now = false
+
+	-- A fight brings many hits, dodges, and shots a second, so only the one that starts combat is logged.
+	if resolved_context == "combat" and context_before ~= "combat" then
+		log_detail("[fight] started by " .. describe())
+	end
+end
+
+-- ###########################################################################
+-- Public API
+-- ###########################################################################
+
+-- The listener receives (new_context, old_context, boss_breed_or_nil) whenever the resolved context changes.
+-- The breed is only given when the new context is boss.
+function Context.on_change(listener)
+	change_listeners[#change_listeners + 1] = listener
+end
+
+function Context.current()
+	return resolved_context
+end
+
+-- Why no context resolves now, for the debug overlay: "unknown_state", else nil.
+function Context.idle_reason()
+	if resolved_context then
+		return nil
+	elseif music_combat ~= nil and not KNOWN_COMBAT_STATES[music_combat] then
+		return "unknown_state"
+	end
+	return nil
+end
+
+-- The name of the hold that keeps the current context, such as "combat", its seconds left, and its full length, or nil.
+function Context.hold()
+	if not active_hold then
+		return nil
+	end
+	local hold = hold_named[active_hold]
+	return active_hold, hold.remaining, hold.length or hold.remaining
+end
+
+-- The skipped contexts whose state is active, highest first, as a new list.
+function Context.skipped()
+	return { unpack(skipped_now) }
+end
+
+-- The conditions that hold for `context_name`'s override folders right now, most specific first.
+-- They are the moment's kind, the event's or the horde's intensity, the mission's code, its circumstance, and the game mode.
+-- A context the catalog marks as belonging to no one mission gets only the moment's kind.
+-- Menu gets the open views that declare the menu's state, topmost first, the menu's state, and the situation underneath.
+-- MusicReplacer.lua ranks the folders by them, through override_folders.lua.
+function Context.override_keys(mod, context_name)
+	local keys = {}
+
+	-- Menu's folders are named after the open views, the menu's state, and the situation underneath, in that order.
+	if Contexts.is_on_top(context_name) then
+		if is_menu_open() then
+			for _, view_name in ipairs(menu_views()) do
+				keys[#keys + 1] = view_name
+			end
+			keys[#keys + 1] = menu_state
+		end
+		keys[#keys + 1] = under_menu
+		return keys
+	end
+
+	keys[#keys + 1] = moment_kind(mod, context_name)
+
+	local context = Contexts.get(context_name)
+	if context and context.mission_overrides == false then
+		return keys
+	end
+
+	for _, intensity in pairs(INTENSITIES) do
+		if intensity.value and intensity.situations[context_name] then
+			keys[#keys + 1] = intensity.value .. "_intensity"
+		end
+	end
+
+	if mission_name and not mission_is_hub then
+		keys[#keys + 1] = mission_name
+	else
+		keys[#keys + 1] = upcoming_mission
+	end
+
+	keys[#keys + 1] = circumstance
+	keys[#keys + 1] = mission_mode or upcoming_mode
+
+	return keys
+end
+
+-- True while the game shows a menu, such as the Esc menu, the Operative Menu, the Mission Terminal, or a vendor.
+-- The score screen counts as none, since no player opens or closes it.
+function Context.menu_open()
+	return is_menu_open()
+end
+
+-- The situation Menu plays over while it has taken over, or nil.
+function Context.under_menu()
+	return under_menu
+end
+
+-- `listener(context_name)` is called when the situation under Menu changes while Menu stays.
+function Context.on_under_menu_change(listener)
+	under_menu_listeners[#under_menu_listeners + 1] = listener
+end
+
+-- The intensity named `name`, "horde" or "event": "high" or "low" while its situations play and the game has reported one, else nil.
+function Context.intensity(name)
+	return INTENSITIES[name].value
+end
+
+-- `listener(name, value)` is called with an intensity's name and its new value whenever Context.intensity() changes.
+function Context.on_intensity_change(listener)
+	intensity_listeners[#intensity_listeners + 1] = listener
+end
+
+-- Resolves again after a setting change.
+function Context.refresh(mod)
+	recompute(mod)
+end
+
+-- Makes the next value the game sets for every state group count as a change, so this module and its listeners catch up.
+-- It is for when the hook missed changes, as while the mod is turned off, since DMF disables a mod's hooks then.
+-- The next change it resolves is reported even if it matches the context from before.
+function Context.relearn()
+	learned_groups = {}
+	resolved_context = nil
+end
+
+-- Register a function to call with the mission's name and template whenever the mission changes, before the context follows it.
+-- Both are nil while no level is loaded.
+function Context.on_mission_change(listener)
+	mission_listeners[#mission_listeners + 1] = listener
+end
+
+-- Register a function to call, with no arguments, whenever one of the listeners above fails.
+-- The failure and its error are already logged when it is called.
+function Context.on_failure(listener)
+	failure_listeners[#failure_listeners + 1] = listener
+end
+
+-- Register a function to call on every real transition of a music state group, after context.lua has tracked it.
+-- The listener receives (group_name, new_state) for music_combat, music_zone, music_game_state, music_objective, and expeditions_intensity.
+function Context.on_state_change(listener)
+	state_listeners[#state_listeners + 1] = listener
 end
 
 -- Call once from the main mod file's top level.
@@ -1494,49 +1652,8 @@ function Context.on_bosses(mod, bosses)
 	end
 end
 
--- Whether the enemies of a group of `kind`, as Hordes.kind_of names it, count toward a horde by the Horde Music settings.
-local function counts_as_horde(mod, kind)
-	if kind == "horde" then
-		return true
-	elseif kind == "hounds" then
-		return mod:get("horde_hound_packs")
-	elseif kind == "patrol" then
-		return mod:get("horde_patrols")
-	end
-	return false
-end
-
--- Whether a horde is near by the Horde Music settings, from the same read of the enemies as on_enemies.
--- It starts once at least Horde Enemies of one kind are within the Horde Distance, outside an Expedition.
--- Each kind counts on its own, so a few hounds and a few horde enemies together start no horde.
--- It goes on until none of the counted kinds are left within that distance, so the last few enemies of a horde still play Horde.
--- Returns whether it is near, and the count of the largest kind for the log.
-local function read_horde_near(mod, enemies)
-	if enemies == false or mission_mode == "expeditions" then
-		return false, 0
-	end
-
-	local horde_distance = mod:get("horde_distance_meters")
-	local is_only_you = mod:get("horde_counts_for") == "you"
-	local counts_by_kind = {}
-	local largest_count = 0
-	for _, enemy in ipairs(enemies) do
-		if counts_as_horde(mod, enemy.kind) and enemy.distance <= horde_distance and (enemy.targets_you or not is_only_you) then
-			counts_by_kind[enemy.kind] = (counts_by_kind[enemy.kind] or 0) + 1
-			largest_count = math.max(largest_count, counts_by_kind[enemy.kind])
-		end
-	end
-
-	local enemies_needed = is_horde_near and 1 or mod:get("horde_enemies")
-	return largest_count >= enemies_needed, largest_count
-end
-
 -- Call with each read from Enemies.update: the enemies after the team, or false while there is nothing to read.
 -- Each enemy's `kind` is that of its group, as Hordes.kind_of names it, or nil for an enemy in no group with a sound.
--- A fight starts once at least Combat Enemies of them are within the Combat Distance, outside an Expedition.
--- With Counts For set to Only You, only the enemies after the player count.
--- It goes on until none of them are left within that distance, so the last few enemies of a fight still play Combat.
--- A horde follows the same read while Horde Detection is Enemies Near, as read_horde_near describes.
 -- The settings apply at the next read, so moving a slider mid-fight takes effect at once.
 function Context.on_enemies(mod, enemies)
 	-- The hub has a level and a player unit, so the reader counts there too, but no enemy is ever after the team in it.
@@ -1544,94 +1661,11 @@ function Context.on_enemies(mod, enemies)
 		enemies = false
 	end
 
-	local intensity_before = reported_intensity(mod, "horde")
-	local is_horde_near_now, horde_count = read_horde_near(mod, enemies)
-	horde_near_count = horde_count
-	local is_horde_changed = is_horde_near_now ~= is_horde_near
-	if is_horde_changed then
-		is_horde_near = is_horde_near_now
-		-- Only the setting in use logs, so the log shows the horde that decides the music.
-		is_horde_changed = mod:get("horde_follows") == "near"
-	end
-	-- A count that crosses High Intensity Enemies changes the horde's intensity, which resolving follows.
-	local is_intensity_changed = reported_intensity(mod, "horde") ~= intensity_before
-	if is_horde_changed then
-		log_detail(string.format("[horde] %s, %d enemies of one horde within %d m are after %s",
-			is_horde_near and "started" or "quiet", horde_count, mod:get("horde_distance_meters"),
-			mod:get("horde_counts_for") == "you" and "you" or "the team"))
-	end
-
-	local count, after_you, nearest, event_horde_count = 0, 0, nil, 0
-	local combat_distance = mod:get("combat_distance_meters")
-	local event_horde_distance = mod:get("event_horde_distance_meters")
-	local is_only_you = mod:get("combat_counts_for") == "you"
-	local is_event_only_you = mod:get("event_horde_counts_for") == "you"
-	for _, enemy in ipairs(enemies or {}) do
-		if enemy.distance <= combat_distance and (enemy.targets_you or not is_only_you) then
-			count = count + 1
-			nearest = math.min(nearest or enemy.distance, enemy.distance)
-			if enemy.targets_you then
-				after_you = after_you + 1
-			end
-		end
-		-- An event's hordes count by Event Music's own Counts For and distance, for Event Hordes Keep Event.
-		if enemy.kind == "event_horde" and enemy.distance <= event_horde_distance and (enemy.targets_you or not is_event_only_you) then
-			event_horde_count = event_horde_count + 1
-		end
-	end
-	enemies_near = enemies ~= false and { count = count, after_you = after_you, nearest = nearest, meters = combat_distance } or nil
-
-	local is_event_horde_near_now = enemies ~= false and mission_mode ~= "expeditions" and event_horde_count > 0
-	local is_event_hordes_changed = is_event_horde_near_now ~= is_event_horde_near
-	if is_event_hordes_changed then
-		is_event_horde_near = is_event_horde_near_now
-		-- It logs only while it can keep an event, so the log shows the hordes that decide the music.
-		if event_kind ~= nil and mod:get("event_hordes_keep_event") then
-			log_detail(string.format("[event] %s, %d enemies of the event's hordes within %d m are after %s",
-				is_event_horde_near and "hordes near" or "hordes gone", event_horde_count, event_horde_distance,
-				is_event_only_you and "you" or "the team"))
-		end
-	end
-
-	local enemies_needed = is_fight_near and 1 or mod:get("combat_enemies")
-	local is_fight_near_now = enemies ~= false and mission_mode ~= "expeditions" and count >= enemies_needed
-	if is_fight_near_now == is_fight_near then
-		if is_horde_changed or is_intensity_changed or is_event_hordes_changed then
-			recompute(mod)
-		end
-		return
-	end
-
-	is_fight_near = is_fight_near_now
-	log_detail(string.format("[fight] %s, %d enemies within %d m are after %s",
-		is_fight_near and "started" or "quiet", count, combat_distance, is_only_you and "you" or "the team"))
-	recompute(mod)
-end
-
--- Starts combat for a hit, a dodge, or a suppressing shot, outside an Expedition, and the combat hold keeps it.
--- It lasts no time of its own, so with no combat hold it starts nothing.
--- One on a teammate counts when `distance` is within Combat Distance and Counts For is Your Team.
--- `describe()` names it for the log, and is only called when it starts combat.
-local function start_combat_at(mod, on_you, distance, describe)
-	if music_zone == "hub" or mission_mode == "expeditions" or mod:get("combat_hold_seconds") == 0 then
-		return
-	end
-	if not on_you and (mod:get("combat_counts_for") == "you" or distance > mod:get("combat_distance_meters")) then
-		return
-	end
-	-- A fight near the player already keeps combat active, so a hit, a dodge, or a shot during it changes nothing.
-	if is_fight_near then
-		return
-	end
-
-	local context_before = resolved_context
-	is_hit_now = true
-	recompute(mod)
-	is_hit_now = false
-
-	-- A fight brings many hits, dodges, and shots a second, so only the one that starts combat is logged.
-	if resolved_context == "combat" and context_before ~= "combat" then
-		log_detail("[fight] started by " .. describe())
+	local is_horde_changed = follow_horde_near(mod, enemies)
+	local is_event_horde_changed = follow_event_hordes_near(mod, enemies)
+	local is_fight_changed = follow_fight_near(mod, enemies)
+	if is_horde_changed or is_event_horde_changed or is_fight_changed then
+		recompute(mod)
 	end
 end
 
