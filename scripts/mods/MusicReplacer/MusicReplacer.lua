@@ -1892,8 +1892,9 @@ mod.on_disabled = function(initial_call)
 	playing_track = nil
 	paused = false
 	hand_back()
-	-- DMF disables the hooks while the mod is off, so a level can end unseen, and its cutscene music with it.
+	-- DMF disables the hooks while the mod is off, so a level can end unseen, and its cutscene music and groups of enemies with it.
 	Suppression.forget_cutscene_music()
+	Hordes.forget()
 	log("[mod] turned off, the game's music plays")
 end
 

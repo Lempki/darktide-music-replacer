@@ -4030,6 +4030,22 @@ describe("MusicReplacer.lua hordes", function()
 		harness:tick(0)
 		assert_equal(harness.overlay.options.snapshot().hordes_near, nil)
 	end)
+
+	-- The level can end while the mod is off, and the next one numbers its groups from the start again.
+	it("forgets the groups and the horn when turned off, so another level's group with the same ID is no horde", function()
+		local harness = in_mission()
+		CLASS.WwiseWorld.trigger_resource_event({}, SOUNDS .. "play_signal_horde_poxwalkers_2d")
+		CLASS.GroupSystem.start_group_sfx({}, 7, SOUNDS .. "play_horde_group_sfx_poxwalkers")
+
+		harness.mod.on_disabled(false)
+		harness.mod.on_enabled(false)
+		harness.enemy_read.enemies = { { distance = 9, targets_you = false, group = 7 } }
+		harness:tick(0)
+
+		local snapshot = harness.overlay.options.snapshot()
+		assert_deep_equal(snapshot.hordes_near, {})
+		assert_equal(snapshot.horn, nil)
+	end)
 end)
 
 describe("MusicReplacer.lua settings.txt at launch", function()
