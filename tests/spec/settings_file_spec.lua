@@ -113,7 +113,7 @@ describe("settings_file.lua", function()
 		local SettingsFile, fs = load_settings_file(nil)
 		local values = { shuffle = false, fade_seconds = 0.5, source_explore = "silence", message_color = { 255, 10, 20, 30 } }
 
-		assert_equal(SettingsFile.write(function(setting_id) return values[setting_id] end), true)
+		SettingsFile.write(function(setting_id) return values[setting_id] end)
 
 		assert_equal(fs.files[FILE], HEADER
 			.. "shuffle = false\n"
@@ -156,6 +156,19 @@ describe("settings_file.lua", function()
 		SettingsFile.write(function(setting_id) return values[setting_id] end)
 
 		assert_deep_equal(SettingsFile.read(), values)
+	end)
+
+	it("gives the text it writes and reads back the same fingerprint, and any edit another one", function()
+		local SettingsFile, fs = load_settings_file(nil)
+
+		local written = SettingsFile.write(function() return nil end)
+		local _, read_back = SettingsFile.read()
+		fs.files[FILE] = fs.files[FILE]:gsub("fade_seconds = 2", "fade_seconds = 3")
+		local _, edited = SettingsFile.read()
+
+		assert_equal(type(written), "string")
+		assert_equal(read_back, written)
+		assert_equal(edited ~= written, true)
 	end)
 
 	it("reads a player's edits with spaces, comments, blank lines, Windows line ends, and colors apart by spaces", function()
@@ -216,7 +229,7 @@ describe("settings_file.lua", function()
 		local SettingsFile, fs, lines = load_settings_file(nil)
 		fs.read_only = true
 
-		assert_equal(SettingsFile.write(function() return nil end), false)
+		assert_equal(SettingsFile.write(function() return nil end), nil)
 		assert_equal(lines[1], "[settings] could not write settings.txt: access denied")
 	end)
 

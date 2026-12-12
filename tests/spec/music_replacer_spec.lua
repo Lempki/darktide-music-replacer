@@ -4310,7 +4310,7 @@ describe("MusicReplacer.lua settings.txt in game", function()
 		assert_equal(setting_line(audio_files["settings.txt"], "shuffle"), "shuffle = false")
 	end)
 
-	-- How many times the mod has shown the message about changes the next launch undoes.
+	-- How many times the mod has shown the message about changes settings.txt lacks.
 	local function unsaved_messages(harness)
 		local count = 0
 		for _, text in ipairs(harness.on_screen_message.shown) do
@@ -4321,7 +4321,7 @@ describe("MusicReplacer.lua settings.txt in game", function()
 		return count
 	end
 
-	it("says once that changes are undone at the next launch while settings.txt cannot be written, and logs why", function()
+	it("says once that settings.txt lacks the latest changes while it cannot be written, and logs why", function()
 		local harness = in_hub(nil, { settings = { custom_music_volume = 80 }, audio_files = {} })
 		harness.read_only_files["settings.txt"] = true
 
@@ -4347,7 +4347,7 @@ describe("MusicReplacer.lua settings.txt in game", function()
 		assert_equal(unsaved_messages(harness), 2)
 	end)
 
-	it("says nothing when settings.txt cannot be written but no change is lost", function()
+	it("says nothing when settings.txt cannot be written but lacks no change", function()
 		local audio_files = {}
 		local harness = in_hub(nil, { settings = { custom_music_volume = 80 }, audio_files = audio_files })
 		harness.read_only_files["settings.txt"] = true
@@ -4362,5 +4362,78 @@ describe("MusicReplacer.lua settings.txt in game", function()
 		audio_files["settings.txt"] = nil
 		harness:set_setting("custom_music_volume", 70)
 		assert_equal(unsaved_messages(harness), 0)
+	end)
+
+	-- Starts the game again with the same saved settings and audio folder, where settings.txt can be written unless `is_read_only`.
+	local function launch_again(harness, is_read_only)
+		return in_hub(nil, { settings = harness.settings, audio_files = harness.audio_files,
+			read_only_files = { ["settings.txt"] = is_read_only } })
+	end
+
+	it("keeps a change settings.txt could not take through Rescan Audio Folders and several launches, and writes it once it can", function()
+		local audio_files = {}
+		local harness = in_hub(nil, { settings = { custom_music_volume = 80, shuffle = true }, audio_files = audio_files })
+		harness.read_only_files["settings.txt"] = true
+		harness:set_setting("custom_music_volume", 70)
+		harness.mod.rescan_audio()
+		assert_equal(harness.settings.custom_music_volume, 70)
+
+		-- A second failure, at the next launch, keeps the first change and the new one.
+		harness = launch_again(harness, true)
+		assert_equal(harness.settings.custom_music_volume, 70)
+		assert_equal(harness:logged("[settings] settings.txt lacks changes from when it could not be written"), true)
+		assert_equal(harness:logged("[settings] wrote settings.txt again"), false)
+		harness:set_setting("shuffle", false)
+		harness = launch_again(harness, true)
+		assert_equal(harness.settings.custom_music_volume, 70)
+		assert_equal(harness.settings.shuffle, false)
+		assert_equal(setting_line(audio_files["settings.txt"], "custom_music_volume"), "custom_music_volume = 80")
+
+		harness = launch_again(harness, false)
+		assert_equal(harness.settings.custom_music_volume, 70)
+		assert_equal(setting_line(audio_files["settings.txt"], "custom_music_volume"), "custom_music_volume = 70")
+		assert_equal(setting_line(audio_files["settings.txt"], "shuffle"), "shuffle = false")
+		assert_equal(harness.settings.outdated_settings_file, nil)
+		assert_equal(harness:logged("[settings] wrote settings.txt again, with the changes it lacked"), true)
+	end)
+
+	it("applies a settings.txt that changed after it could not be written, such as one from another setup", function()
+		local audio_files = {}
+		local harness = in_hub(nil, { settings = { custom_music_volume = 80 }, audio_files = audio_files })
+		harness.read_only_files["settings.txt"] = true
+		harness:set_setting("custom_music_volume", 70)
+		audio_files["settings.txt"] = "custom_music_volume = 30\n"
+
+		harness = launch_again(harness, false)
+
+		assert_equal(harness.settings.custom_music_volume, 30)
+	end)
+
+	it("applies an edit made before the write that failed, since the file is not the one the mod knew", function()
+		local audio_files = {}
+		local harness = in_hub(nil, { settings = { custom_music_volume = 80, shuffle = true }, audio_files = audio_files })
+		audio_files["settings.txt"] = audio_files["settings.txt"]:gsub("custom_music_volume = 80", "custom_music_volume = 30")
+		harness.read_only_files["settings.txt"] = true
+		harness:set_setting("shuffle", false)
+
+		harness = launch_again(harness, false)
+
+		assert_equal(harness.settings.custom_music_volume, 30)
+	end)
+
+	it("applies an edit again after a failed write was followed by one that worked", function()
+		local audio_files = {}
+		local harness = in_hub(nil, { settings = { custom_music_volume = 80 }, audio_files = audio_files })
+		local first_text = audio_files["settings.txt"]
+		harness.read_only_files["settings.txt"] = true
+		harness:set_setting("custom_music_volume", 70)
+		harness.read_only_files["settings.txt"] = nil
+		harness:set_setting("custom_music_volume", 60)
+		-- The player puts the first version of the file back, which is no longer marked as outdated.
+		audio_files["settings.txt"] = first_text
+
+		harness = launch_again(harness, false)
+
+		assert_equal(harness.settings.custom_music_volume, 80)
 	end)
 end)

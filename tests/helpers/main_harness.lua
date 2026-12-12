@@ -355,6 +355,7 @@ end
 -- * `files`: each context's files for the library stand-in, as { name, duration } lists.
 -- * `audio_files`: the mod's own files in the audio folder, such as settings.txt, by name, as their whole text.
 --   Without it the mod reaches no file, as Mods.lua.io is left out.
+-- * `read_only_files`: the names of those files that cannot be written, each true, which a spec can also change later.
 -- * `settings`: overrides of the mod's default settings, which every other setting reads as, as in the game.
 -- * `turned_off`: the mod starts turned off in the mod options, as DMF reports with on_disabled(true).
 -- * `audio_error`: Windows audio playback cannot start, for this reason.
@@ -382,8 +383,7 @@ function MainHarness.new(options)
 	local boss_read = {}
 	-- Whether a line plays that the music lowers for, which dialogue() sets.
 	local dialogue_read = { is_playing = false }
-	-- The names of the audio folder's files that cannot be written, which a spec sets as fields.
-	local read_only_files = {}
+	local read_only_files = options.read_only_files or {}
 	-- The next read the enemies stand-in returns, which fight() sets.
 	local enemy_read = {}
 

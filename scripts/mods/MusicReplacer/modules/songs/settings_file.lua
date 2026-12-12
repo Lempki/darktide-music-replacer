@@ -139,6 +139,16 @@ local function formatted(widget, setting_value)
 	return tostring(setting_value)
 end
 
+-- A short text that tells one version of the file from another: its length, and a checksum of its bytes.
+-- It stands in for the whole text where DMF stores it, since a player can write anything into the file.
+local function fingerprint_of(text)
+	local checksum = 0
+	for index = 1, #text do
+		checksum = (checksum * 31 + text:byte(index)) % 2 ^ 32
+	end
+	return string.format("%d-%.0f", #text, checksum)
+end
+
 -- `folder` is where the file lives, the audio folder, and `widgets` the mod options' widgets, as MusicReplacer_data.lua lists them.
 function SettingsFile.init(logger, folder, widgets)
 	log = logger or log
@@ -153,7 +163,7 @@ function SettingsFile.holds(setting_id)
 	return setting_by_id[setting_id] ~= nil
 end
 
--- The values in the file, by setting id, or nil when there is no file.
+-- The values in the file, by setting id, and the fingerprint of its text, or nil when there is no file.
 function SettingsFile.read()
 	if not (_io and file_path_on_disk) then
 		return nil
@@ -183,25 +193,25 @@ function SettingsFile.read()
 			end
 		end
 	end
-	return values
+	return values, fingerprint_of(text)
 end
 
 -- Writes every setting the file holds, taking each value from `value_of(setting_id)`.
 -- A setting without a value, or with one it no longer takes, such as a choice an update removed, gets its default.
 -- Otherwise the next read would leave the line out, and the setting would keep that value at every launch.
--- Returns false when the file could not be written.
+-- Returns the fingerprint of the text it wrote, or nil when the file could not be written.
 function SettingsFile.write(value_of)
 	if not (_io and file_path_on_disk) then
-		return false
+		return nil
 	end
 
 	local file, err = _io.open(file_path_on_disk, "w")
 	if not file then
 		log(string.format("[settings] could not write %s: %s", FILE_NAME, tostring(err)))
-		return false
+		return nil
 	end
 
-	file:write(HEADER, "\n")
+	local lines = { HEADER }
 	for _, widget in ipairs(settings) do
 		local setting_value = value_of(widget.setting_id)
 		if setting_value == nil then
@@ -211,10 +221,13 @@ function SettingsFile.write(value_of)
 				widget.setting_id, tostring(setting_value), FILE_NAME))
 			setting_value = widget.default_value
 		end
-		file:write(widget.setting_id, " = ", formatted(widget, setting_value), "\n")
+		lines[#lines + 1] = widget.setting_id .. " = " .. formatted(widget, setting_value)
 	end
+
+	local text = table.concat(lines, "\n") .. "\n"
+	file:write(text)
 	file:close()
-	return true
+	return fingerprint_of(text)
 end
 
 return SettingsFile

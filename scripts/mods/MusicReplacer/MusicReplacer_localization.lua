@@ -490,7 +490,7 @@ local strings = {
 		en = "diagnostic.log could not be opened, so nothing is logged this launch.",
 	},
 	error_settings_unsaved = {
-		en = "settings.txt could not be written, so your changes are undone at the next launch. Details in diagnostic.log.",
+		en = "settings.txt could not be written, but your changes are kept. Details in diagnostic.log.",
 	},
 	message_look = {
 		en = "Look",

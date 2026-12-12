@@ -1769,19 +1769,38 @@ end
 -- Every step of a slider is a change, so without it the message would repeat for each.
 local has_shown_unsaved_change = false
 
+-- The setting that holds the fingerprint of a settings.txt that could not be written, or nil while the file is up to date.
+-- It is no option in the menu, and DMF saves it together with the mod options, so it lasts for as long as they do.
+local OUTDATED_FILE_SETTING = "outdated_settings_file"
+
+-- The fingerprint of settings.txt as the mod last applied or wrote it, or nil before that.
+local settings_fingerprint = nil
+
+-- Writes the mod options to settings.txt, and returns whether that worked.
+-- When it fails, the file as the mod last knew it is marked as outdated, so it does not undo the changes it lacks.
+-- A file a player has edited since is another version, so it still applies.
 local function write_settings_file()
-	local is_written = SettingsFile.write(function(setting_id)
+	local fingerprint = SettingsFile.write(function(setting_id)
 		return mod:get(setting_id)
 	end)
-	if is_written then
+	if fingerprint then
+		settings_fingerprint = fingerprint
 		has_shown_unsaved_change = false
+		if mod:get(OUTDATED_FILE_SETTING) then
+			mod:set(OUTDATED_FILE_SETTING, nil)
+			log("[settings] wrote settings.txt again, with the changes it lacked")
+		end
+		return true
 	end
-	return is_written
+
+	if settings_fingerprint then
+		mod:set(OUTDATED_FILE_SETTING, settings_fingerprint)
+	end
+	return false
 end
 
--- Writes a changed setting to settings.txt, and tells the player when the next launch would undo the change.
--- That is when the file cannot be written and still holds another value, which the launch applies to the mod options.
--- With no file, or with the same value in it, as when Rescan Audio Folders applies a player's edit, nothing is undone.
+-- Writes a changed setting to settings.txt, and tells the player when the file cannot be written and so lacks the change.
+-- With no file, or with the same value in it, as when Rescan Audio Folders applies a player's edit, the message would be wrong.
 local function save_changed_setting(setting_id)
 	if write_settings_file() or has_shown_unsaved_change then
 		return
@@ -1797,14 +1816,22 @@ end
 
 -- Applies settings.txt to the mod options, and writes it again, so it holds every setting it should, such as one an update added.
 -- Without the file, such as at the first launch after an update, it is written from the mod options, so the setup keeps its settings.
+-- A file marked as outdated lacks changes made in game, so the mod options stay, and it is only written again.
 -- `options.notify_mod` calls on_setting_changed for each changed setting, so a running mod follows it.
 -- At launch nothing has read the settings yet, so they are set without it.
 local function apply_settings_file(options)
-	local values = SettingsFile.read()
+	local values, fingerprint = SettingsFile.read()
 	if values == nil then
 		if write_settings_file() then
 			log("[settings] wrote settings.txt from the mod options")
 		end
+		return
+	end
+
+	settings_fingerprint = fingerprint
+	if mod:get(OUTDATED_FILE_SETTING) == fingerprint then
+		log("[settings] settings.txt lacks changes from when it could not be written, so the mod options keep them")
+		write_settings_file()
 		return
 	end
 
