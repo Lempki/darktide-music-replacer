@@ -35,6 +35,43 @@ describe("bosses.lua", function()
 		assert_equal(asked_for_player, false)
 	end)
 
+	it("measures a boss's distance from the teammate you watch while you are dead", function()
+		local engine = FakeEngine.new()
+		local teammate_unit = { x = 100 }
+		local boss_unit = { x = 130 }
+		local side = {
+			alive_units_by_tag = function(_, _, tag)
+				return tag == "monster" and { boss_unit, size = 1 } or { size = 0 }
+			end,
+		}
+		rawset(Managers.state, "extension", {
+			has_system = function() return true end,
+			system = function() return { side_by_unit = { [teammate_unit] = side } } end,
+		})
+		rawset(Managers.state, "player_unit_spawn", { is_player_unit = function(_, unit) return unit == teammate_unit end })
+		rawset(Managers, "player", {
+			local_player = function() return { camera_handler = { camera_follow_unit = function() return teammate_unit end } } end,
+		})
+		local globals = {
+			ScriptUnit = { has_extension = function() return nil end },
+			Unit = { world_position = function(unit) return unit.x end },
+			Vector3 = { distance = function(a, b) return math.abs(a - b) end },
+		}
+		for name, global in pairs(globals) do
+			rawset(_G, name, global)
+		end
+		local Bosses = engine:load("modules/situations/bosses")
+		Bosses.init(function() end)
+
+		local bosses = Bosses.update(0.25)
+		for name in pairs(globals) do
+			rawset(_G, name, nil)
+		end
+
+		assert_equal(#bosses, 1)
+		assert_equal(bosses[1].distance, 30)
+	end)
+
 	it("returns the bosses and the seconds since the last read", function()
 		local Bosses, _, world = new_bosses()
 		local boss = spawn("unit_a")

@@ -1,7 +1,10 @@
 -- Reads each attack the game reports into a hit on the player's team by an enemy.
 -- It also reads each dodge of an enemy's attack, each shot that leaves a player suppressed, and each player an enemy holds.
+-- The player is the one that watched_player.lua finds.
 -- It knows nothing about music, and only reports what the game sends to every player.
 -- The server reports every attack's result to every player, so this works in someone else's game too.
+
+local WatchedPlayer = get_mod("MusicReplacer"):io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/watched_player")
 
 local Hits = {}
 
@@ -64,8 +67,7 @@ local function read_hit(damage_profile_name, attacked_unit, attacking_unit, atta
 		return nil
 	end
 
-	local player = Managers.player and Managers.player:local_player(1)
-	local player_unit = player and player.player_unit
+	local player_unit = WatchedPlayer.unit()
 	local extension_manager = Managers.state and Managers.state.extension
 	if not (player_unit and extension_manager and extension_manager:has_system("side_system")) then
 		return nil
@@ -93,8 +95,7 @@ end
 -- `distance` is that unit's distance from the player in meters, and `on_you` is true when it is the player.
 -- The game names no enemy for either, so the teammate's own distance stands in for the enemy's.
 local function read_on_team(team_unit)
-	local player = Managers.player and Managers.player:local_player(1)
-	local player_unit = player and player.player_unit
+	local player_unit = WatchedPlayer.unit()
 	if not player_unit then
 		return nil
 	end
@@ -122,8 +123,7 @@ end
 -- `distance` is the held player's distance from the player in meters, and `disabling_type` is the game's, such as "netted" or "pounced".
 local function read_held()
 	local held = {}
-	local player = Managers.player and Managers.player:local_player(1)
-	local player_unit = player and player.player_unit
+	local player_unit = WatchedPlayer.unit()
 	local extension_manager = Managers.state and Managers.state.extension
 	if not (player_unit and extension_manager and extension_manager:has_system("side_system")) then
 		return held

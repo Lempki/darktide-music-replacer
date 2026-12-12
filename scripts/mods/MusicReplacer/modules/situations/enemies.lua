@@ -1,8 +1,11 @@
 -- Reads each enemy that has a target, which means it is after the player's team.
 -- For each, it reports how far it is from the player, and whether the player is its target.
+-- The player is the one that watched_player.lua finds.
 -- It knows nothing about music, and only reports what the game sends to every player.
 -- Enemy AI runs on the server, which sends each enemy's target to every player, so this works in someone else's game too.
 -- The server sends every enemy in the level, not only those near the player.
+
+local WatchedPlayer = get_mod("MusicReplacer"):io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/watched_player")
 
 local Enemies = {}
 
@@ -44,8 +47,7 @@ local function read_enemies_from_game()
 		return nil
 	end
 
-	local player = Managers.player and Managers.player:local_player(1)
-	local player_unit = player and player.player_unit
+	local player_unit = WatchedPlayer.unit()
 	if not player_unit then
 		return nil
 	end

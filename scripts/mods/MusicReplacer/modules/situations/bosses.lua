@@ -1,6 +1,9 @@
 -- Reads the bosses alive in the level a few times a second: each one's breed, kind, distance from the player, and target.
+-- The player is the one that watched_player.lua finds.
 -- It knows nothing about music, and only reports what the game sends to every player.
 -- Enemy AI runs on the server, so that is the alive enemies, their boss extension, and their target.
+
+local WatchedPlayer = get_mod("MusicReplacer"):io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/watched_player")
 
 local Bosses = {}
 
@@ -75,8 +78,7 @@ local function read_bosses_from_game()
 		return nil
 	end
 
-	local player = Managers.player and Managers.player:local_player(1)
-	local player_unit = player and player.player_unit
+	local player_unit = WatchedPlayer.unit()
 	if not player_unit then
 		return nil
 	end

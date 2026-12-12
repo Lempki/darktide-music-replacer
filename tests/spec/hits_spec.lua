@@ -190,6 +190,20 @@ describe("hits.lua", function()
 		assert_deep_equal(free, {})
 	end)
 
+	it("reads a hit on the teammate you watch while you are dead as one on you, with the enemy's distance from them", function()
+		local Hits = new_hits()
+		local units, remove_level = stand_in_level()
+		rawset(Managers.state, "player_unit_spawn", { is_player_unit = function(_, unit) return unit == units.teammate end })
+		rawset(Managers, "player", {
+			local_player = function() return { camera_handler = { camera_follow_unit = function() return units.teammate end } } end,
+		})
+
+		local hit = Hits.read("default", units.teammate, units.enemy, "damaged", "melee")
+		remove_level()
+
+		assert_deep_equal(hit, { kind = "melee", distance = 28, on_you = true })
+	end)
+
 	it("logs a failure to read the game once, and reads no hit", function()
 		local Hits, lines = new_hits()
 		rawset(Managers, "player", { local_player = function() error("no player") end })
