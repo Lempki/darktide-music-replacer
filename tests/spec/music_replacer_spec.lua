@@ -3979,8 +3979,153 @@ describe("MusicReplacer.lua turned off and on", function()
 	end)
 end)
 
+-- Each spec goes through the game's method that the mod hooks, or through the mod's own update, with the real hits.lua.
+describe("MusicReplacer.lua combat triggers", function()
+	local DODGE_SOUND = "wwise/events/player/play_player_dodge_melee_success"
+
+	-- Runs `body(units)` in a level with you at x = 0 and an enemy at x = 12, which holds you when `is_held`.
+	-- It removes the globals it adds even when `body` fails, since the fake engine does not reset them.
+	local function in_level(is_held, body)
+		local units = { you = { x = 0 }, enemy = { x = 12 } }
+		local you = { player_unit = units.you }
+		local disabled_state = { is_disabled = is_held, disabling_unit = is_held and units.enemy or nil, disabling_type = is_held and "netted" or "none" }
+		local side_system = {
+			is_ally = function() return false end,
+			is_enemy = function(_, _, unit) return unit == units.enemy end,
+		}
+		rawset(Managers.state, "extension", {
+			has_system = function(_, name) return name == "side_system" end,
+			system = function() return side_system end,
+		})
+		rawset(Managers, "player", {
+			local_player = function() return you end,
+			players = function() return { you } end,
+		})
+		local globals = {
+			ScriptUnit = {
+				has_extension = function() return { read_component = function() return disabled_state end } end,
+			},
+			Unit = {
+				world_position = function(unit) return unit.x end,
+				alive = function() return true end,
+			},
+			Vector3 = { distance = function(a, b) return math.abs(a - b) end },
+		}
+		for name, global in pairs(globals) do
+			rawset(_G, name, global)
+		end
+
+		local ok, err = pcall(body, units)
+		for name in pairs(globals) do
+			rawset(_G, name, nil)
+		end
+		if not ok then
+			error(err, 0)
+		end
+	end
+
+	-- What plays once `trigger(units)` has run in a mission with `settings` and the music has settled.
+	local function playing_after(settings, trigger)
+		local harness = in_mission(settings)
+		in_level(false, trigger)
+		harness:settle()
+		return harness:playing()
+	end
+
+	-- The game's attack report: the damage profile, who was hit, who hit, four fields the mod does not read, the result, and the attack type.
+	local function report_attack(attacked_unit, attacking_unit, attack_type)
+		CLASS.AttackReportManager.add_attack_result({}, { name = "default" }, attacked_unit, attacking_unit, nil, nil, nil, 10, "damaged", attack_type)
+	end
+
+	it("starts combat when an enemy hits you, and not when you hit an enemy", function()
+		local hit_by_enemy = playing_after({ combat_hits = "both" }, function(units) report_attack(units.you, units.enemy, "melee") end)
+		local hit_on_enemy = playing_after({ combat_hits = "both" }, function(units) report_attack(units.enemy, units.you, "melee") end)
+
+		assert_equal(hit_by_enemy, "combat/c.mp3")
+		assert_equal(hit_on_enemy, "explore/x.mp3")
+	end)
+
+	it("starts combat only for the kind of hit chosen in Hits Start Combat", function()
+		local settings = { combat_hits = "melee" }
+		local melee = playing_after(settings, function(units) report_attack(units.you, units.enemy, "melee") end)
+		local ranged = playing_after(settings, function(units) report_attack(units.you, units.enemy, "ranged") end)
+
+		assert_equal(melee, "combat/c.mp3")
+		assert_equal(ranged, "explore/x.mp3")
+	end)
+
+	it("starts combat when you dodge an enemy's attack", function()
+		local function dodge(units)
+			CLASS.PlayerUnitFxExtension.trigger_exclusive_wwise_event({ _unit = units.you }, DODGE_SOUND)
+		end
+
+		assert_equal(playing_after({ combat_dodges = true }, dodge), "combat/c.mp3")
+	end)
+
+	it("starts combat when your suppression rises, on the server and on a player's machine, and not when it falls", function()
+		local settings = { combat_suppression = true }
+		local on_server = playing_after(settings, function(units)
+			CLASS.PlayerSuppressionExtension.add_suppression({ _unit = units.you, _num_suppression_hits = 2 }, 1)
+		end)
+		local on_player_machine = playing_after(settings, function(units)
+			CLASS.PlayerSuppressionExtension.rpc_player_suppressed({ _unit = units.you, _num_suppression_hits = 2 }, 1, 1, 3)
+		end)
+		local falling = playing_after(settings, function(units)
+			CLASS.PlayerSuppressionExtension.rpc_player_suppressed({ _unit = units.you, _num_suppression_hits = 5 }, 1, 1, 4)
+		end)
+
+		assert_equal(on_server, "combat/c.mp3")
+		assert_equal(on_player_machine, "combat/c.mp3")
+		assert_equal(falling, "explore/x.mp3")
+	end)
+
+	it("starts no combat by hits, dodges, or suppression while their settings are off, as they are by default", function()
+		local playing = playing_after(nil, function(units)
+			report_attack(units.you, units.enemy, "melee")
+			CLASS.PlayerUnitFxExtension.trigger_exclusive_wwise_event({ _unit = units.you }, DODGE_SOUND)
+			CLASS.PlayerSuppressionExtension.add_suppression({ _unit = units.you, _num_suppression_hits = 2 }, 1)
+		end)
+
+		assert_equal(playing, "explore/x.mp3")
+	end)
+
+	it("plays combat while an enemy holds you, and ends it once there is nothing to read", function()
+		local harness = in_mission({ combat_disables = true, combat_hold_seconds = 0 })
+		in_level(true, function() harness:fight(false) end)
+		harness:settle()
+		assert_equal(harness:playing(), "combat/c.mp3")
+
+		harness.enemy_read.enemies = false
+		harness:tick(0)
+		harness:settle()
+		assert_equal(harness:playing():match("^explore/"), "explore/")
+	end)
+end)
+
 describe("MusicReplacer.lua hordes", function()
 	local SOUNDS = "wwise/events/minions/"
+
+	it("plays Horde under Enemies Near for enough enemies of one horde, by the sound the game starts for their group", function()
+		local harness = in_mission({ horde_follows = "near", horde_enemies = 3 })
+		harness.library.files.horde = { { name = "h.mp3", duration = 200 } }
+		CLASS.GroupSystem.start_group_sfx({}, 7, SOUNDS .. "play_horde_group_sfx_poxwalkers")
+
+		local enemy_of_horde = { distance = 9, targets_you = false, group = 7 }
+		harness.enemy_read.enemies = { enemy_of_horde, enemy_of_horde, enemy_of_horde }
+		harness:tick(0)
+		harness:settle()
+
+		assert_equal(harness:playing(), "horde/h.mp3")
+	end)
+
+	it("counts the seconds since the horn", function()
+		local harness = in_mission()
+		CLASS.WwiseWorld.trigger_resource_event({}, SOUNDS .. "play_signal_horde_poxwalkers_2d")
+
+		harness:tick(2)
+
+		assert_equal(harness.overlay.options.snapshot().horn.seconds_ago, 2)
+	end)
 
 	it("tells the overlay the hordes after the team, by the sound the game starts for each group, and the last horde horn", function()
 		local harness = in_mission()

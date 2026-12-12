@@ -253,9 +253,10 @@ function FakeEngine.new(options)
 	}
 
 	-- The game's player suppression extension, with the methods the mod hooks.
+	-- The server adds to its count, and a player's machine takes the count the server sends.
 	local PlayerSuppressionExtension = {
-		add_suppression = function() end,
-		rpc_player_suppressed = function() end,
+		add_suppression = function(self, hit_cost) self._num_suppression_hits = self._num_suppression_hits + hit_cost end,
+		rpc_player_suppressed = function(self, _, _, num_suppression_hits) self._num_suppression_hits = num_suppression_hits end,
 	}
 
 	CLASS = {
