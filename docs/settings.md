@@ -1,6 +1,6 @@
 # Settings
 
-Every setting of Music Replacer, with its default. The settings are in the in-game mod options under Music Replacer, in ten groups, in the order the menu shows them. Every setting except those in Playback Controls and Debug is also kept in `settings.txt` in the `audio` folder, so a copy of the folder brings them along, as [Files the mod writes](troubleshooting.md#files-the-mod-writes) explains.
+Every setting of Music Replacer, with its default. The settings are in the in-game mod options under Music Replacer, in twelve groups, in the order the menu shows them. Every setting except those in Playback Controls and Debug is also kept in `settings.txt` in the `audio` folder, so a copy of the folder brings them along, as [Files the mod writes](troubleshooting.md#files-the-mod-writes) explains.
 
 ## Your Songs
 
@@ -23,7 +23,7 @@ Every setting of Music Replacer, with its default. The settings are in the in-ga
 
 ## Playback Controls
 
-Keys that control the song playing now, and the setting that goes with them. Every key starts unbound. DMF runs keybinds even while you type in chat, so a key that is not a letter, such as one on the numpad or an F-key, works best. Each press shows a short message, see [On-Screen Messages](#on-screen-messages). A press while none of your songs plays, as in a situation set to Vanilla or Silence or with an empty folder, says so and changes nothing.
+Keys that control the song playing now, and the setting that goes with them. Every key starts unbound. DMF runs keybinds even while you type in chat, so a key that is not a letter, such as one on the numpad or an F-key, works best. Each press shows a short message, see [On-Screen Messages](#on-screen-messages). While none of your songs plays, as in a situation set to Vanilla or Silence or with an empty folder, a key that acts on the song says so and changes nothing. Toggle Shuffle, Toggle Repeat Song, Lower Volume, and Raise Volume work whatever plays.
 
 ![Previous Song, Restart Song, and Next Song move through the folder. Pause / Resume pauses the song and resumes it where it stopped. Remove from Rotation asks on the first press and removes the song on the second.](images/playback-controls.png)
 
@@ -93,7 +93,7 @@ A message is one line of text on a backdrop in the corner of the screen that Mes
 
 | Setting | Default | What it does |
 |---|---|---|
-| For Key Presses | On | Shows a message in Message Color for each press of a Playback Controls key, such as `Next song: song.mp3`, and for each press of a Restore button. Off shows none for them, and the keys still work. |
+| For Key Presses | On | Shows a message in Message Color for each press of a Playback Controls key, such as `Next song: song.mp3`, and for each press of a Restore or Reset Profile button. Off shows none for them, and the keys still work. |
 | For Song Changes | On | Shows a message in Message Color, `Now playing:` and the song's name, whenever one of your songs starts by itself: when a situation starts its music, when a song ends and the next one plays, and when a song resumes where it stopped. A folder's only song that keeps playing into the next situation shows nothing. While For Key Presses is off, it also names the song that Next Song, Previous Song, or Remove from Rotation starts, since no key message names it then. |
 | For Notices | On | Shows a message in Notice Color when there is something you need to know. A notice says how many songs the mod found and in how many folders, or where to put songs when there are none. It shows once the mod has checked the audio folders: at launch, after Rescan Audio Folders, and after files change. A second notice follows when files were skipped, with how many and why. Once Even Out Loudness has measured every song that needed it, a notice says how many it measured. Off, a notice is still written to `diagnostic.log`. |
 | For Errors | On | Shows a message in Error Color when something goes wrong, such as Windows audio playback failing to start. Off shows none for them, and each is still written to `diagnostic.log`. |
@@ -143,6 +143,8 @@ These two come first in the group, above the Situation dropdown.
 
 Combat starts once enough enemies near you are after your team, and plays until none of them are left. An enemy is after your team once it has picked one of you as its target. An enemy far away that targets you leaves the music as it is, and so does a fight your teammates have farther away than Combat Distance. Counts For set to Only You leaves out your teammates' fights altogether. Hits Start Combat, Dodges Start Combat, Suppression Starts Combat, and Disables Start Combat let a hit by an enemy, a dodge of one's attack, being suppressed by enemy fire, or being disabled by an enemy start Combat too. Combat Music Hold keeps Combat through the lulls between attacks.
 
+While you are dead or waiting to be rescued, the music follows the teammate you are watching. Every distance in the mod options is then measured from that teammate, and Only You counts the enemies after them.
+
 | Setting | Default | What it does |
 |---|---|---|
 | Counts For | Your Team | Whose fight Combat follows. Your Team counts the enemies within Combat Distance that are after any of you. Only You counts only those that are after you, so a teammate's fight beside you leaves your music as it is. |
@@ -152,7 +154,7 @@ Combat starts once enough enemies near you are after your team, and plays until 
 | Disables Start Combat | Off | Whether being disabled by an enemy starts Combat, even with fewer enemies near than Combat Enemies, as when a Trapper nets you, a Hound pounces on you, or a Mutant grabs you. Combat plays for as long as the enemy holds you, and Combat Music Hold starts once you are free. With Counts For set to Your Team, a teammate held within Combat Distance counts too. |
 | Combat Enemies | 3 | How many enemies after your team have to be within Combat Distance for Combat to start, from 1 to 20. Once started, Combat plays until no enemy within Combat Distance is after your team. The default leaves out the one or two stray enemies that often linger near you with nothing going on. |
 | Combat Distance | 30 m | How close the enemies after your team have to be to count for Combat Enemies, from 10 m to 60 m. |
-| Combat Music Hold | 8 seconds | How long Combat keeps playing once no enemy near you is after your team. Enemies come and go between attacks, so a short lull does not switch to Explore. It also covers Expedition Combat after the game stops reporting an Expedition fight. |
+| Combat Music Hold | 8 seconds | How long Combat keeps playing once no enemy near you is after your team, from 0 to 30 seconds. Enemies come and go between attacks, so a short lull does not switch to Explore. It also covers Expedition Combat after the game stops reporting an Expedition fight. |
 
 ## Horde Music
 
@@ -162,16 +164,16 @@ By default, Horde plays while the game reports a horde, as the game's own horde 
 |---|---|---|
 | Horde Detection | Like the Game | How the mod tells when Horde plays, and at which intensity. Like the Game plays Horde while the game reports a horde, as the game's own horde music does, at high intensity with 10 or more enemies in the level after your team and at low intensity with 5 to 9. The game drops that report for a moment mid-horde, which Horde Music Hold covers. Enemies Near plays Horde while enough enemies of a horde near you are after your team, at high intensity from High Intensity Enemies of them, and shows the six settings below. |
 | Counts For | Your Team | Whose horde Horde follows. Your Team counts the horde's enemies within Horde Distance that are after any of you. Only You counts only those that are after you, so a horde on a teammate beside you leaves your music as it is. |
-| Hound Packs Count | Off | Whether a pack of Hounds counts as a horde, as the ones some circumstances send, such as darkness. A pack counts on its own, so its Hounds do not add up with a horde's enemies toward Horde Enemies. Off follows the game, which plays no horde music for them. |
+| Hound Packs Count | Off | Whether a pack of Hounds counts as a horde, as the ones some circumstances send, such as Hunting Grounds. A pack counts on its own, so its Hounds do not add up with a horde's enemies toward Horde Enemies. Off follows the game, which plays no horde music for them. |
 | Patrols Count | Off | Whether a patrol of elites counts as a horde. A patrol counts on its own, so its enemies do not add up with a horde's toward Horde Enemies. Off follows the game, which plays no horde music for them. |
 | Horde Enemies | 5 | How many enemies of a horde after your team have to be within Horde Distance for Horde to start, from 1 to 30. Once started, Horde plays until none of them within Horde Distance are after your team. The default is the number of enemies the game's own horde music starts at. |
 | High Intensity Enemies | 10 | How many enemies of a horde after your team have to be within Horde Distance for Horde to play at high intensity, for Effects at High Intensity and the `high_intensity` folder, from 1 to 60. With fewer, it plays at low intensity. The default is the number of enemies the game reports a horde at high intensity from. |
 | Horde Distance | 30 m | How close a horde's enemies after your team have to be to count for Horde Enemies and High Intensity Enemies, from 10 m to 60 m. |
-| Effects at High Intensity | Same as Horde | The effect profile Horde's songs play through while the horde is at high intensity. Under Like the Game, that is with 10 or more enemies in the level after your team, which every horde starts at. Under Enemies Near, it is from High Intensity Enemies near you. Same as Horde plays Horde's own Effects in [Music per Situation](#music-per-situation). |
+| Effects at High Intensity | Same as Horde | The effect profile Horde's songs play through while the horde is at high intensity. Under Like the Game, that is with 10 or more enemies in the level after your team. Under Enemies Near, it is from High Intensity Enemies near you. Same as Horde plays Horde's own Effects in [Music per Situation](#music-per-situation). |
 | Effects at Low Intensity | Same as Horde | The effect profile Horde's songs play through while the horde is at low intensity. Under Like the Game, that is with 5 to 9 enemies in the level after your team, as the horde thins out. Under Enemies Near, it is with fewer than High Intensity Enemies near you. Horde keeps the last intensity until it is over. Same as Horde plays Horde's own Effects in [Music per Situation](#music-per-situation). |
 | Intensity Hold | 5 seconds | How long a horde has to be at low intensity before Horde turns low, from 0 to 30 seconds. A horde turns high again at once. Around the high intensity count, the enemies flip it between high and low every second or two, so a hold keeps the music from switching back and forth. Set it to 0 to follow every flip. |
 | Intensity Fade | 0.5 seconds | How long the song playing takes to move from one intensity's effects to the other's, from 0 to 10 seconds. The effects crossfade, and the speed glides like a tape speeding up or slowing down. Between no effects and a profile, the effects switch at once if your audio output runs faster than 48,000 Hz. Set it to 0 to switch at once. |
-| Horde Music Hold | 8 seconds | How long Horde keeps playing once the horde is over. The game drops its report of a horde for a moment whenever few enemies are on you, and a horde arrives in several groups a few seconds apart, so a hold keeps the song from switching away and back. The default is as long as the other holds. |
+| Horde Music Hold | 8 seconds | How long Horde keeps playing once the horde is over, from 0 to 30 seconds. The game drops its report of a horde while fewer than 5 enemies in the level are after your team, and a horde arrives in several groups a few seconds apart, so a hold keeps the song from switching away and back. The default is as long as Combat Music Hold and Event Music Hold. |
 
 ## Boss Music
 
@@ -197,7 +199,7 @@ Event plays while the game plays its event music for an objective, as the game's
 | Effects at Low Intensity | Same as Event | The effect profile Event's songs play through while the game reports the event at low intensity. Event keeps the last intensity until it is over. Same as Event plays Event's own Effects in [Music per Situation](#music-per-situation). |
 | Intensity Hold | 5 seconds | How long the game has to report an event at low intensity before Event turns low, from 0 to 30 seconds. An event turns high again at once. The game can flip between high and low within seconds, so a hold keeps the music from switching back and forth. Mortis Trials waves follow it too, for their `high_intensity` and `low_intensity` folders. Set it to 0 to follow every flip. |
 | Intensity Fade | 0.5 seconds | How long the song playing takes to move from one intensity's effects to the other's, from 0 to 10 seconds. The effects crossfade, and the speed glides like a tape speeding up or slowing down. Between no effects and a profile, the effects switch at once if your audio output runs faster than 48,000 Hz. Set it to 0 to switch at once. |
-| Event Hordes Keep Event | Off | Keeps Event playing after the game stops reporting an event, while the event's hordes are still after your team. Event Music Hold starts once they are gone. Some events are several objectives in a row, such as Warren 6-19's gauntlet. Off follows the game, which stops its event music between the objectives of an event that has several in a row. |
+| Event Hordes Keep Event | Off | Keeps Event playing after the game stops reporting an event, while the event's hordes within Event Horde Distance are still after your team. Event Music Hold starts once none are left within it. Some events are several objectives in a row, such as Warren 6-19's gauntlet. Off follows the game, which stops its event music between the objectives of an event that has several in a row. |
 | Counts For | Your Team | Whose fight with an event's hordes keeps Event playing. It shows while Event Hordes Keep Event is on. Your Team counts the enemies of the event's hordes within Event Horde Distance that are after any of you. Only You counts only those that are after you, so a teammate's fight with them leaves your music as it is. |
 | Event Horde Distance | 30 m | How close enemies of the event's hordes after your team have to be to keep Event playing, from 10 m to 60 m. It shows while Event Hordes Keep Event is on. |
 | Event Music Hold | 8 seconds | How long Event keeps playing after the game stops reporting an event, from 0 to 30 seconds. Some events drop that signal for a few seconds between their stages, so a hold keeps the event's song from starting over at every stage. Set it to 0 to follow the game exactly. |
@@ -206,7 +208,7 @@ Event plays while the game plays its event music for an objective, as the game's
 
 | Setting | Default | What it does |
 |---|---|---|
-| Detailed Logging | Off | Writes much more to `diagnostic.log`: every change in the game's music, each time the mod silences it, the game's sound events, and when each boss appears, picks or loses a target, and is gone. [wwise-events.md](wwise-events.md) explains these lines. The important events are always logged, which is enough for most bug reports. The extra lines add up quickly, so turn this on only while tracking down a problem. |
+| Detailed Logging | Off | Writes much more to `diagnostic.log`. The extra lines show every change in the game's music, each time the mod silences it, the game's sound events, the fights and hordes near you, the dialogue, and when each boss appears, picks or loses a target, and is gone. [wwise-events.md](wwise-events.md) explains these lines. The important events are always logged, which is enough for most bug reports. The extra lines add up quickly, so turn this on only while tracking down a problem. |
 | Debug Overlay | Off | Shows, in the top left corner of the screen, which situation the mod sees, the song playing, and how loud it plays. It shows on every screen, loading screens and the preparation screen included. It is useful for checking which music a moment counts as. |
 | Show Situation | On | Shows the debug overlay's rows about the situation, shown while the overlay is on. |
 | Show Song | On | Shows the debug overlay's rows about the song playing, shown while the overlay is on. |
@@ -215,7 +217,7 @@ Event plays while the game plays its event music for an objective, as the game's
 | Backdrop Opacity | 70% | How dark the backdrop behind the debug overlay is, from 0% to 100%, shown while the overlay is on. The text always stays fully visible, and 0% leaves out the backdrop. |
 | Toggle Debug Overlay | Unbound | Shows or hides the debug overlay, the same as turning Debug Overlay on or off, so the overlay can be checked in a mission without opening the mod options. The mod options keep the new choice. |
 
-The debug overlay keeps one width, and a name too long for its row is cut short with `...`. Its rows come in three sections, which Show Situation, Show Song, and Show Mission each show or hide. A line sets apart each section shown from the one above it. The rows of a section shown always show, so the overlay keeps its height, and a row that does not apply is greyed out and says `none`, or in the Mission table shows a dash in each cell.
+The debug overlay keeps one width, and a name too long for its row is cut short with `...`. Its rows come in three sections, which Show Situation, Show Song, and Show Mission each show or hide. A line sets apart each section shown from the one above it. The song's progress bar and its Level row show only while one of your songs plays. Every other row of a section shown always shows, and while it does not apply, it is greyed out and says `none`, or in the Mission table shows a dash in each cell.
 
 ![The debug overlay at the Barber-Chirurgeon: Menu with a green Custom tag, the menu/vendor_menu folder, Looks for with barber_vendor_background_view dimmed, vendor_menu bright, and hub plain, and Underneath naming Hub with a green Custom tag. Below a line come the song with its bar and time, the Level meter with Lowered unlit, Loudness lit, and -7.3 dB, Fade in and Fade out during a crossfade, with the outgoing song's name cut short with ..., a greyed-out Waiting row, and Measuring at 15 / 53.](images/debug-overlay.png)
 
@@ -236,7 +238,7 @@ The debug overlay keeps one width, and a name too long for its row is cut short 
 
 ### Mission
 
-The Mission section is a table of the enemies after your team. Its columns are Enemies, how many there are, Nearest, the nearest one's distance, After you, how many of them are after you, and Horn. The numbers align right and the horn aligns left, and an empty cell shows a dim `–` aligned the same way, and a row with nothing after your team has its label greyed out.
+The Mission section is a table of the enemies after your team. Its columns are Enemies, how many there are, Nearest, the nearest one's distance, After you, how many of them are after you, and Horn. The numbers align right and the horn aligns left. An empty cell shows a dim `–`, and a row with nothing after your team has its label greyed out.
 
 * **Within 30 m,** named after your Combat Distance, the enemies within it that Combat counts.
 * **Horde,** **Event horde,** **Patrol,** and **Hound pack,** each kind of group of enemies after your team. Event horde is the hordes an event sends. The mod tells the kinds apart by the sound the game starts for each group.

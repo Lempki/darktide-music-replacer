@@ -25,7 +25,7 @@ Every folder except `menu`, `title_screen`, `character_select`, `hub`, `loading`
 * The mission's code, such as `spillway` or `km_enforcer_twins`. [Missions](#missions) lists every mission with its in-game name and folder name.
 * The mission's circumstance, by the name the game's music uses for it, which [Circumstances](#circumstances) lists. A circumstance applies once the mission has loaded.
 * The event's intensity, `high_intensity` or `low_intensity`, in `event` and `mortis_trials_wave` only. Kill, demolition, and carrying objectives start high, and hacking and collecting objectives start low. Every objective turns high while its progress moves on, and low a while after its progress stops, sooner while a decoder is blocked. Event turns low only once low has lasted Intensity Hold in Event Music, and keeps the last intensity until the event is over.
-* The horde's intensity, `high_intensity` or `low_intensity`, in `horde` only. With Horde Detection set to Like the Game, the game reports a horde at high intensity with 10 or more enemies in the level after your team, which every horde starts at, and at low intensity with 5 to 9, as it thins out. With Enemies Near, a horde is at high intensity from High Intensity Enemies near you, and at low intensity with fewer. Horde turns low only once low has lasted Intensity Hold in Horde Music, and keeps the last intensity until it is over.
+* The horde's intensity, `high_intensity` or `low_intensity`, in `horde` only. With Horde Detection set to Like the Game, the game reports a horde at high intensity with 10 or more enemies in the level after your team, and at low intensity with 5 to 9, as it thins out. With Enemies Near, a horde is at high intensity from High Intensity Enemies near you, and at low intensity with fewer. Horde turns low only once low has lasted Intensity Hold in Horde Music, and keeps the last intensity until it is over.
 * The game mode: `havoc`, `expeditions`, or `mortis_trials`.
 
 These folders can also hold the game's name for a moment inside them:
@@ -64,7 +64,7 @@ A folder's name can join several of the names above with `+`, such as `boss\chao
 * `explore\spillway+darkness_01\` plays while you explore Spillway with Power Supply Interruption.
 * `event\kill_event+high_intensity\` plays while a kill event runs at high intensity.
 * `horde\havoc+hunting_grounds_01\` plays during a horde in a Havoc run with Hunting Grounds.
-* `horde\low_intensity\` plays once a horde has thinned out to low intensity.
+* `horde\spillway+low_intensity\` plays while a horde in Spillway is at low intensity.
 
 ## Menus
 
@@ -140,7 +140,7 @@ Havoc plays the ordinary missions, so their folders apply there too. For Havoc, 
 When several apply, the most specific one that has songs wins:
 
 1. A folder that combines more names wins over one with fewer, so `chaos_spawn+havoc` wins over both `chaos_spawn` and `havoc`.
-2. Between folders with as many names, the one with the more specific name wins. From the most specific, the names rank: the moment's name, the event's intensity, the mission's code, the circumstance, and the game mode. So `chaos_spawn` wins over `spillway`, and `spillway` wins over `havoc`.
+2. Between folders with as many names, the one with the more specific name wins. From the most specific, the names rank: the moment's name, the event's or the horde's intensity, the mission's code, the circumstance, and the game mode. So `chaos_spawn` wins over `spillway`, and `spillway` wins over `havoc`.
 3. Between two combined folders with as many names, their most specific names are compared first, then the next ones. So `chaos_spawn+spillway` wins over `chaos_spawn+havoc`.
 
 An override folder with no songs is skipped, so its parent folder, or the game's music, plays as before. A [Vanilla marker](../README.md#the-vanilla-marker) or a [Silence marker](../README.md#the-silence-marker) counts as a song here, so an override folder that holds only a marker keeps the game's music, or silence, for its moment.

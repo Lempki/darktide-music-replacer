@@ -4,7 +4,7 @@ Music Replacer is a mod for Warhammer 40,000: Darktide that plays your own music
 
 Download it from [Nexus Mods](https://www.nexusmods.com/warhammer40kdarktide/mods/1464).
 
-![How Music Replacer works: the game's music state names the situation, the mod plays the next song from that situation's folder, and the new song crossfades in while the game's music stays silent. Each situation can be set to Custom, Vanilla, Silence, or Skip.](docs/images/how-it-works.png)
+![How Music Replacer works: the game says what is happening, the mod names the situation and plays the next song from that situation's folder, and the new song crossfades in while the game's music stays silent. Each situation can be set to Custom, Vanilla, Silence, or Skip.](docs/images/how-it-works.png)
 
 ## Quickstart
 
@@ -65,7 +65,7 @@ Everything below is optional detail.
 * Mixes the game's music into a folder's songs, or keeps it in one folder, with a Vanilla marker file, and does the same with silence through a Silence marker file.
 * Lets you give each situation its own volume, shuffle, repeat, and fade length.
 * Lets you try out any situation's songs in Meat Grinder, or play a folder of its own there.
-* Has optional keys to skip to the next or previous song, restart or pause the song playing now, or remove it from rotation.
+* Has optional keys to skip to the next or previous song, restart, pause, or remove the song playing now, turn Shuffle and Repeat Song on or off, and lower or raise the volume.
 * Names each new song and what each key did, and says when something went wrong, in short messages in a corner of the screen, on every screen, loading screens included.
 * Evens out the loudness of your songs, without changing your files.
 * Can play your songs through a reverb, an EQ, and an echo, or faster or slower, in all situations or only the ones you choose.
@@ -176,7 +176,7 @@ Meat Grinder is a good place to try out your songs, so Music per Situation start
 | Silence | Nothing, as in the game. This is the default. |
 | Meat Grinder Folder | Your songs from the `meat_grinder` folder, through every fight with the dummies, so trying out loadouts does not switch the song. With an empty folder, the game's music plays, which is none there. |
 | One Situation | The situation you pick under Meat Grinder Situation, as if it were happening, to try out its songs. It plays by its own choice in Music per Situation, and with Boss, a boss dummy plays the `boss` override folder named after its boss type. |
-| Like a Mission | The mission situations, as the game reports them: Explore, Combat while enemies fight you, and Boss while a boss dummy is alive. Since Darktide 1.13.0, the boss dummies stand in Meat Grinder from the start, so Boss plays for as long as one of them is still alive. It works best with a mod that gives you control over the dummies. |
+| Like a Mission | The mission situations, as in a mission: Explore, Combat while enough enemies near you are after your team, and Boss while a boss dummy is alive. Since Darktide 1.13.0, the boss dummies stand in Meat Grinder from the start, so Boss plays for as long as one of them is still alive. It works best with a mod that gives you control over the dummies. |
 
 ## Settings
 
@@ -218,7 +218,7 @@ Uninstalling the mod leaves its logs in `%APPDATA%\Fatshark\Darktide\MusicReplac
 
 * One player reports [Audio Replacer](https://www.nexusmods.com/warhammer40kdarktide/mods/499), which replaces sound effects, working alongside Music Replacer. Running Music Replacer alongside other music mods has not been tested.
 * One player reports the mod working on Linux, on EndeavourOS with Steam and Proton Hotfix. There, MP3 and WAV files play, FLAC files do not, and symbolic links in the audio folders work like the files they point to. On Linux, the game runs through Proton, which brings its own stand-ins for the Windows audio decoder and audio engine the mod uses. If the mod cannot start them, the game's music plays as usual. The mod has not been tested on Steam Deck.
-* The mod writes `diagnostic.log` to your `%APPDATA%` folder, and finds it through Windows' "Language for non-Unicode programs" setting. If your Windows username has letters outside that language, such as Japanese letters on an English Windows, the log cannot be written. Your music still plays, and `loudness.txt` and `removed.txt` still work, since they live in the `audio` folder.
+* The mod writes `diagnostic.log` to your `%APPDATA%` folder, and finds it through Windows' "Language for non-Unicode programs" setting. If your Windows username has letters outside that language, such as Japanese letters on an English Windows, the log cannot be written. Your music still plays, and `loudness.txt`, `removed.txt`, and `settings.txt` still work, since they live in the `audio` folder.
 
 ## Troubleshooting
 

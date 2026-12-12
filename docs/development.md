@@ -34,7 +34,7 @@ The build stamps the packaged `info.json` with the commit and build time, and th
 
 The repository follows the shared conventions in [dev-standards](https://github.com/Lempki/dev-standards). Its hooks keep the managed blocks in `.editorconfig`, `.gitattributes`, and `.gitignore` in sync, and check comments and Markdown against the prose rules. They recognize this as a Lua repository by its `.luacheckrc`, so it needs no settings file. Install the hooks once per clone with `uvx pre-commit install`. CI runs dev-standards' Lua workflow on every push to `main` and every pull request: the hooks, luacheck, and the specs under LuaJIT. A job of its own runs `tools\build.ps1` on Windows PowerShell, so a package whose layout would install wrongly fails CI.
 
-A change that players notice adds a line under Unreleased in [CHANGELOG.md](../CHANGELOG.md), in its commit. A release renames Unreleased to its version and date, and the same text goes to the mod's Nexus changelog.
+A change that players notice adds a line under Unreleased in [CHANGELOG.md](../CHANGELOG.md), in its commit. A release renames Unreleased to its version and date, and a short form of it goes to the mod's Nexus changelog.
 
 ## Contributing
 
@@ -80,7 +80,7 @@ Music Replacer decodes the files with Media Foundation, Windows' own media frame
 * A context change is a crossfade on an equal-power curve, as long as the Fade Length setting, 2 seconds by default. A song that does not loop fades out over its last stretch of that length. One shorter than two fades fades in over its first half and out over its second. A switch to silence fades out over that length too, and a switch to the game's music over half a second. A playback key's switch, pause, and resume take the Key Fade Length instead, and a key that starts the song playing now over jumps to its start in a tenth of a second.
 * A song that fades out is paused and parked rather than freed. If the mod resumes it, the same stream fades back in from exactly where it stopped, with nothing reopened or sought.
 * Each parked song keeps its buffer pool and its file open. It is freed after 60 seconds, and beyond 4 parked songs the oldest is freed first.
-* The master and music sliders, Custom Music Volume, and the menu fade set every stream's gain directly, so no volume change restarts a song.
+* The master and music sliders, Custom Music Volume, and the fade to and from the Lowered Volume set every stream's gain directly, so no volume change restarts a song.
 
 ### Device recovery
 
@@ -133,10 +133,13 @@ darktide-music-replacer/
 │   └── modules/                         # Everything else, by area. DMF loads only the three files above by name.
 │       ├── situations/
 │       │   ├── contexts.lua             # The catalog of contexts: their settings group, silencing, priorities, resume rules, and loading screens.
-│       │   ├── context.lua              # Tracks Wwise music state and boss encounters, resolves one context string.
+│       │   ├── context.lua              # Tracks Wwise music state, boss encounters, and the fights and hordes near the player, resolves one context string.
 │       │   ├── bosses.lua               # Reads the bosses alive in the level, with each one's distance and target.
 │       │   ├── dialogue.lua             # Tells whether a line plays that the music lowers for, from the game's list of playing lines.
-│       │   ├── enemies.lua              # Reads how far from the player each enemy after the team is.
+│       │   ├── enemies.lua              # Reads each enemy after the team: its distance, its group, and whether the player is its target.
+│       │   ├── hits.lua                 # Reads the hits, dodges, suppression, and disables that can start Combat.
+│       │   ├── hordes.lua               # Tells which groups of enemies are hordes, patrols, or hound packs, from the sounds the game starts for them.
+│       │   ├── watched_player.lua       # Finds the player whose fight the mod follows, which is the one the camera follows.
 │       │   ├── suppression.lua          # Silences the game's music while a custom track plays.
 │       │   └── resume_points.lua        # Remembers where interrupted songs stopped, until the next loading screen.
 │       ├── songs/
@@ -175,6 +178,7 @@ darktide-music-replacer/
 │           ├── mission_probe.lua        # Logs the current mission's name and type, and changes nothing.
 │           └── boss_probe.lua           # Logs each boss's arrival, targets, and departure, and changes nothing.
 ├── docs/
+│   ├── images/                          # The diagrams and the screenshot that the README and the docs show.
 │   ├── development.md                   # This file.
 │   ├── game-internals.md                # How the game reports its missions and modes, and the mission lines in the log.
 │   ├── override-folders.md              # The optional override folders, for players.
