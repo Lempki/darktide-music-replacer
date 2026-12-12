@@ -219,7 +219,7 @@ Event plays while the game plays its event music for an objective, as the game's
 
 The debug overlay keeps one width, and a name too long for its row is cut short with `...`. Its rows come in three sections, which Show Situation, Show Song, and Show Mission each show or hide. A line sets apart each section shown from the one above it. The song's progress bar and its Level row show only while one of your songs plays. Every other row of a section shown always shows, and while it does not apply, it is greyed out and says `none`, or in the Mission table shows a dash in each cell.
 
-![The debug overlay at the Barber-Chirurgeon: Menu with a green Custom tag, the menu/vendor_menu folder, Looks for with barber_vendor_background_view dimmed, vendor_menu bright, and hub plain, and Underneath naming Hub with a green Custom tag. Below a line come the song with its bar and time, the Level meter with Lowered unlit, Loudness lit, and -7.3 dB, Fade in and Fade out during a crossfade, with the outgoing song's name cut short with ..., a greyed-out Waiting row, and Measuring at 15 / 53.](images/debug-overlay.png)
+![The debug overlay at the Barber-Chirurgeon: Menu with a green Custom tag, the menu/vendor_menu folder, Looks for with vendor_menu bright and barber_vendor_background_view and hub dimmed, Underneath naming Hub with a green Custom tag, and a greyed-out Waiting row. Below a line come the song with its bar and time, the Level meter with Lowered unlit, Loudness lit, and -7.3 dB, Fade in and Fade out during a crossfade, with the name of the outgoing song, and Measuring at 19 / 54.](images/debug-overlay.png)
 
 ### Situation
 
