@@ -11,6 +11,9 @@ local Harness = require("tests.helpers.context_harness")
 local MainHarness = setmetatable({}, { __index = Harness })
 MainHarness.__index = MainHarness
 
+-- Where library.lua keeps the songs and the mod's own files.
+local AUDIO_FOLDER = "./../mods/MusicReplacer/audio"
+
 -- A stand-in for library.lua over `files`, which maps a folder key to a list of { name, duration }.
 -- A folder key is a context, or an override folder inside it, such as "boss/chaos_spawn".
 local function new_library(files)
@@ -68,7 +71,7 @@ local function new_library(files)
 		local name = file_path:match("[^/]+$")
 		return (name == "vanilla" or name == "silence") and name or nil
 	end
-	function library.folder() return "./../mods/MusicReplacer/audio" end
+	function library.folder() return AUDIO_FOLDER end
 
 	function library.update()
 		local rescanned = library.rescan_requested
@@ -316,8 +319,41 @@ local function new_on_screen_message()
 	return on_screen_message
 end
 
+-- A stand-in for Mods.lua.io over `texts`, which maps a file's name in the audio folder to its whole text.
+local function new_audio_folder_io(texts)
+	local function name_of(path)
+		return path:sub(1, #AUDIO_FOLDER + 1) == AUDIO_FOLDER .. "/" and path:sub(#AUDIO_FOLDER + 2) or nil
+	end
+
+	return {
+		open = function(path, mode)
+			local name = name_of(path)
+			if mode == "r" then
+				if not name or texts[name] == nil then
+					return nil, "no such file"
+				end
+				return {
+					read = function() return texts[name] end,
+					close = function() end,
+				}
+			end
+
+			if not name then
+				return nil, "access denied"
+			end
+			texts[name] = ""
+			return {
+				write = function(_, ...) texts[name] = texts[name] .. table.concat({ ... }) end,
+				close = function() end,
+			}
+		end,
+	}
+end
+
 -- Options:
 -- * `files`: each context's files for the library stand-in, as { name, duration } lists.
+-- * `audio_files`: the mod's own files in the audio folder, such as settings.txt, by name, as their whole text.
+--   Without it the mod reaches no file, as Mods.lua.io is left out.
 -- * `settings`: overrides of the mod's default settings, which every other setting reads as, as in the game.
 -- * `turned_off`: the mod starts turned off in the mod options, as DMF reports with on_disabled(true).
 -- * `audio_error`: Windows audio playback cannot start, for this reason.
@@ -351,6 +387,7 @@ function MainHarness.new(options)
 	local engine = FakeEngine.new({
 		settings = settings,
 		metadata = { version = "0.0.0" },
+		lua = options.audio_files and { io = new_audio_folder_io(options.audio_files) },
 		modules = {
 			library = library,
 			playlist = new_playlist(),
@@ -398,7 +435,7 @@ function MainHarness.new(options)
 	})
 
 	local harness = setmetatable({ engine = engine, mod = engine.mod, library = library, client = client, loudness = loudness, overlay = overlay,
-		on_screen_message = on_screen_message, lines = lines, settings = settings, boss_read = boss_read,
+		on_screen_message = on_screen_message, lines = lines, settings = settings, audio_files = options.audio_files, boss_read = boss_read,
 		dialogue_read = dialogue_read, enemy_read = enemy_read }, MainHarness)
 
 	engine:load("MusicReplacer")

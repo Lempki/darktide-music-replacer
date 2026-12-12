@@ -4031,3 +4031,59 @@ describe("MusicReplacer.lua hordes", function()
 		assert_equal(harness.overlay.options.snapshot().hordes_near, nil)
 	end)
 end)
+
+describe("MusicReplacer.lua settings.txt at launch", function()
+	-- The lines of `text` that hold a setting, by setting id.
+	local function settings_lines(text)
+		local lines = {}
+		for line in text:gmatch("[^\n]+") do
+			local setting_id = line:match("^([%w_]+) = ")
+			if setting_id then
+				lines[setting_id] = line
+			end
+		end
+		return lines
+	end
+
+	it("writes settings.txt from the mod options when there is none, so the setup keeps its settings", function()
+		local audio_files = {}
+		local harness = in_hub(nil, { settings = { shuffle = false, custom_music_volume = 70 }, audio_files = audio_files })
+
+		local lines = settings_lines(audio_files["settings.txt"])
+		assert_equal(lines.shuffle, "shuffle = false")
+		assert_equal(lines.custom_music_volume, "custom_music_volume = 70")
+		assert_equal(lines.next_song_keybind, nil)
+		assert_equal(lines.diagnostic_mode, nil)
+		assert_equal(harness.settings.shuffle, false)
+		assert_equal(harness:logged("[settings] wrote settings.txt from the mod options"), true)
+	end)
+
+	it("applies settings.txt to the mod options before anything reads them", function()
+		local audio_files = { ["settings.txt"] = "custom_music_volume = 40\nshuffle = false\n" }
+		local harness = in_hub(nil, { settings = { custom_music_volume = 80 }, audio_files = audio_files })
+
+		assert_equal(harness.settings.custom_music_volume, 40)
+		assert_equal(harness.settings.shuffle, false)
+		assert_equal(harness.client.volume, 0.4)
+		assert_equal(harness:logged("[settings] settings.txt changed 2 setting(s)"), true)
+	end)
+
+	it("writes settings.txt again with every setting it holds, and leaves out a line it could not read", function()
+		local audio_files = { ["settings.txt"] = "# my setup\ncustom_music_volume = 40\nshuffle = maybe\n" }
+		local harness = in_hub(nil, { settings = { shuffle = false }, audio_files = audio_files })
+
+		local lines = settings_lines(audio_files["settings.txt"])
+		assert_equal(lines.custom_music_volume, "custom_music_volume = 40")
+		assert_equal(lines.shuffle, "shuffle = false")
+		assert_equal(lines.fade_seconds, "fade_seconds = 2")
+		assert_equal(harness.settings.shuffle, false)
+		assert_equal(audio_files["settings.txt"]:find("# my setup", 1, true), nil)
+	end)
+
+	it("logs no change when settings.txt matches the mod options", function()
+		local audio_files = { ["settings.txt"] = "custom_music_volume = 80\n" }
+		local harness = in_hub(nil, { settings = { custom_music_volume = 80 }, audio_files = audio_files })
+
+		assert_equal(harness:logged("[settings] settings.txt changed"), false)
+	end)
+end)

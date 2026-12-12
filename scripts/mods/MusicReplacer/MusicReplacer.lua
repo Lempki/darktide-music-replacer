@@ -8,6 +8,7 @@ local Library = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/
 local Playlist = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/songs/playlist")
 local OverrideFolders = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/songs/override_folders")
 local RemovedSongs = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/songs/removed_songs")
+local SettingsFile = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/songs/settings_file")
 local ResumePoints = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/resume_points")
 local EventProbe = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/diagnostics/event_probe")
 local MissionProbe = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/diagnostics/mission_probe")
@@ -1749,11 +1750,63 @@ local function stop_if_suppressed(wwise_world, event_name, playing_id, ...)
 	return playing_id, ...
 end
 
+-- True when two values of a setting are the same, a color's channel by channel.
+local function is_same_value(first, second)
+	if type(first) ~= "table" or type(second) ~= "table" then
+		return first == second
+	end
+	if #first ~= #second then
+		return false
+	end
+	for index = 1, #first do
+		if first[index] ~= second[index] then
+			return false
+		end
+	end
+	return true
+end
+
+local function write_settings_file()
+	return SettingsFile.write(function(setting_id)
+		return mod:get(setting_id)
+	end)
+end
+
+-- Applies settings.txt to the mod options, and writes it again, so it holds every setting it should, such as one an update added.
+-- Without the file, such as at the first launch after an update, it is written from the mod options, so the setup keeps its settings.
+-- It runs before anything reads the settings, so they are set without on_setting_changed.
+local function apply_settings_file()
+	local values = SettingsFile.read()
+	if values == nil then
+		if write_settings_file() then
+			log("[settings] wrote settings.txt from the mod options")
+		end
+		return
+	end
+
+	local changed_count = 0
+	for setting_id, setting_value in pairs(values) do
+		if not is_same_value(mod:get(setting_id), setting_value) then
+			mod:set(setting_id, setting_value)
+			changed_count = changed_count + 1
+		end
+	end
+	if changed_count > 0 then
+		log(string.format("[settings] settings.txt changed %d setting(s)", changed_count))
+	end
+	write_settings_file()
+end
+
 mod.on_all_mods_loaded = function()
 	MediaDecoder.init(NativeFfi)
 	AudioFolders.init(NativeFfi, MediaDecoder)
 	-- loudness.txt and removed.txt belong to the songs, so they live in the audio folder, and older ones move there first.
 	OldFiles.move({ "loudness.txt", "removed.txt" }, DiagnosticLog.folder(), Library.folder(), log)
+	-- DMF hands a mod no copy of its options, so SettingsFile gets them by loading them again.
+	-- Their renames of old settings have run already, so this time they change nothing.
+	local widgets = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/MusicReplacer_data").options.widgets
+	SettingsFile.init(log, Library.folder(), widgets)
+	apply_settings_file()
 	RemovedSongs.init(log, Library.folder())
 	Library.init(log, AudioFolders, { detail = log_detail, is_removed = RemovedSongs.contains })
 	XAudio.init(NativeFfi)
