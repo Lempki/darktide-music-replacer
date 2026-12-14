@@ -4,6 +4,10 @@ What changes for players in each release of Music Replacer. The format follows [
 
 ## [Unreleased]
 
+### Fixes
+
+* Lower for Dialogue lowers your songs in the mission briefing and on the vendors' screens too. Before, the lines there did not lower the music.
+
 ## [1.5.0] - 2026-12-13
 
 ### Features
