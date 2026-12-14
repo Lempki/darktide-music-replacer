@@ -1,5 +1,5 @@
 -- Checks that dialogue.lua lowers the music only for the lines it is meant for, and logs each line once.
--- The game is stood in for by a reader, since the game's list of playing lines needs a running level.
+-- Most specs stand in for the game with a reader, and those on which dialogue system is read give the game's managers instead.
 
 local FakeEngine = require("tests.helpers.fake_engine")
 
@@ -12,6 +12,36 @@ local function new_dialogue()
 		read = function() return world.lines end,
 	})
 	return Dialogue, logged, world
+end
+
+-- Returns the module reading the game's managers, with `level_system` as the level's dialogue system, or nil for no level.
+-- `views` are the open screens, lowest first, each with its `name` and the `system` its dialogue_system() returns.
+local function new_dialogue_in_game(level_system, views)
+	local Dialogue = FakeEngine.new():load("modules/situations/dialogue")
+	local logged = {}
+	local view_names, instances = {}, {}
+	for index, view in ipairs(views) do
+		view_names[index] = view.name
+		instances[view.name] = { dialogue_system = function() return view.system end }
+	end
+	rawset(Managers, "ui", {
+		active_views = function() return view_names end,
+		view_instance = function(_, view_name) return instances[view_name] end,
+	})
+	if level_system then
+		rawset(Managers.state, "extension", {
+			has_system = function(_, name) return name == "dialogue_system" end,
+			system = function() return level_system end,
+		})
+	end
+	Dialogue.init(function(text) logged[#logged + 1] = text end)
+	return Dialogue, logged
+end
+
+-- A dialogue system that plays `lines`.
+-- It has no other method, so a call that would change the game's dialogue fails the spec.
+local function dialogue_system(lines)
+	return { playing_dialogues_array = function() return lines end }
 end
 
 -- A line as the game keeps it while it plays.
@@ -73,6 +103,46 @@ describe("dialogue.lua", function()
 		world.lines = nil
 
 		assert_equal(Dialogue.update(0.1), false)
+	end)
+
+	it("lowers for a line in the briefing, which has a dialogue system of its own while there is no level", function()
+		local briefing_line = line(nil, { speaker_name = "sergeant_a", wwise_route = 1 })
+		local Dialogue = new_dialogue_in_game(nil, { { name = "mission_intro_view", system = dialogue_system({ briefing_line }) } })
+
+		assert_equal(Dialogue.update(0.1), true)
+	end)
+
+	it("reads an open screen's own dialogue system instead of the level's", function()
+		local level_system = dialogue_system({ line("vox_prio_0") })
+		local Dialogue, logged = new_dialogue_in_game(level_system, { { name = "credits_vendor_background_view", system = dialogue_system({}) } })
+
+		assert_equal(Dialogue.update(0.1), false)
+		assert_deep_equal(logged, {})
+	end)
+
+	it("reads the level's dialogue system while the open screens have none of their own", function()
+		local level_system = dialogue_system({ line("vox_prio_0") })
+		local Dialogue = new_dialogue_in_game(level_system, { { name = "system_view" }, { name = "cutscene_view", system = level_system } })
+
+		assert_equal(Dialogue.update(0.1), true)
+	end)
+
+	it("finds a screen's own dialogue system past screens that have none or return the level's", function()
+		local level_system = dialogue_system({})
+		local Dialogue = new_dialogue_in_game(level_system, {
+			{ name = "system_view" },
+			{ name = "live_events_view", system = level_system },
+			{ name = "store_view", system = dialogue_system({ line(nil) }) },
+		})
+
+		assert_equal(Dialogue.update(0.1), true)
+	end)
+
+	it("leaves the music with no level and no screen that has a dialogue system", function()
+		local Dialogue, logged = new_dialogue_in_game(nil, { { name = "loading_view" } })
+
+		assert_equal(Dialogue.update(0.1), false)
+		assert_deep_equal(logged, {})
 	end)
 
 	it("logs each line once as it starts, and again when the speaker's next line starts", function()

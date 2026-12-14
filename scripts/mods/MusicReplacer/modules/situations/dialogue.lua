@@ -1,6 +1,6 @@
 -- Tells whether a line of dialogue plays that the music lowers for, from the game's own list of the lines playing now.
 -- It knows nothing about music, and only reads the list, which a player in someone else's game receives from the server too.
--- The lines of the vendor and briefing screens play in those screens' own dialogue, which this does not read.
+-- A screen that plays its lines in a dialogue system of its own, such as the mission briefing or a vendor's, is read in place of the level.
 
 local Dialogue = {}
 
@@ -26,26 +26,49 @@ local read_lines -- Reads the game, as set below, or stands in for it in the spe
 local seconds_left_seen = setmetatable({}, { __mode = "k" })
 local reported_failures = {} -- Error text -> true, so a failure that repeats every update is logged once.
 
--- The seconds since a line the music lowers for last played, or nil before the first one in this level.
+-- The seconds since a line the music lowers for last played, or nil before the first one and after a loading screen.
 -- The log gives it with the next such line, which shows how long the pauses in a conversation are.
 local quiet_seconds = nil
 local was_lowering = false
 
--- The game's list of the lines playing now, or nil where there is no level, as on a loading screen.
-local function read_lines_from_game()
+-- The level's own dialogue system, or nil where there is no level, as on a loading screen.
+local function level_dialogue_system()
 	local extension_manager = Managers.state and Managers.state.extension
 	if not (extension_manager and extension_manager:has_system("dialogue_system")) then
 		return nil
 	end
-	return extension_manager:system("dialogue_system"):playing_dialogues_array()
+	return extension_manager:system("dialogue_system")
+end
+
+-- The dialogue system whose lines the player hears, found as the game's subtitles find theirs, or nil where there is none.
+-- An open screen's own system comes first, since the game stops the level's lines while such a screen is open.
+-- Many screens have none, and some return the level's, so those are passed over.
+local function active_dialogue_system()
+	local level_system = level_dialogue_system()
+	local ui = Managers.ui
+	for _, view_name in ipairs(ui and ui:active_views() or {}) do
+		local view = ui:view_instance(view_name)
+		local view_system = view and view:dialogue_system()
+		if view_system and view_system ~= level_system then
+			return view_system
+		end
+	end
+	return level_system
+end
+
+-- The game's list of the lines playing now, or nil where there is no dialogue system, as on a loading screen without the briefing.
+local function read_lines_from_game()
+	local dialogue_system = active_dialogue_system()
+	return dialogue_system and dialogue_system:playing_dialogues_array()
 end
 
 read_lines = read_lines_from_game
 
 -- A line counts while the game says it can be heard.
 -- The game only measures that for the voice routes it cuts off by distance, and counts every other line as heard.
--- A line the level's own script starts comes with no category, and counts too.
--- Such lines are an NPC greeting you as you walk past, and the voices in a cutscene, which play on the game's cutscene voice route.
+-- A line the level's own script or a screen starts comes with no category, and counts too.
+-- The level's are an NPC greeting you as you walk past, and the voices in a cutscene, which play on the game's cutscene voice route.
+-- A screen's are the mission briefing, and what a vendor says.
 local function lowers_for(line)
 	local is_lowering_category = line.category == nil or LOWERING_CATEGORIES[line.category] == true
 	return is_lowering_category and line.is_audible ~= false
@@ -82,7 +105,7 @@ function Dialogue.update(dt)
 		return false
 	end
 
-	-- A pause across a loading screen says nothing about a conversation, so it starts over in the next level.
+	-- A pause across a loading screen says nothing about a conversation, so it starts over after one.
 	if not lines then
 		quiet_seconds = nil
 		was_lowering = false
