@@ -721,6 +721,20 @@ describe("MusicReplacer.lua volume", function()
 	end)
 end)
 
+describe("MusicReplacer.lua voice chat", function()
+	it("logs another player speaking, and leaves the music at full volume", function()
+		local harness = in_hub(nil, { settings = { lowered_volume = 40, lower_for_dialogue = true } })
+		local friend = { is_speaking = true, is_muted_for_me = false, is_current_user = false }
+		rawset(Managers, "chat", {
+			connected_voip_channels = function() return { party = { participants = { friend = friend } } } end,
+		})
+
+		harness:tick(0.1)
+		assert_equal(harness.lines[#harness.lines], "[voice] another player speaks")
+		assert_equal(harness.client.lowered_target, 1)
+	end)
+end)
+
 describe("MusicReplacer.lua the Menu situation", function()
 	local HUB_AND_MENU = { hub = TWO_HUB_SONGS.hub, menu = { { name = "m.mp3", duration = 240 } } }
 

@@ -17,6 +17,7 @@ local Dialogue = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules
 local Enemies = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/enemies")
 local Hits = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/hits")
 local Hordes = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/hordes")
+local VoiceChat = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/voice_chat")
 local Fonts = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/interface/fonts")
 local OldFiles = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/songs/old_files")
 local BossProbe = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/diagnostics/boss_probe")
@@ -1637,6 +1638,7 @@ EventProbe.init(log_detail)
 MissionProbe.init(log)
 Bosses.init(log)
 Dialogue.init(log_detail)
+VoiceChat.init(log_detail)
 Enemies.init(log)
 Hits.init(log)
 Hordes.init(log)
@@ -2111,6 +2113,9 @@ mod.update = function(dt)
 	if enabled then
 		Loudness.update(playing_track and playing_track.file_path, current_folder, current_context)
 	end
+
+	-- The voice chat only feeds the detailed log.
+	VoiceChat.update(dt)
 
 	AudioClient.set_lowered_target(lowered_target_now(dt))
 	AudioClient.update(dt)

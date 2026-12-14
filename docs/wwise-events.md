@@ -108,6 +108,8 @@ The groups of enemies and the horns are logged with Detailed Logging off too:
 
 With Detailed Logging on, each line of dialogue is logged as `[dialogue] …`, with its speaker, the line's ID, its category, its voice route, whether you can hear it, and whether Lower for Dialogue lowers the music for it.
 
+With Detailed Logging on, the log also says when another player starts and stops speaking in the game's voice chat, as `[voice] …`, with how long they spoke and how long the pause before it was. Your own voice and players you have muted are left out, and the lines never say who spoke.
+
 ## The boss probe
 
 With Detailed Logging on, the mod also logs every boss alive in the level, reading it 4 times a second, without changing anything. A boss here is any enemy the game tags as a monstrosity, captain, daemonhost, or lord. Each boss gets a number for the level, such as `#1`. Distances are to you. Other players are never named, only called a teammate or a bot.
