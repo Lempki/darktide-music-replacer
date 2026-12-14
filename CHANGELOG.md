@@ -4,6 +4,10 @@ What changes for players in each release of Music Replacer. The format follows [
 
 ## [Unreleased]
 
+### Features
+
+* Lower for Voice Chat, off by default, lowers your songs to the Lowered Volume while another player speaks in the game's voice chat. Your own voice and players you have muted leave the music as it is. Voice Chat Hold, 4 seconds by default, sets how long your songs stay lowered after the other players stop speaking.
+
 ### Fixes
 
 * Lower for Dialogue lowers your songs in the mission briefing and on the vendors' screens too. Before, the lines there did not lower the music.

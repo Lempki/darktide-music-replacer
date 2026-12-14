@@ -207,7 +207,8 @@ local strings = {
 		en = "Lowered Volume",
 	},
 	lowered_volume_tooltip = {
-		en = "How loud your songs play while a menu is open with Lower for Menus on, and while someone speaks with Lower for Dialogue on.\n\n" ..
+		en = "How loud your songs play while a menu is open with Lower for Menus on, while someone speaks with Lower for Dialogue on, " ..
+			"and while another player speaks with Lower for Voice Chat on.\n\n" ..
 			"It is a share of the Custom Music Volume. " .. highlight("100%%") .. " keeps the music at full volume.",
 	},
 	lower_for_menus = {
@@ -225,6 +226,21 @@ local strings = {
 			"That covers the mission giver and other vox lines, the people of the Mourningstar, the NPCs in missions, " ..
 			"a boss's story lines, and cutscenes.\n\n" ..
 			"The operatives' lines, such as for an ability, a tag, or their talk between themselves, and the enemies' shouts leave the music as it is.",
+	},
+	lower_for_voice_chat = {
+		en = "Lower for Voice Chat",
+	},
+	lower_for_voice_chat_tooltip = {
+		en = "Lowers your songs to the Lowered Volume while another player speaks in the game's voice chat.\n\n" ..
+			"Your own voice and players you have muted leave the music as it is.",
+	},
+	voice_chat_hold_seconds = {
+		en = "Voice Chat Hold",
+	},
+	voice_chat_hold_seconds_tooltip = {
+		en = "How long your songs stay lowered after the other players stop speaking, so the pauses in a conversation do not raise them.\n\n" ..
+			"Set to " .. highlight("0") .. " to raise them as soon as the game stops showing the players as speaking, " ..
+			"which is a moment after their last word.",
 	},
 
 	audio_effects = {

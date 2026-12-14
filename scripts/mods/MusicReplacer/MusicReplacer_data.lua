@@ -608,6 +608,23 @@ return {
 						tooltip = "lower_for_dialogue_tooltip",
 						default_value = false,
 					},
+					{
+						setting_id = "lower_for_voice_chat",
+						type = "checkbox",
+						tooltip = "lower_for_voice_chat_tooltip",
+						default_value = false,
+						sub_widgets = {
+							{
+								setting_id = "voice_chat_hold_seconds",
+								type = "numeric",
+								tooltip = "voice_chat_hold_seconds_tooltip",
+								default_value = 4,
+								range = { 0, 10 },
+								decimals_number = 0,
+								unit_text = "seconds_unit",
+							},
+						},
+					},
 				},
 			},
 			{

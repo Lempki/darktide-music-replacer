@@ -722,16 +722,158 @@ describe("MusicReplacer.lua volume", function()
 end)
 
 describe("MusicReplacer.lua voice chat", function()
-	it("logs another player speaking, and leaves the music at full volume", function()
-		local harness = in_hub(nil, { settings = { lowered_volume = 40, lower_for_dialogue = true } })
-		local friend = { is_speaking = true, is_muted_for_me = false, is_current_user = false }
+	-- Returns the harness in the hub with another player in voice chat, and a function that has them speak or not and ticks once.
+	local function in_voice_chat(settings, files)
+		settings.lowered_volume = 40
+		local harness = in_hub(files, { settings = settings })
+		local friend = { is_speaking = false, is_muted_for_me = false, is_current_user = false }
 		rawset(Managers, "chat", {
 			connected_voip_channels = function() return { party = { participants = { friend = friend } } } end,
 		})
+		return harness, function(is_speaking, seconds)
+			friend.is_speaking = is_speaking
+			harness:tick(seconds)
+		end
+	end
 
-		harness:tick(0.1)
+	it("logs another player speaking, and leaves the music at full volume with Lower for Voice Chat off, as it is by default", function()
+		local harness, speak = in_voice_chat({ lower_for_dialogue = true })
+
+		speak(true, 0.1)
 		assert_equal(harness.lines[#harness.lines], "[voice] another player speaks")
 		assert_equal(harness.client.lowered_target, 1)
+	end)
+
+	it("lowers the music while another player speaks, and for four seconds after by default", function()
+		local harness, speak = in_voice_chat({ lower_for_voice_chat = true })
+		speak(false, 0.1)
+		assert_equal(harness.client.lowered_target, 1)
+
+		speak(true, 0.1)
+		assert_equal(harness.client.lowered_target, 0.4)
+
+		speak(false, 3.9)
+		assert_equal(harness.client.lowered_target, 0.4)
+
+		speak(false, 0.2)
+		assert_equal(harness.client.lowered_target, 1)
+	end)
+
+	it("starts the hold over each time another player speaks", function()
+		local harness, speak = in_voice_chat({ lower_for_voice_chat = true, voice_chat_hold_seconds = 3 })
+		speak(true, 0.1)
+		speak(false, 2.9)
+		speak(true, 0.1)
+
+		speak(false, 2.9)
+		assert_equal(harness.client.lowered_target, 0.4)
+	end)
+
+	it("lowers the music only while another player speaks with Voice Chat Hold at 0", function()
+		local harness, speak = in_voice_chat({ lower_for_voice_chat = true, voice_chat_hold_seconds = 0 })
+
+		speak(true, 0.1)
+		assert_equal(harness.client.lowered_target, 0.4)
+
+		speak(false, 0.1)
+		assert_equal(harness.client.lowered_target, 1)
+	end)
+
+	it("follows a changed Voice Chat Hold during a hold, shorter and longer", function()
+		local harness, speak = in_voice_chat({ lower_for_voice_chat = true })
+		speak(true, 0.1)
+		speak(false, 3)
+
+		harness:set_setting("voice_chat_hold_seconds", 6)
+		speak(false, 2)
+		assert_equal(harness.client.lowered_target, 0.4)
+
+		harness:set_setting("voice_chat_hold_seconds", 2)
+		speak(false, 0.1)
+		assert_equal(harness.client.lowered_target, 1)
+	end)
+
+	it("does not lower the music again when Voice Chat Hold is made longer after a hold", function()
+		local harness, speak = in_voice_chat({ lower_for_voice_chat = true })
+		speak(true, 0.1)
+		speak(false, 5)
+
+		harness:set_setting("voice_chat_hold_seconds", 10)
+		speak(false, 0.1)
+		assert_equal(harness.client.lowered_target, 1)
+	end)
+
+	it("keeps the rest of the hold when Lower for Voice Chat is turned off, as Lower for Dialogue does", function()
+		local harness, speak = in_voice_chat({ lower_for_voice_chat = true })
+		speak(true, 0.1)
+
+		harness:set_setting("lower_for_voice_chat", false)
+		speak(true, 3.9)
+		assert_equal(harness.client.lowered_target, 0.4)
+
+		speak(true, 0.2)
+		assert_equal(harness.client.lowered_target, 1)
+	end)
+
+	it("leaves dialogue's two seconds as they are", function()
+		local harness = in_voice_chat({ lower_for_voice_chat = true, lower_for_dialogue = true, voice_chat_hold_seconds = 10 })
+		harness:dialogue(true, 0.1)
+
+		harness:dialogue(false, 2.1)
+		assert_equal(harness.client.lowered_target, 1)
+	end)
+
+	it("lowers to the same volume while a menu, dialogue, and voice chat overlap, and stays lowered until the last is over", function()
+		local harness, speak = in_voice_chat({ lower_for_voice_chat = true, lower_for_dialogue = true, voice_chat_hold_seconds = 3 })
+		harness:state("options", "ingame_menu")
+		harness:dialogue(true, 0.1)
+		speak(true, 0.1)
+		assert_equal(harness.client.lowered_target, 0.4)
+
+		harness:state("options", "None")
+		harness:dialogue(false, 2.5)
+		assert_equal(harness.client.lowered_target, 0.4)
+
+		speak(false, 2.9)
+		assert_equal(harness.client.lowered_target, 0.4)
+
+		speak(false, 0.2)
+		assert_equal(harness.client.lowered_target, 1)
+	end)
+
+	it("lowers Menu's own songs too", function()
+		local harness, speak = in_voice_chat({ lower_for_voice_chat = true },
+			{ hub = TWO_HUB_SONGS.hub, menu = { { name = "m.mp3", duration = 240 } } })
+		harness:state("options", "ingame_menu")
+		harness:wait(1)
+		assert_equal(harness.client.lowered_target, 1)
+
+		speak(true, 0.1)
+		assert_equal(harness.client.lowered_target, 0.4)
+	end)
+
+	it("tells the overlay why the music is lowered, the menu first, then dialogue, then voice chat", function()
+		local harness, speak = in_voice_chat({ lower_for_voice_chat = true, lower_for_dialogue = true })
+		local function reason()
+			return harness.overlay.options.snapshot().lowered_reason
+		end
+
+		speak(true, 0.1)
+		assert_equal(reason(), "voice_chat")
+
+		harness:dialogue(true, 0.1)
+		assert_equal(reason(), "dialogue")
+
+		harness:state("options", "ingame_menu")
+		harness:tick(0.1)
+		assert_equal(reason(), "menu")
+
+		harness:state("options", "None")
+		harness:tick(0.6)
+		assert_equal(reason(), "dialogue")
+
+		harness:dialogue(false, 2.1)
+		assert_equal(reason(), "voice_chat")
 	end)
 end)
 

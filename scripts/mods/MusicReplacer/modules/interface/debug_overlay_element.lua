@@ -91,7 +91,7 @@ local MARKER_LOWERED = { background = { 255, 30, 52, 78 }, text = { 255, 140, 19
 
 -- The Lowered marker's word, by why the music is lowered, and "Lowered" while nothing lowers it.
 -- The marker is as wide as the longest word, so the row stays still as the word changes.
-local LOWERED_WORDS = { idle = "Lowered", menu = "Menu", dialogue = "Dialogue" }
+local LOWERED_WORDS = { idle = "Lowered", menu = "Menu", dialogue = "Dialogue", voice_chat = "Voice" }
 
 -- The rows with a bar always show, so the overlay keeps its height, and are greyed out like the markers while nothing happens.
 -- An idle row still says what state it is in, so it does not look as if it failed to draw.

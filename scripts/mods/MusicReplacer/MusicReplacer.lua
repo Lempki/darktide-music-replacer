@@ -257,18 +257,43 @@ local function is_lowered_for_dialogue(dt)
 	return dialogue_quiet_elapsed < DIALOGUE_PAUSE_SECONDS
 end
 
--- Why the music is lowered, "menu" or "dialogue", for the overlay's marker.
--- A menu open during dialogue wins, since the player is looking at it, and the lowering is the same either way.
--- It keeps the last reason after both end, so the marker still names it while the music fades back up.
+-- The seconds since another player last spoke while Lower for Voice Chat was on, or math.huge once that hold is over.
+local voice_chat_quiet_elapsed = math.huge
+
+-- Voice chat lowers whichever song plays, as dialogue does, and stays lowered for Voice Chat Hold after the last speech.
+-- VoiceChat.update runs whatever the setting, so the detailed log has every start and stop.
+local function is_lowered_for_voice_chat(dt)
+	local is_player_speaking = VoiceChat.update(dt)
+	if is_player_speaking and mod:get("lower_for_voice_chat") then
+		voice_chat_quiet_elapsed = 0
+		return true
+	end
+
+	voice_chat_quiet_elapsed = voice_chat_quiet_elapsed + dt
+	if voice_chat_quiet_elapsed < mod:get("voice_chat_hold_seconds") then
+		return true
+	end
+	-- A hold that is over stays over, so a longer hold set later does not lower the music again.
+	voice_chat_quiet_elapsed = math.huge
+	return false
+end
+
+-- Why the music is lowered, "menu", "dialogue", or "voice_chat", for the overlay's marker.
+-- A menu wins, since the player is looking at it, and dialogue comes before voice chat.
+-- The lowering is the same for all three.
+-- It keeps the last reason after they all end, so the marker still names it while the music fades back up.
 local lowered_reason = nil
 
 local function lowered_target_now(dt)
 	local is_lowered_for_menu_now = is_lowered_for_menu(dt)
 	local is_lowered_for_dialogue_now = is_lowered_for_dialogue(dt)
+	local is_lowered_for_voice_chat_now = is_lowered_for_voice_chat(dt)
 	if is_lowered_for_menu_now then
 		lowered_reason = "menu"
 	elseif is_lowered_for_dialogue_now then
 		lowered_reason = "dialogue"
+	elseif is_lowered_for_voice_chat_now then
+		lowered_reason = "voice_chat"
 	else
 		return 1
 	end
@@ -2113,9 +2138,6 @@ mod.update = function(dt)
 	if enabled then
 		Loudness.update(playing_track and playing_track.file_path, current_folder, current_context)
 	end
-
-	-- The voice chat only feeds the detailed log.
-	VoiceChat.update(dt)
 
 	AudioClient.set_lowered_target(lowered_target_now(dt))
 	AudioClient.update(dt)

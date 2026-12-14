@@ -253,6 +253,7 @@ describe("settings_file.lua", function()
 		end
 		assert_equal(read_count, count)
 		assert_equal(SettingsFile.holds("custom_music_volume"), true)
+		assert_equal(SettingsFile.holds("voice_chat_hold_seconds"), true)
 		assert_equal(SettingsFile.holds("combat_enemies"), true)
 		assert_equal(SettingsFile.holds("message_color"), true)
 		assert_equal(SettingsFile.holds("next_song_keybind"), false)
