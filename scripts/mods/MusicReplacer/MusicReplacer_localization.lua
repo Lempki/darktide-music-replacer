@@ -73,7 +73,8 @@ local strings = {
 	let_songs_finish_tooltip = {
 		en = "When the music would switch to a situation that is no more urgent, such as from Combat back to Explore, " ..
 			"the song playing now plays to its end first. A looping song plays to the end of the pass it is in.\n\n" ..
-			"A switch to a more urgent situation, to the game's music, to silence, or to a situation with no songs still happens at once. " ..
+			"A switch to a more urgent situation, to the game's music, to silence, or to a situation with no songs still happens at once, " ..
+			"and so does the end of Spectating, once you control your character again. " ..
 			"Next Song moves on right away.",
 	},
 	resume_songs = {

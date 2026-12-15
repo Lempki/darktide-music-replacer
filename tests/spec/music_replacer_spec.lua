@@ -909,6 +909,7 @@ describe("MusicReplacer.lua spectating", function()
 			files = {
 				explore = { { name = "x.mp3", duration = 300 }, { name = "y.mp3", duration = 300 } },
 				spectating = { { name = "s.mp3", duration = 200 }, { name = "t.mp3", duration = 200 } },
+				defeat = { { name = "d.mp3", duration = 200 } },
 			},
 		})
 		harness:cold_start_to_hub()
@@ -937,6 +938,33 @@ describe("MusicReplacer.lua spectating", function()
 		harness:settle()
 
 		assert_equal(harness:playing():find("^spectating/") ~= nil, true)
+	end)
+
+	it("hands the music back to the mission at once once you play again, even with Let Songs Finish on", function()
+		local harness = in_mission_with_spectating_songs({ source_spectating = "custom", let_songs_finish = true })
+		local explore_song = harness:playing()
+		local spectate = with_camera(harness)
+		spectate(true)
+		harness:settle()
+		assert_equal(harness:playing():find("^spectating/") ~= nil, true)
+
+		spectate(false)
+		harness:settle()
+
+		assert_equal(harness:playing(), explore_song)
+		assert_equal(harness.overlay.options.snapshot().after_song, nil)
+	end)
+
+	it("gives way to Defeat at once, even with Let Songs Finish on", function()
+		local harness = in_mission_with_spectating_songs({ source_spectating = "custom", let_songs_finish = true })
+		local spectate = with_camera(harness)
+		spectate(true)
+		harness:settle()
+
+		harness:state("music_game_state", "defeat")
+		harness:settle()
+
+		assert_equal(harness:playing(), "defeat/d.mp3")
 	end)
 
 	it("starts a new Spectating song each time, and resumes the explore song after", function()

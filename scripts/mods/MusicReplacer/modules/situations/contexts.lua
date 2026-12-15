@@ -18,6 +18,7 @@
 --	* mission_overrides: false for a context that belongs to no one mission, so no mission code or game mode names its override folders.
 --	  Without it, such a folder would apply only when the game happens to name a mission early or late, which no player could rely on.
 --	* on_top: true for a context that plays over another one, which context.lua names, so it silences the game's music as that one does.
+--	* ends_at_once: true for a context whose song gives way at once when it ends, even with Let Songs Finish on.
 
 local Contexts = {}
 
@@ -40,7 +41,8 @@ Contexts.list = {
 	{ id = "last_stand", silences = "music_objective", priority = 7 },
 	-- While you spectate, you take no part in the mission, so Spectating ranks above every mission situation.
 	-- It is skipped by default, so the music keeps following the character the camera shows.
-	{ id = "spectating", priority = 8, default_source = "skip" },
+	-- Once you control your character again, the mission is yours again, so its music takes over without waiting for the song.
+	{ id = "spectating", priority = 8, default_source = "skip", ends_at_once = true },
 	{ id = "victory", silences = "music_game_state" },
 	{ id = "defeat", silences = "music_game_state" },
 	-- Cutscenes keep the game's music unless the player chooses otherwise, since their music is scored to the scene.

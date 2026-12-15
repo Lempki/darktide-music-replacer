@@ -922,6 +922,7 @@ local replay_requested = false -- True when the current context should play agai
 
 -- True when Let Songs Finish holds the change to `next_context` back until the song playing now ends.
 -- Only a situation that ranks no higher waits, since a fight or a boss should not wait for a calm song.
+-- Nothing waits for a song of a situation that ends at once, as Spectating does.
 -- Only a change to the player's own songs waits, so Vanilla, Silence, and a folder with no songs still take over at once.
 -- A folder that holds only markers has no songs, since its marker plays the game's music or silence for good.
 local function waits_for_song(next_context)
@@ -932,6 +933,9 @@ local function waits_for_song(next_context)
 	local playing_entry = Contexts.get(current_context)
 	local next_entry = next_context and Contexts.get(next_context)
 	if not (playing_entry and playing_entry.priority and next_entry and next_entry.priority) then
+		return false
+	end
+	if playing_entry.ends_at_once then
 		return false
 	end
 	if next_entry.priority > playing_entry.priority then
