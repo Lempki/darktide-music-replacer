@@ -140,6 +140,7 @@ darktide-music-replacer/
 │       │   ├── hits.lua                 # Reads the hits, dodges, suppression, and disables that can start Combat.
 │       │   ├── hordes.lua               # Tells which groups of enemies are hordes, patrols, or hound packs, from the sounds the game starts for them.
 │       │   ├── voice_chat.lua           # Tells whether another player speaks in the game's voice chat.
+│       │   ├── spectating.lua           # Tells whether you spectate, from the game's camera, and whom it shows.
 │       │   ├── watched_player.lua       # Finds the player whose fight the mod follows, which is the one the camera follows.
 │       │   ├── suppression.lua          # Silences the game's music while a custom track plays.
 │       │   └── resume_points.lua        # Remembers where interrupted songs stopped, until the next loading screen.

@@ -110,6 +110,8 @@ With Detailed Logging on, each line of dialogue is logged as `[dialogue] …`, w
 
 With Detailed Logging on, the log also says when another player starts and stops speaking in the game's voice chat, as `[voice] …`, with how long they spoke and how long the pause before it was. Your own voice and players you have muted are left out, and the lines never say who spoke.
 
+With Detailed Logging on, the log also says when you start and stop spectating, as `[spectate] …`. You spectate from the moment the camera leaves your body after you die until you control your character again, or the level ends. That covers waiting to be rescued too. The lines say whom the camera shows, `you` or `a teammate`, and never a name. A switch to another player while you spectate is logged as `now watching …`, and the line at the end says how long you spectated.
+
 ## The boss probe
 
 With Detailed Logging on, the mod also logs every boss alive in the level, reading it 4 times a second, without changing anything. A boss here is any enemy the game tags as a monstrosity, captain, daemonhost, or lord. Each boss gets a number for the level, such as `#1`. Distances are to you. Other players are never named, only called a teammate or a bot.

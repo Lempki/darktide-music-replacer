@@ -877,6 +877,32 @@ describe("MusicReplacer.lua voice chat", function()
 	end)
 end)
 
+describe("MusicReplacer.lua spectating", function()
+	it("logs that you spectate a teammate, and leaves the music as it is", function()
+		local harness = in_mission()
+		local plays = #harness.client.plays
+		local teammate_unit = { name = "teammate" }
+		local teammate = { is_human_controlled = function() return true end }
+		local you = {
+			camera_handler = {
+				is_observing = function() return true end,
+				camera_follow_unit = function() return teammate_unit end,
+			},
+		}
+		rawset(Managers.state, "extension", { has_system = function(_, name) return name == "side_system" end })
+		rawset(Managers.state, "player_unit_spawn", {
+			is_player_unit = function(_, unit) return unit == teammate_unit end,
+			owner = function() return teammate end,
+		})
+		rawset(Managers, "player", { local_player = function() return you end })
+
+		harness:tick(0.1)
+		assert_equal(harness.lines[#harness.lines], "[spectate] spectating started, watching a teammate")
+		harness:settle()
+		assert_equal(#harness.client.plays, plays)
+	end)
+end)
+
 describe("MusicReplacer.lua the Menu situation", function()
 	local HUB_AND_MENU = { hub = TWO_HUB_SONGS.hub, menu = { { name = "m.mp3", duration = 240 } } }
 

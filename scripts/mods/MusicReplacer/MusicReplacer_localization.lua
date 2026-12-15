@@ -1386,7 +1386,8 @@ local strings = {
 	},
 	diagnostic_mode_tooltip = {
 		en = "Writes much more to " .. highlight("diagnostic.log") .. ". The extra lines show every change in the game's music, " ..
-			"each time the mod silences it, the game's sound events, the bosses in the level, the fights and hordes near you, the dialogue, and when another player speaks in voice chat.\n\n" ..
+			"each time the mod silences it, the game's sound events, the bosses in the level, the fights and hordes near you, the dialogue, " ..
+			"when another player speaks in voice chat, and when you spectate and whom the camera shows.\n\n" ..
 			"The important events are always logged, which is enough for most bug reports. " ..
 			"The extra lines add up quickly, so turn this on only while tracking down a problem.",
 	},

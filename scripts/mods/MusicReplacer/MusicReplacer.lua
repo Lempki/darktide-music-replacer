@@ -18,6 +18,7 @@ local Enemies = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/
 local Hits = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/hits")
 local Hordes = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/hordes")
 local VoiceChat = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/voice_chat")
+local Spectating = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/spectating")
 local Fonts = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/interface/fonts")
 local OldFiles = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/songs/old_files")
 local BossProbe = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/diagnostics/boss_probe")
@@ -1664,6 +1665,7 @@ MissionProbe.init(log)
 Bosses.init(log)
 Dialogue.init(log_detail)
 VoiceChat.init(log_detail)
+Spectating.init(log_detail)
 Enemies.init(log)
 Hits.init(log)
 Hordes.init(log)
@@ -2099,6 +2101,8 @@ mod.update = function(dt)
 
 	Context.update(mod, dt)
 	expire_removal(dt)
+	-- Spectating feeds only the detailed log, with every start and stop.
+	Spectating.update(dt)
 
 	local bosses, elapsed = Bosses.update(dt)
 	if bosses then
