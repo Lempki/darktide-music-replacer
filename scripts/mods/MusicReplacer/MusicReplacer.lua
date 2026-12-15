@@ -2101,8 +2101,7 @@ mod.update = function(dt)
 
 	Context.update(mod, dt)
 	expire_removal(dt)
-	-- Spectating feeds only the detailed log, with every start and stop.
-	Spectating.update(dt)
+	Context.on_spectating(mod, Spectating.update(dt))
 
 	local bosses, elapsed = Bosses.update(dt)
 	if bosses then

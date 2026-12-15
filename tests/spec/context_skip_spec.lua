@@ -160,7 +160,8 @@ describe("contexts.lua Skip", function()
 		end
 
 		assert_deep_equal(offered, {
-			"combat", "horde", "boss_near", "boss", "event", "last_stand", "mortis_trials_wave", "expedition_combat", "expedition_extraction",
+			"combat", "horde", "boss_near", "boss", "event", "last_stand", "spectating", "mortis_trials_wave", "expedition_combat",
+			"expedition_extraction",
 		})
 	end)
 end)

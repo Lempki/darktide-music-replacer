@@ -285,6 +285,17 @@ describe("suppression.lua last stand", function()
 		assert_equal(engine:wwise_state("music_objective"), "None")
 	end)
 
+	it("silences the last stand's and the event's music while you spectate", function()
+		for _, objective in ipairs({ "last_man_standing", "end_event" }) do
+			local engine, Suppression = load_suppression()
+			engine:set_state("music_objective", objective)
+
+			Suppression.engage("spectating")
+
+			assert_equal(engine:wwise_state("music_objective"), "None", objective)
+		end
+	end)
+
 	it("leaves event music alone for unranked contexts", function()
 		local engine, Suppression = load_suppression()
 		engine:set_state("music_objective", "end_event")

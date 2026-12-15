@@ -123,6 +123,11 @@ function Harness:horde(horde_count, other_count)
 	self.Context.on_enemies(self.engine.mod, enemies)
 end
 
+-- Hands context.lua whether you spectate, as spectating.lua reads it every update.
+function Harness:spectate(is_spectating)
+	self.Context.on_spectating(self.engine.mod, is_spectating)
+end
+
 -- Enemies after the team at the given distances, none of them after the player, as Enemies.update reads them.
 function Harness.enemies_at(...)
 	local enemies = {}

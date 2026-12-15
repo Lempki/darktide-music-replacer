@@ -51,7 +51,7 @@ Everything below is optional detail.
 
 ## What it does
 
-* Plays your songs by situation: the title screen, character select, the hub, loading screens, the screens and intro before a mission, exploring, combat, hordes, bosses, events, last stands, victory, defeat, cutscenes, Mortis Trials, Expeditions, and Meat Grinder.
+* Plays your songs by situation: the title screen, character select, the hub, loading screens, the screens and intro before a mission, exploring, combat, hordes, bosses, events, last stands, spectating, victory, defeat, cutscenes, Mortis Trials, Expeditions, and Meat Grinder.
 * Plays your songs in menus and at vendors too, over any situation, with a folder for each kind of menu or each vendor if you like.
 * Starts your boss music as a boss comes near, as the game's own boss music does, and plays it on through the fight.
 * Plays a folder's songs in a random order, each once before any song repeats, or in name order with Shuffle off.
@@ -93,13 +93,14 @@ The folders most people fill first are in bold. Each folder plays in one situati
 
 In a mission, the most urgent situation going on plays. From the most urgent down:
 
-1. Last Stand.
-2. Event, Mortis Trials Wave, and Expedition Extraction.
-3. Boss.
-4. Boss Near.
-5. Horde.
-6. Combat and Expedition Combat.
-7. Explore, Mortis Trials Break, and Expedition Safe Room.
+1. Spectating.
+2. Last Stand.
+3. Event, Mortis Trials Wave, and Expedition Extraction.
+4. Boss.
+5. Boss Near.
+6. Horde.
+7. Combat and Expedition Combat.
+8. Explore, Mortis Trials Break, and Expedition Safe Room.
 
 Victory and Defeat take over from all of them.
 
@@ -122,13 +123,14 @@ Menu plays over every situation, in or out of a mission, while a menu is open. O
 | **`boss`** | In a boss fight, from the moment the boss's HP bar shows until the game reports the boss gone. A Chaos Spawn, a Beast of Nurgle, or a Plague Ogryn shows it once it is first hurt, and an Ogryn Houndmaster once it notices you. Captains and daemonhosts count only with their settings on, and so do weakened monstrosities, which the game's own boss music leaves out. A boss that shows no HP bar, such as Rodin Karnak in Spillway, has no Boss, and his fight plays `event`. Neither boss folder plays in an Expedition, which keeps to its own situations. |
 | `event` | While a mission event plays its music, such as a holdout, a hacking event, an escape, or a scripted boss fight like those in Spillway. In Operations, such as Rolling Steel and No Man's Land, it plays for the whole mission, since the game scripts their music from start to end. The prologue, Tancred Bastion, scripts its music the same way, so it mostly plays this folder too. [Event Music](docs/settings.md#event-music) sets which kinds of events play it, and can keep it playing while an event's hordes are still after your team. |
 | `last_stand` | While only one character of the team is left alive, and every other player and bot is dead or waits to be rescued. The game reports no last stand in Mortis Trials or Expeditions, so it never plays there. |
+| `spectating` | While you spectate after you die, from the moment the camera leaves your body until you control your character again, also while you wait to be rescued, in Mortis Trials and Expeditions too. Spectating is set to Skip by default, so the music follows the character the camera shows, a teammate or you, until you choose Custom, Vanilla, or Silence. |
 | `victory`, `defeat` | From the moment a mission is won (`victory`) or lost (`defeat`) until the loading screen or a cutscene. It covers the closing shot of the mission and the score screen after it. |
 | `cutscene` | In a cutscene, such as a story mission's cutscene or a scene in the Mourningstar, like those on the Path of Trust. Cutscene is set to Vanilla by default, so cutscenes keep the game's music until you choose Custom or Silence. Either one stops only the cutscene's music, and its voices and sounds stay. The mission's intro, victory, and defeat have situations of their own. |
-| `mortis_trials_wave` | In Mortis Trials, during a wave or an objective round, through to the final win. Bosses, hordes, and fights do not interrupt it, since nearly every wave brings bosses. |
+| `mortis_trials_wave` | In Mortis Trials, during a wave or an objective round, through to the final win. Bosses, hordes, and fights do not interrupt it, since nearly every wave brings bosses. Spectating still takes over. |
 | `mortis_trials_break` | In Mortis Trials, between waves. |
 | `expedition_combat` | During a fight in an Expedition. Expeditions play this folder in place of `combat` and `horde`. |
 | `expedition_safe_room` | In an Expedition's safe room. |
-| `expedition_extraction` | While an Expedition's extraction runs, until the mission is won or lost. No other situation of the Expedition takes over. |
+| `expedition_extraction` | While an Expedition's extraction runs, until the mission is won or lost. Of the other situations, only Spectating takes over. |
 | `meat_grinder` | In the Meat Grinder training area, with Meat Grinder Folder chosen, as [Meat Grinder](#meat-grinder) explains. |
 
 In Mortis Trials, the two Mortis Trials folders replace the mission folders from `explore` to `event`. In an Expedition, quiet moments play `explore`.
@@ -141,10 +143,10 @@ The Music per Situation group has a Situation dropdown that lists every folder a
 
 | Choice | What plays |
 |---|---|
-| Custom | Your songs from the situation's folder. With an empty folder, the game's music plays, and for Menu the situation underneath plays on. This is the default for every situation but Cutscene. |
+| Custom | Your songs from the situation's folder. With an empty folder, the game's music plays, and for Menu the situation underneath plays on. This is the default for every situation but Cutscene, which is set to Vanilla, and Spectating, which is set to Skip. |
 | Vanilla | Always the game's music, even with songs in the folder, so you can turn one situation off without moving files. |
 | Silence | Nothing. The game's music is silenced too. |
-| Skip | The next less urgent situation, as if this one were not going on, such as Explore through fights with Combat skipped. While your songs or silence play instead, the skipped situation's own game music stays silenced. With that situation set to Vanilla, the game's music plays as the game picks it. Skip is offered for Combat, Horde, Boss Near, Boss, Event, Last Stand, Mortis Trials Wave, Expedition Combat, and Expedition Extraction. |
+| Skip | The next less urgent situation, as if this one were not going on, such as Explore through fights with Combat skipped. While your songs or silence play instead, the skipped situation's own game music stays silenced. With that situation set to Vanilla, the game's music plays as the game picks it. Skip is offered for Combat, Horde, Boss Near, Boss, Event, Last Stand, Spectating, Mortis Trials Wave, Expedition Combat, and Expedition Extraction. |
 
 A changed choice applies at once, even to the situation that is playing.
 

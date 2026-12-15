@@ -7,6 +7,7 @@ What changes for players in each release of Music Replacer. The format follows [
 ### Features
 
 * Lower for Voice Chat, off by default, lowers your songs to the Lowered Volume while another player speaks in the game's voice chat. Your own voice and players you have muted leave the music as it is. Voice Chat Hold, 4 seconds by default, sets how long your songs stay lowered after the other players stop speaking.
+* Spectating is a new situation, with its own `spectating` folder, for while you spectate after you die, from the moment the camera leaves your body until you control your character again, also while you wait to be rescued. It is more urgent than every other mission situation, Last Stand included, in Mortis Trials and Expeditions too, and starts a new song each time. It is set to Skip by default, so the music stays as before until you set it to Custom, Vanilla, or Silence under Music per Situation.
 
 ### Fixes
 

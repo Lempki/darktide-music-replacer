@@ -918,6 +918,15 @@ local strings = {
 		en = source_tooltip("while only one player of the team is left alive", nil,
 			"whatever is less urgent, such as Boss or Combat, plays through a last stand"),
 	},
+	source_spectating = {
+		en = "Spectating",
+	},
+	source_spectating_tooltip = {
+		en = source_tooltip("while you spectate, from the moment the camera leaves your body after you die " ..
+			"until you control your character again, also while you wait to be rescued",
+			highlight("Skip") .. " is the default, so the music follows the character the camera shows.",
+			"whatever is less urgent, such as Last Stand or Combat, plays while you spectate"),
+	},
 	source_victory = {
 		en = "Victory",
 	},

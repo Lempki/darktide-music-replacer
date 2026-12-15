@@ -123,7 +123,7 @@ The group starts with Meat Grinder's own settings, then one Situation dropdown, 
 
 | Setting | Default | What it does |
 |---|---|---|
-| Music | Custom, Vanilla for Cutscene | What the situation plays: Custom, Vanilla, or Silence, and Skip for the mission situations that are more urgent than another. Changing a choice to or from Skip applies at once, without the short wait a situation change takes. See [Choosing what plays](../README.md#choosing-what-plays) in the README for what each choice does. |
+| Music | Custom, Vanilla for Cutscene, Skip for Spectating | What the situation plays: Custom, Vanilla, or Silence, and Skip for the mission situations that are more urgent than another. Changing a choice to or from Skip applies at once, without the short wait a situation change takes. See [Choosing what plays](../README.md#choosing-what-plays) in the README for what each choice does. |
 | Volume | 100% | How loud the situation's songs play, from 0% to 100% of the Custom Music Volume. A song fading out keeps the volume of the situation it played for. A change applies at once to the song playing now. |
 | Own Fade Length | Off | On shows a Fade Length below it for this situation alone, in place of [Fade Length](#playback) in the Playback group. |
 | Fade Length | 2 seconds | Shown while Own Fade Length is on. How long the music crossfades as the situation takes over, and how long its songs fade out at their end, from 0 to 10 seconds. The playback keys keep their Key Fade Length, and a switch to the game's music still takes half a second. |
@@ -145,7 +145,7 @@ These two come first in the group, above the Situation dropdown.
 
 Combat starts once enough enemies near you are after your team, and plays until none of them are left. An enemy is after your team once it has picked one of you as its target. An enemy far away that targets you leaves the music as it is, and so does a fight your teammates have farther away than Combat Distance. Counts For set to Only You leaves out your teammates' fights altogether. Hits Start Combat, Dodges Start Combat, Suppression Starts Combat, and Disables Start Combat let a hit by an enemy, a dodge of one's attack, being suppressed by enemy fire, or being disabled by an enemy start Combat too. Combat Music Hold keeps Combat through the lulls between attacks.
 
-While you are dead or waiting to be rescued, the music follows the character the camera shows. After you die, the camera stays on your body until the game removes it, and then shows a teammate. When you come back to wait for a rescue, it shows you again until you switch to a teammate. While it shows a teammate, every distance in the mod options is measured from that teammate, and Only You counts the enemies after them.
+While you are dead or waiting to be rescued, the music follows the character the camera shows. After you die, the camera stays on your body until the game removes it, and then shows a teammate. When you come back to wait for a rescue, it shows you again until you switch to a teammate. While it shows a teammate, every distance in the mod options is measured from that teammate, and Only You counts the enemies after them. That is the music while Spectating is set to Skip, its default. Set to Custom, Vanilla, or Silence, Spectating plays its own music instead, as [Where your music plays](../README.md#where-your-music-plays) explains.
 
 | Setting | Default | What it does |
 |---|---|---|

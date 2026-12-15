@@ -878,14 +878,15 @@ describe("MusicReplacer.lua voice chat", function()
 end)
 
 describe("MusicReplacer.lua spectating", function()
-	it("logs that you spectate a teammate, and leaves the music as it is", function()
-		local harness = in_mission()
-		local plays = #harness.client.plays
+	-- Stands in for the game's camera, which follows a teammate while you spectate.
+	-- Returns a function that starts or stops spectating and ticks once.
+	local function with_camera(harness)
+		local is_spectating = false
 		local teammate_unit = { name = "teammate" }
 		local teammate = { is_human_controlled = function() return true end }
 		local you = {
 			camera_handler = {
-				is_observing = function() return true end,
+				is_observing = function() return is_spectating end,
 				camera_follow_unit = function() return teammate_unit end,
 			},
 		}
@@ -895,11 +896,69 @@ describe("MusicReplacer.lua spectating", function()
 			owner = function() return teammate end,
 		})
 		rawset(Managers, "player", { local_player = function() return you end })
+		return function(spectating)
+			is_spectating = spectating
+			harness:tick(0)
+		end
+	end
 
-		harness:tick(0.1)
+	-- A mission's explore music, with songs in `spectating` too.
+	local function in_mission_with_spectating_songs(settings)
+		local harness = MainHarness.new({
+			settings = settings,
+			files = {
+				explore = { { name = "x.mp3", duration = 300 }, { name = "y.mp3", duration = 300 } },
+				spectating = { { name = "s.mp3", duration = 200 }, { name = "t.mp3", duration = 200 } },
+			},
+		})
+		harness:cold_start_to_hub()
+		harness:leave_hub()
+		harness:enter_mission("lm_cooling", "zone_3")
+		harness:settle()
+		return harness
+	end
+
+	it("logs that you spectate a teammate, and leaves the music as it is while Spectating is skipped by default", function()
+		local harness = in_mission_with_spectating_songs()
+		local plays = #harness.client.plays
+		local spectate = with_camera(harness)
+
+		spectate(true)
 		assert_equal(harness.lines[#harness.lines], "[spectate] spectating started, watching a teammate")
 		harness:settle()
 		assert_equal(#harness.client.plays, plays)
+	end)
+
+	it("plays Spectating's songs with Custom, at once even with Let Songs Finish on", function()
+		local harness = in_mission_with_spectating_songs({ source_spectating = "custom", let_songs_finish = true })
+		local spectate = with_camera(harness)
+
+		spectate(true)
+		harness:settle()
+
+		assert_equal(harness:playing():find("^spectating/") ~= nil, true)
+	end)
+
+	it("starts a new Spectating song each time, and resumes the explore song after", function()
+		local harness = in_mission_with_spectating_songs({ source_spectating = "custom" })
+		local explore_song = harness:playing()
+		local spectate = with_camera(harness)
+
+		harness.client.position = 42
+		spectate(true)
+		harness:settle()
+		local first_song = harness:playing()
+		harness.client.position = 60
+		spectate(false)
+		harness:settle()
+		assert_equal(harness:playing(), explore_song)
+		assert_equal(harness:last_play().opts.start_position, 42)
+
+		spectate(true)
+		harness:settle()
+		assert_equal(harness:playing():find("^spectating/") ~= nil, true)
+		assert_equal(harness:playing() ~= first_song, true)
+		assert_equal(harness:last_play().opts.start_position, nil)
 	end)
 end)
 

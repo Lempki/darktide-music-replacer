@@ -38,6 +38,9 @@ Contexts.list = {
 	{ id = "boss", priority = 5, resume = "sequence" },
 	{ id = "event", silences = "music_objective", priority = 6, resume = "sequence" },
 	{ id = "last_stand", silences = "music_objective", priority = 7 },
+	-- While you spectate, you take no part in the mission, so Spectating ranks above every mission situation.
+	-- It is skipped by default, so the music keeps following the character the camera shows.
+	{ id = "spectating", priority = 8, default_source = "skip" },
 	{ id = "victory", silences = "music_game_state" },
 	{ id = "defeat", silences = "music_game_state" },
 	-- Cutscenes keep the game's music unless the player chooses otherwise, since their music is scored to the scene.

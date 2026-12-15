@@ -31,10 +31,10 @@ describe("resume_points.lua", function()
 		assert_deep_equal({ ResumePoints.take("explore") }, { "explore/a.mp3", 30 })
 	end)
 
-	it("remembers no hub, last stand, or mission end song", function()
+	it("remembers no hub, last stand, spectating, or mission end song", function()
 		local ResumePoints = load_resume_points()
 
-		for _, context_name in ipairs({ "hub", "last_stand", "victory", "defeat" }) do
+		for _, context_name in ipairs({ "hub", "last_stand", "spectating", "victory", "defeat" }) do
 			assert_equal(ResumePoints.remember(context_name, context_name .. "/a.mp3", 30, 200, false, "explore"), nil)
 			assert_equal(ResumePoints.take(context_name), nil)
 		end
@@ -209,8 +209,8 @@ describe("resume_points.lua", function()
 	end)
 
 	describe("hordes, boss fights, and events", function()
-		it("continues a horde song after a boss, an event, or a last stand interrupts the horde", function()
-			for _, interruption in ipairs({ "boss", "event", "last_stand" }) do
+		it("continues a horde song after a boss, an event, a last stand, or spectating interrupts the horde", function()
+			for _, interruption in ipairs({ "boss", "event", "last_stand", "spectating" }) do
 				local ResumePoints = load_resume_points()
 
 				assert_equal(ResumePoints.remember("horde", "horde/a.mp3", 45, 200, false, interruption), 45)
@@ -242,8 +242,8 @@ describe("resume_points.lua", function()
 			end
 		end)
 
-		it("continues a boss song after an event or a last stand", function()
-			for _, interruption in ipairs({ "event", "last_stand" }) do
+		it("continues a boss song after an event, a last stand, or spectating", function()
+			for _, interruption in ipairs({ "event", "last_stand", "spectating" }) do
 				local ResumePoints = load_resume_points()
 
 				assert_equal(ResumePoints.remember("boss", "boss/a.mp3", 45, 200, false, interruption), 45)

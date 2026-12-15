@@ -99,8 +99,8 @@ describe("library.lua listing", function()
 
 		assert_equal(folders.created[1], ROOT)
 		assert_equal(folders.created[2], ROOT .. "/menu")
-		assert_equal(folders.created[25], ROOT .. "/meat_grinder")
-		assert_equal(#folders.created, 25)
+		assert_equal(folders.created[26], ROOT .. "/meat_grinder")
+		assert_equal(#folders.created, 26)
 	end)
 
 	it("creates the folders again when Rescan Audio Folders is pressed, so one deleted while the game runs comes back", function()
@@ -111,7 +111,7 @@ describe("library.lua listing", function()
 
 		assert_equal(folders.created[1], ROOT)
 		assert_equal(folders.created[4], ROOT .. "/character_select")
-		assert_equal(#folders.created, 25)
+		assert_equal(#folders.created, 26)
 	end)
 
 	it("leaves the folders alone on a listing the watcher asks for", function()

@@ -71,6 +71,7 @@ local horde_near_count = 0 -- The enemies of the largest counted kind near the p
 local is_event_horde_near = false -- True while enemies of an event's hordes within Event Horde Distance are after the team, or you.
 local is_held = false -- True while an enemy holds the player, or a teammate who counts, by the Combat Music settings.
 local is_hit_now = false -- True only while the context resolves for a hit, a dodge, or a suppressing shot that starts combat.
+local is_spectating = false -- True while you spectate, as Spectating.update reads it from the game's camera.
 -- The enemies after the team within Combat Distance at the last read, as Context.enemies_near() returns them.
 local enemies_near = nil
 
@@ -676,6 +677,11 @@ local function resolve(mod)
 
 	-- From here on, a ranked context set to Skip is passed over, so the check below it resolves instead.
 	-- A skipped context's hold does not keep it either.
+	-- Spectating comes first, in Mortis Trials and Expeditions too, since you take no part in the mission while you spectate.
+	if takes_over(mod, "spectating", is_spectating) then
+		return "spectating"
+	end
+
 	if takes_over(mod, "last_stand", music_objective == LAST_MAN_STANDING) then
 		return "last_stand"
 	end
@@ -1667,6 +1673,16 @@ function Context.on_enemies(mod, enemies)
 	if is_horde_changed or is_event_horde_changed or is_fight_changed then
 		recompute(mod)
 	end
+end
+
+-- Call every update with whether you spectate, as Spectating.update reads it.
+function Context.on_spectating(mod, spectating)
+	if spectating == is_spectating then
+		return
+	end
+
+	is_spectating = spectating
+	recompute(mod)
 end
 
 -- Call with each hit that Hits.read reads, as { kind, distance, on_you }.
