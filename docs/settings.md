@@ -145,7 +145,7 @@ These two come first in the group, above the Situation dropdown.
 
 Combat starts once enough enemies near you are after your team, and plays until none of them are left. An enemy is after your team once it has picked one of you as its target. An enemy far away that targets you leaves the music as it is, and so does a fight your teammates have farther away than Combat Distance. Counts For set to Only You leaves out your teammates' fights altogether. Hits Start Combat, Dodges Start Combat, Suppression Starts Combat, and Disables Start Combat let a hit by an enemy, a dodge of one's attack, being suppressed by enemy fire, or being disabled by an enemy start Combat too. Combat Music Hold keeps Combat through the lulls between attacks.
 
-While you are dead or waiting to be rescued, the music follows the teammate you are watching. Every distance in the mod options is then measured from that teammate, and Only You counts the enemies after them.
+While you are dead or waiting to be rescued, the music follows the character the camera shows. After you die, the camera stays on your body until the game removes it, and then shows a teammate. When you come back to wait for a rescue, it shows you again until you switch to a teammate. While it shows a teammate, every distance in the mod options is measured from that teammate, and Only You counts the enemies after them.
 
 | Setting | Default | What it does |
 |---|---|---|
