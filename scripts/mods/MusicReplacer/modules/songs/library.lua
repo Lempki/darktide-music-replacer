@@ -468,6 +468,16 @@ function Library.has_songs(folder_key)
 	return false
 end
 
+-- True when a Vanilla marker is listed in the folder of `folder_key`, so the game's music is one of its picks.
+function Library.has_vanilla_marker(folder_key)
+	for _, file_path in ipairs(lists[folder_key] or {}) do
+		if Library.marker(file_path) == "vanilla" then
+			return true
+		end
+	end
+	return false
+end
+
 -- The names of the override folders inside `context_name`'s folder, in lowercase, such as "chaos_spawn" or "chaos_spawn+havoc".
 function Library.override_folder_names(context_name)
 	local names = {}

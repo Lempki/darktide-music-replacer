@@ -335,6 +335,14 @@ describe("library.lua markers", function()
 		assert_equal(Library.has_songs("explore"), false)
 	end)
 
+	it("tells a folder with a Vanilla marker from one with only songs or a Silence marker", function()
+		local Library = listed_library({ hub = { "a.mp3", "vanilla" }, event = { "a.mp3", "silence" } }, { ["hub/a.mp3"] = 200, ["event/a.mp3"] = 200 })
+
+		assert_equal(Library.has_vanilla_marker("hub"), true)
+		assert_equal(Library.has_vanilla_marker("event"), false)
+		assert_equal(Library.has_vanilla_marker("explore"), false)
+	end)
+
 	it("never measures a marker, and leaves it out of what the listeners are told was listed", function()
 		local engine = FakeEngine.new()
 		local Library = engine:load("modules/songs/library")

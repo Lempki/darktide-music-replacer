@@ -961,6 +961,28 @@ describe("MusicReplacer.lua spectating", function()
 		end
 	end
 
+	-- The game has no music of its own for spectating, so whatever it plays goes on until the song takes over.
+	it("leaves the game's event music playing until Spectating's song starts", function()
+		local harness = MainHarness.new({
+			files = { spectating = { { name = "s.mp3", duration = 200 } } },
+			settings = { source_spectating = "custom", source_event = "game" },
+		})
+		harness:cold_start_to_hub()
+		harness:leave_hub()
+		harness:enter_mission("lm_cooling", "zone_3")
+		harness:state("music_objective", "kill_event")
+		harness:wait(5)
+		local spectate = with_camera(harness)
+
+		spectate(true)
+		harness:wait(0.3)
+		assert_equal(harness.engine:wwise_state("music_objective"), "kill_event")
+
+		harness:settle()
+		assert_equal(harness:playing(), "spectating/s.mp3")
+		assert_equal(harness.engine:wwise_state("music_objective"), "None")
+	end)
+
 	-- A mission's explore music, with songs in `spectating` too.
 	local function in_mission_with_spectating_songs(settings)
 		local harness = MainHarness.new({
@@ -1501,6 +1523,278 @@ describe("MusicReplacer.lua loading", function()
 		harness:wait(3.1)
 
 		assert_equal(harness:playing(), "loading/l1.mp3")
+	end)
+end)
+
+-- The song waits for a change to settle, and the game's own music for the new situation must not play until then.
+describe("MusicReplacer.lua the game's music while a change waits", function()
+	local INTRO_STINGER = "wwise/events/cinematics/play_mission_intro_stinger_generic"
+	local CUTSCENE_MUSIC = "wwise/events/cinematics/play_cs03_music_116bpm"
+	local SONG = { { name = "s.mp3", duration = 300 } }
+
+	-- Every situation plays the game's music but those in `files`, which play their songs, and those that `settings` names.
+	local function new_harness(files, settings)
+		local merged = {}
+		for _, context in ipairs({ "hub", "loading", "mission_briefing", "mission_intro", "explore", "combat", "horde", "boss", "event", "victory" }) do
+			merged["source_" .. context] = files[context] and "custom" or "game"
+		end
+		for setting_id, value in pairs(settings or {}) do
+			merged[setting_id] = value
+		end
+		return MainHarness.new({ files = files, settings = merged })
+	end
+
+	local function in_hub_with(files, settings)
+		local harness = new_harness(files, settings)
+		harness:cold_start_to_hub()
+		harness:settle()
+		return harness
+	end
+
+	local function in_mission_with(files, settings)
+		local harness = in_hub_with(files, settings)
+		harness:leave_hub()
+		harness:enter_mission("lm_cooling", "zone_3")
+		harness:settle()
+		return harness
+	end
+
+	local function in_briefing_with(files, settings)
+		local harness = in_hub_with(files, settings)
+		harness:leave_hub()
+		harness:enter_mission_until_intro("lm_cooling", "zone_3")
+		return harness
+	end
+
+	local function trigger(event_name)
+		return (CLASS.WwiseWorld.trigger_resource_event({}, event_name))
+	end
+
+	it("silences the loading screen and the briefing at once when joining a mission from a hub set to Vanilla", function()
+		local harness = in_hub_with({ loading = SONG, mission_briefing = SONG })
+
+		harness:leave_hub()
+		assert_equal(harness.engine:wwise_state("music_game_state"), "None")
+		harness:wait(2)
+		harness:state("music_game_state", "mission_briefing")
+		assert_equal(harness.engine:wwise_state("music_game_state"), "None")
+		assert_equal(harness:playing(), nil)
+
+		harness:wait(1.1)
+		assert_equal(harness:playing(), "mission_briefing/s.mp3")
+		assert_equal(harness.engine:wwise_state("music_game_state"), "None")
+	end)
+
+	it("silences the hub at once after a loading screen set to Vanilla", function()
+		local harness = new_harness({ hub = SONG })
+
+		harness:cold_start_to_hub()
+
+		assert_equal(harness.engine:wwise_state("music_zone"), "None")
+		assert_equal(harness:playing(), nil)
+		harness:settle()
+		assert_equal(harness:playing(), "hub/s.mp3")
+	end)
+
+	it("silences a situation set to Silence at once too", function()
+		local harness = in_mission_with({}, { source_victory = "silence" })
+
+		harness:state("music_game_state", "victory")
+
+		assert_equal(harness.engine:wwise_state("music_game_state"), "None")
+	end)
+
+	it("silences an event, a horde, and a boss at once after a situation set to Vanilla", function()
+		local harness = in_mission_with({ event = SONG })
+		harness:state("music_objective", "kill_event")
+		assert_equal(harness.engine:wwise_state("music_objective"), "None")
+
+		harness = in_mission_with({ horde = SONG }, { horde_follows = "game" })
+		harness:state("music_combat", "horde_high")
+		assert_equal(harness.engine:wwise_state("music_combat"), "None")
+
+		harness = in_mission_with({ boss = SONG }, { source_boss_near = "game" })
+		harness:state("music_combat", "boss")
+		harness:boss_start(harness:new_boss("chaos_spawn"))
+		assert_equal(harness.engine:wwise_state("music_combat"), "None")
+	end)
+
+	it("silences combat, a Mortis Trials wave, and an Expedition fight at once the same way", function()
+		local harness = in_mission_with({ combat = SONG })
+		harness:state("music_combat", "normal")
+		harness:fight(true)
+		assert_equal(harness.engine:wwise_state("music_combat"), "None")
+		assert_equal(harness:playing(), nil)
+
+		harness = in_hub_with({ mortis_trials_wave = SONG }, { source_mortis_trials_break = "game" })
+		harness:leave_hub()
+		harness:enter_mission("psykhanium", "horde_mode")
+		harness:settle()
+		harness:state("music_objective", "wave_1")
+		assert_equal(harness.engine:wwise_state("music_objective"), "None")
+		assert_equal(harness:playing(), nil)
+
+		harness = in_hub_with({ expedition_combat = SONG })
+		harness:leave_hub()
+		harness:enter_mission("exp_wastes", "expeditions")
+		harness:settle()
+		harness:state("music_combat", "low_combat")
+		assert_equal(harness.engine:wwise_state("music_combat"), "None")
+		assert_equal(harness:playing(), nil)
+	end)
+
+	it("leaves the game's music playing for a situation that will play it", function()
+		local victory_files = {
+			["an empty folder"] = nil,
+			["only a Vanilla marker"] = { { name = "vanilla" } },
+			-- The pick is only drawn once the change has settled, and can be the marker.
+			["songs and a Vanilla marker"] = { { name = "s.mp3", duration = 300 }, { name = "vanilla" } },
+		}
+		for _, label in ipairs({ "an empty folder", "only a Vanilla marker", "songs and a Vanilla marker" }) do
+			local harness = in_mission_with({ victory = victory_files[label] }, { source_victory = "custom" })
+
+			harness:state("music_game_state", "victory")
+
+			assert_equal(harness.engine:wwise_state("music_game_state"), "victory", label)
+		end
+	end)
+
+	it("hands the game's music back at once when the situation goes back before the song starts", function()
+		local harness = in_mission_with({ event = SONG }, { event_hold_seconds = 0, source_last_stand = "game" })
+		harness:state("music_combat", "normal")
+		harness:state("music_objective", "kill_event")
+		harness:wait(0.3)
+
+		harness:state("music_objective", "None")
+
+		-- An event that waits silences only music_objective.
+		assert_equal(harness.engine:wwise_state("music_combat"), "normal")
+		assert_equal(harness:logged("[suppress] forcing music_combat"), false)
+
+		harness = in_mission_with({ horde = SONG }, { horde_follows = "game", horde_hold_seconds = 0 })
+		harness:state("music_combat", "horde_high")
+		harness:wait(0.3)
+		harness:state("music_combat", "normal")
+		assert_equal(harness.engine:wwise_state("music_combat"), "normal")
+	end)
+
+	it("follows each change within one wait, and lets the game's music play for a situation set to it in between", function()
+		local harness = in_hub_with({ loading = SONG, mission_preparation = SONG })
+
+		harness:leave_hub()
+		harness:wait(0.3)
+		assert_equal(harness.engine:wwise_state("music_game_state"), "None")
+		harness:state("music_game_state", "mission_briefing")
+		assert_equal(harness.engine:wwise_state("music_game_state"), "mission_briefing")
+		harness:wait(0.3)
+		harness:state("music_game_state", "loadout")
+		assert_equal(harness.engine:wwise_state("music_game_state"), "None")
+	end)
+
+	it("leaves the game's music playing under Menu until Menu's song starts", function()
+		local harness = in_hub_with({ menu = SONG })
+
+		harness:state("options", "ingame_menu")
+		harness:wait(0.3)
+		assert_equal(harness.engine:wwise_state("music_zone"), "hub")
+
+		harness:settle()
+		assert_equal(harness:playing(), "menu/s.mp3")
+		assert_equal(harness.engine:wwise_state("music_zone"), "None")
+	end)
+
+	it("hands the game's music back once the situation is set to Vanilla during its wait", function()
+		local harness = in_mission_with({ victory = SONG })
+		harness:state("music_game_state", "victory")
+		assert_equal(harness.engine:wwise_state("music_game_state"), "None")
+
+		harness:set_setting("source_victory", "game")
+		harness:tick(0.1)
+
+		assert_equal(harness.engine:wwise_state("music_game_state"), "victory")
+	end)
+
+	it("hands the game's music back while there is no audio output, and silences it again once there is, within one wait", function()
+		local harness = in_mission_with({ victory = SONG })
+		harness:state("music_game_state", "victory")
+
+		harness.client.available = false
+		harness:tick(0.1)
+		assert_equal(harness.engine:wwise_state("music_game_state"), "victory")
+
+		harness.client.available = true
+		harness:tick(0.1)
+		assert_equal(harness.engine:wwise_state("music_game_state"), "None")
+		assert_equal(harness:playing(), nil)
+	end)
+
+	it("hands the game's music back when the mod is turned off or reloaded during the wait", function()
+		for _, stop in ipairs({ "on_disabled", "on_unload" }) do
+			local harness = in_mission_with({ victory = SONG })
+			harness:state("music_game_state", "victory")
+			assert_equal(harness.engine:wwise_state("music_game_state"), "None", stop)
+
+			harness.mod[stop](false)
+
+			assert_equal(harness.engine:wwise_state("music_game_state"), "victory", stop)
+		end
+	end)
+
+	it("hands the game's music back when the songs turn out to be gone", function()
+		local harness = in_mission_with({ victory = SONG })
+		harness.library.gone.victory = true
+
+		harness:state("music_game_state", "victory")
+		assert_equal(harness.engine:wwise_state("music_game_state"), "None")
+		harness:settle()
+
+		assert_equal(harness.engine:wwise_state("music_game_state"), "victory")
+	end)
+
+	it("stops the intro's stinger as it starts, before or after the intro's state", function()
+		local harness = in_briefing_with({ mission_briefing = SONG, mission_intro = SONG })
+		harness:state("music_game_state", "mission_intro")
+		local stinger_id = trigger(INTRO_STINGER)
+		assert_deep_equal(harness.engine.stopped_events, { stinger_id })
+
+		harness = in_briefing_with({ mission_briefing = SONG, mission_intro = SONG })
+		stinger_id = trigger(INTRO_STINGER)
+		assert_deep_equal(harness.engine.stopped_events, {})
+		harness:state("music_game_state", "mission_intro")
+		assert_deep_equal(harness.engine.stopped_events, { stinger_id })
+	end)
+
+	it("stops an intro stinger that starts after the intro's song", function()
+		local harness = in_briefing_with({ mission_briefing = SONG, mission_intro = SONG })
+		harness:state("music_game_state", "mission_intro")
+		harness:settle()
+		assert_equal(harness:playing(), "mission_intro/s.mp3")
+
+		local stinger_id = trigger(INTRO_STINGER)
+
+		assert_deep_equal(harness.engine.stopped_events, { stinger_id })
+	end)
+
+	it("keeps the intro's stinger for an intro with the game's music", function()
+		local harness = in_briefing_with({ mission_briefing = SONG })
+		harness:state("music_game_state", "mission_intro")
+		trigger(INTRO_STINGER)
+		harness:settle()
+
+		assert_deep_equal(harness.engine.stopped_events, {})
+	end)
+
+	it("stops a cutscene's music as it starts, before or after the cutscene's state, with Cutscene set to Custom", function()
+		local harness = in_hub_with({ cutscene = SONG }, { source_cutscene = "custom" })
+		harness:state("music_game_state", "cinematic_pot")
+		local music_id = trigger(CUTSCENE_MUSIC)
+		assert_equal(harness.engine:wwise_state("music_game_state"), "None")
+		assert_deep_equal(harness.engine.stopped_events, { music_id })
+
+		harness = in_hub_with({ cutscene = SONG }, { source_cutscene = "custom" })
+		music_id = trigger(CUTSCENE_MUSIC)
+		harness:state("music_game_state", "cinematic_pot")
+		assert_deep_equal(harness.engine.stopped_events, { music_id })
 	end)
 end)
 

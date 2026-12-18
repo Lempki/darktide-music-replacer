@@ -53,6 +53,14 @@ local function new_library(files)
 		end
 		return false
 	end
+	function library.has_vanilla_marker(folder_key)
+		for _, entry in ipairs(listed(folder_key)) do
+			if library.marker(entry.name) == "vanilla" then
+				return true
+			end
+		end
+		return false
+	end
 	-- Every key with a slash under the folder is an override folder, as the real listing finds them.
 	function library.override_folder_names(context_name)
 		local names = {}

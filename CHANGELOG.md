@@ -13,6 +13,7 @@ What changes for players in each release of Music Replacer. The format follows [
 ### Fixes
 
 * Lower for Dialogue lowers your songs in the mission briefing and on the vendors' screens too. Before, the lines there did not lower the music.
+* The game's own music no longer plays for a moment before your songs or Silence take over, such as on a loading screen, in the mission briefing, at Victory, or when an event, a horde, or a boss starts. The intro's stinger and a cutscene's music no longer do either. With Hub set to Vanilla, a loading screen with your songs now starts with up to 3 seconds without music. In a folder that mixes songs with a Vanilla marker, the game's music still plays until the pick is made.
 
 ## [1.5.0] - 2026-12-13
 

@@ -333,6 +333,61 @@ describe("suppression.lua cutscene music", function()
 	end)
 end)
 
+describe("suppression.lua a context that waits to take over", function()
+	it("silences only the group that carries it, on top of what is engaged", function()
+		local engine, Suppression = load_suppression()
+		engine:set_state("music_zone", "hub")
+		engine:set_state("music_game_state", "mission")
+		engine:set_state("music_combat", "normal")
+		Suppression.engage("hub")
+
+		Suppression.prepare("loading")
+		engine:set_state("music_game_state", "loading")
+		assert_equal(engine:wwise_state("music_zone"), "None")
+		assert_equal(engine:wwise_state("music_game_state"), "None")
+
+		Suppression.release()
+		Suppression.prepare("loading")
+		assert_equal(engine:wwise_state("music_game_state"), "None")
+		assert_equal(engine:wwise_state("music_zone"), "hub")
+		assert_equal(engine:wwise_state("music_combat"), "normal")
+		assert_equal(Suppression.engaged(), false)
+		assert_equal(Suppression.should_stop_event(EXPLORATION_EVENT), false)
+	end)
+
+	it("restores that group once it no longer waits, but not what is engaged", function()
+		local engine, Suppression = load_suppression()
+		engine:set_state("music_combat", "horde_high")
+		engine:set_state("music_objective", "kill_event")
+		Suppression.engage("event")
+		Suppression.prepare("boss")
+
+		Suppression.prepare(nil)
+		assert_equal(engine:wwise_state("music_combat"), "None")
+
+		Suppression.release()
+		Suppression.prepare("event")
+		assert_equal(engine:wwise_state("music_objective"), "None")
+		Suppression.prepare(nil)
+		assert_equal(engine:wwise_state("music_objective"), "kill_event")
+	end)
+
+	it("keeps that group silenced, with no moment in between, as the context takes over", function()
+		local engine, Suppression = load_suppression()
+		engine:set_state("music_game_state", "victory")
+		Suppression.prepare("victory")
+		local calls = #engine.wwise_calls
+
+		Suppression.engage("victory")
+		Suppression.prepare(nil)
+
+		for index = calls + 1, #engine.wwise_calls do
+			assert_equal(engine.wwise_calls[index][1] ~= "music_game_state", true)
+		end
+		assert_equal(engine:wwise_state("music_game_state"), "None")
+	end)
+end)
+
 describe("suppression.lua events", function()
 	it("stops the game's exploration music event only while engaged", function()
 		local _, Suppression = load_suppression()

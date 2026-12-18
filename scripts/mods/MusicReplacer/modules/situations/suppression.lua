@@ -17,8 +17,8 @@ local SUPPRESSED_MUSIC_EVENT_PATTERNS = { "events/music/play_exploration" }
 local CUTSCENE_EVENT_PREFIX = "events/cinematics/play_"
 local CUTSCENE_MUSIC_WORD = "music"
 
--- The mission's intro starts this stinger alongside its music state, a moment before the mod can take over.
--- So it is remembered like a cutscene's music, and stopped once a custom song or silence takes over.
+-- The mission's intro starts this stinger alongside its music state, before or after it.
+-- So it is remembered like a cutscene's music, and stopped once a custom song or silence is about to take over.
 local INTRO_STINGER_EVENT = "events/cinematics/play_mission_intro_stinger"
 
 -- At most this many cutscene music events are remembered, the newest ones, since a level only has a few cutscenes.
@@ -33,6 +33,7 @@ local events_suppressed = false
 -- True while the levers are on, even with no context to serve, as while Menu plays over no situation.
 local is_engaged = false
 local engaged_context = nil -- The context whose custom song or silence the levers serve now, or nil.
+local prepared_context = nil -- The context whose custom song or silence waits to take over, or nil.
 
 -- Cutscene music events that started in this level, each { world, playing_id, name }, to stop once a custom song plays.
 local cutscene_events = {}
@@ -135,6 +136,18 @@ local function is_cutscene_music(event_name)
 	return event_name:find(CUTSCENE_EVENT_PREFIX, 1, true) and event_name:find(CUTSCENE_MUSIC_WORD, 1, true) and true or false
 end
 
+local function is_intro_stinger(event_name)
+	return event_name:find(INTRO_STINGER_EVENT, 1, true) ~= nil
+end
+
+-- The contexts whose own music the game starts from an event, each with the check that knows that event by its name.
+local OWN_EVENT_CHECKS = { cutscene = is_cutscene_music, mission_intro = is_intro_stinger }
+
+local function is_own_event(context_name, event_name)
+	local check = OWN_EVENT_CHECKS[context_name]
+	return check ~= nil and check(event_name)
+end
+
 -- ###########################################################################
 -- Public API
 -- ###########################################################################
@@ -147,16 +160,21 @@ end
 
 -- The single trigger_resource_event hook in MusicReplacer.lua calls this for every Wwise event.
 -- Returns true if the caller should stop the event it just started.
--- A cutscene's music is stopped as it starts only while Cutscene itself plays a song or silence.
--- Under any other context, the cutscene may still be set to the game's music, so its music waits for Suppression.engage.
+-- A cutscene's music is stopped as it starts only while Cutscene itself plays a song or silence, or waits to.
+-- The same goes for the intro's stinger and Mission Intro.
+-- Under any other context, that situation can still be set to the game's music, so its event waits for Suppression.engage.
 function Suppression.should_stop_event(event_name)
-	if not events_suppressed or type(event_name) ~= "string" then
+	if type(event_name) ~= "string" then
 		return false
 	end
 
-	if engaged_context == "cutscene" and is_cutscene_music(event_name) then
+	if is_own_event(engaged_context, event_name) or is_own_event(prepared_context, event_name) then
 		log_detail(string.format("[suppress] stopped the cutscene's music event: %s", event_name))
 		return true
+	end
+
+	if not events_suppressed then
+		return false
 	end
 
 	for _, pattern in ipairs(SUPPRESSED_MUSIC_EVENT_PATTERNS) do
@@ -176,7 +194,7 @@ function Suppression.watch_event(wwise_world, event_name, playing_id)
 		return
 	end
 
-	if not is_cutscene_music(event_name) and not event_name:find(INTRO_STINGER_EVENT, 1, true) then
+	if not is_cutscene_music(event_name) and not is_intro_stinger(event_name) then
 		return
 	end
 
@@ -212,7 +230,7 @@ function Suppression.on_state_change(group_name, new_state)
 	end
 end
 
--- Stops any cutscene music still playing, since a custom song takes over now.
+-- Stops any cutscene music still playing, since a custom song takes over now or is about to.
 -- A cutscene's music already over has nothing left to stop, which Wwise ignores.
 local function stop_cutscene_music()
 	for _, event in ipairs(cutscene_events) do
@@ -224,34 +242,55 @@ local function stop_cutscene_music()
 	cutscene_events = {}
 end
 
--- Turns on the levers for a context that has a custom track available, or that is set to silence.
--- Combat and event suppression apply to every context.
--- A context whose own music comes from one more state group, as the catalog's `silences` names, has that group forced too.
-function Suppression.engage(context_name)
-	local context = Contexts.get(context_name)
+-- Sets every lever to what the engaged context and the prepared one need together.
+-- Combat and event suppression apply to every engaged context.
+-- A context that one more state group carries, as the catalog's `silences` names, has that group forced too.
+-- A prepared context needs only that group, so whatever else the game plays goes on until the context takes over.
+local function set_levers()
+	local context = Contexts.get(engaged_context)
 	local silences = context and context.silences
-	engaged_context = context_name
-	is_engaged = true
+	local next_context = Contexts.get(prepared_context)
+	local next_silences = next_context and next_context.silences
 
-	set_combat(true)
-	set_events(true)
-	stop_cutscene_music()
-	set_zone(silences == "music_zone")
-	set_game_state(silences == "music_game_state")
+	set_combat(is_engaged or next_silences == "music_combat")
+	set_events(is_engaged)
+	set_zone(silences == "music_zone" or next_silences == "music_zone")
+	set_game_state(silences == "music_game_state" or next_silences == "music_game_state")
 	-- Every music_objective value resolves a ranked context that outranks the rest.
 	-- So while another ranked context plays, that music belongs to a skipped one.
-	set_objective(silences == "music_objective" or (context ~= nil and context.priority ~= nil))
+	local is_ranked = context ~= nil and context.priority ~= nil
+	set_objective(silences == "music_objective" or is_ranked or next_silences == "music_objective")
+end
+
+-- Turns on the levers for a context that has a custom track available, or that is set to silence.
+function Suppression.engage(context_name)
+	engaged_context = context_name
+	is_engaged = true
+	stop_cutscene_music()
+	set_levers()
+end
+
+-- Silences the game's own music for a context whose custom song or silence waits to take over, on top of what is engaged.
+-- Nil ends that, as when the change turns back, and restores what the engaged context does not silence itself.
+function Suppression.prepare(context_name)
+	if context_name == prepared_context then
+		return
+	end
+
+	prepared_context = context_name
+	-- The game can start such an event a moment before the state that names its context.
+	if OWN_EVENT_CHECKS[context_name] then
+		stop_cutscene_music()
+	end
+	set_levers()
 end
 
 -- Turns every lever off, for no context or a context with no custom track.
 function Suppression.release()
 	engaged_context = nil
+	prepared_context = nil
 	is_engaged = false
-	set_combat(false)
-	set_zone(false)
-	set_game_state(false)
-	set_objective(false)
-	set_events(false)
+	set_levers()
 end
 
 -- True while the levers are on for a custom song or silence.

@@ -116,7 +116,7 @@ Menu plays over every situation, in or out of a mission, while a menu is open. O
 | `loading` | On every loading screen, wherever it leads: after starting the game, into a mission and out of one, and on the way to Meat Grinder. |
 | `mission_preparation` | On the mission preparation screen of every game mode, where the party gathers before a mission and can still change loadouts. |
 | `mission_briefing` | In the briefing after the preparation screen (or when you join a mission in progress). |
-| `mission_intro` | In the cutscene that opens a mission, before you can move. The game's intro stinger stops once your song or Silence takes over. |
+| `mission_intro` | In the cutscene that opens a mission, before you can move. With your songs or Silence there, the game's intro stinger is stopped as it starts. |
 | **`explore`** | In a mission while nothing threatens you. |
 | **`combat`** | In a mission while enemies near you are after your team, outside a horde or a boss fight. [Combat Music](docs/settings.md#combat-music) sets whose fight counts, how many enemies and how near, and whether hits, dodges, suppression, or being held start it too. |
 | **`horde`** | During a horde, outside a boss fight. [Horde Music](docs/settings.md#horde-music) can make it follow the horde's enemies near you instead of the game. |
@@ -136,7 +136,7 @@ Menu plays over every situation, in or out of a mission, while a menu is open. O
 
 In Mortis Trials, the two Mortis Trials folders replace the mission folders from `explore` to `event`. In an Expedition, quiet moments play `explore`.
 
-The music switches about half a second after the situation changes, so a moment that flickers does not restart the song. Into a loading screen, other than the briefing after the preparation screen, it waits 3 seconds, and so does the first situation after a loading screen, other than the hub, the preparation screen, and the mission's intro. Combat Music Hold, Horde Music Hold, and Event Music Hold also keep combat, horde, and event music going for a few seconds, so a short lull does not switch the music at once.
+The music switches about half a second after the situation changes, so a moment that flickers does not restart the song. Into a loading screen, other than the briefing after the preparation screen, it waits 3 seconds, and so does the first situation after a loading screen, other than the hub, the preparation screen, and the mission's intro. When your songs or Silence are about to play, the game's own music for the new situation is silenced through that wait too, unless the folder holds a [Vanilla marker](#the-vanilla-marker). So with Hub set to Vanilla, a loading screen with your songs starts with up to 3 seconds without music. Combat Music Hold, Horde Music Hold, and Event Music Hold also keep combat, horde, and event music going for a few seconds, so a short lull does not switch the music at once.
 
 ## Choosing what plays
 

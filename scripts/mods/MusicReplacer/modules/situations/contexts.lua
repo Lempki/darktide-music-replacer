@@ -5,8 +5,9 @@
 -- Fields:
 --	* id: the context's name, which is also its audio folder's name and its setting's "source_" suffix.
 --	* own_settings: true when its choice is a dropdown of its own, not one of the situations the Situation dropdown offers.
---	* silences: the game's state group that plays this context's own music, forced to "None" while a custom song plays.
---	  Combat music and the exploration music events are silenced for every context, so they are not listed.
+--	* silences: the game's state group that carries this context, forced to "None" while its custom song plays, or waits to.
+--	  Every custom song silences music_combat and the exploration music events too.
+--	  So music_combat is listed only where it carries the context.
 --	* priority: its rank among the mission contexts, lowest first, matching the order context.lua resolves them in.
 --	  A ranked context set to Skip leaves the ranking, so context.lua resolves the one below it instead.
 --	* resume: "always" when its song continues whenever it returns, "sequence" when only within one horde, fight, or event.
@@ -33,10 +34,10 @@ Contexts.list = {
 	{ id = "mission_briefing", silences = "music_game_state", loading_screen = true },
 	{ id = "mission_intro", silences = "music_game_state" },
 	{ id = "explore", priority = 1, resume = "always" },
-	{ id = "combat", priority = 2, resume = "always" },
-	{ id = "horde", priority = 3, resume = "sequence" },
-	{ id = "boss_near", priority = 4, resume = "sequence", fallback = "boss" },
-	{ id = "boss", priority = 5, resume = "sequence" },
+	{ id = "combat", silences = "music_combat", priority = 2, resume = "always" },
+	{ id = "horde", silences = "music_combat", priority = 3, resume = "sequence" },
+	{ id = "boss_near", silences = "music_combat", priority = 4, resume = "sequence", fallback = "boss" },
+	{ id = "boss", silences = "music_combat", priority = 5, resume = "sequence" },
 	{ id = "event", silences = "music_objective", priority = 6, resume = "sequence" },
 	{ id = "last_stand", silences = "music_objective", priority = 7 },
 	-- While you spectate, you take no part in the mission, so Spectating ranks above every mission situation.
@@ -53,9 +54,9 @@ Contexts.list = {
 	{ id = "mortis_trials_break", priority = 1, resume = "always" },
 	-- An Expedition rates its fights, safe rooms, and extraction instead of hordes and bosses.
 	-- Its fights and safe rooms take turns with explore like combat and explore, and its extraction is a finale like an event.
-	{ id = "expedition_combat", priority = 2, resume = "always" },
-	{ id = "expedition_safe_room", priority = 1, resume = "always" },
-	{ id = "expedition_extraction", priority = 6 },
+	{ id = "expedition_combat", silences = "music_combat", priority = 2, resume = "always" },
+	{ id = "expedition_safe_room", silences = "music_combat", priority = 1, resume = "always" },
+	{ id = "expedition_extraction", silences = "music_combat", priority = 6 },
 	-- Meat Grinder is where players try out loadouts and songs, so its choice has a dropdown of its own.
 	{ id = "meat_grinder", own_settings = true },
 }

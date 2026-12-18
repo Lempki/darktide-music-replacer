@@ -991,6 +991,25 @@ local function replay_current_context()
 	play_context(current_context, true)
 end
 
+-- True when `context_name` plays a custom song or silence once it takes over, by its choice and its listed files.
+-- A folder with a Vanilla marker counts as neither, since its pick is only drawn then.
+local function will_silence_game_music(context_name)
+	local source = source_of(context_name)
+	if source ~= "custom" then
+		return source == "silence"
+	end
+
+	local folder = folder_for(context_name)
+	return AudioClient.available() and not gave_up[folder] and Library.has_files(folder) and not Library.has_vanilla_marker(folder)
+end
+
+-- Silences the game's own music for the pending change through its wait, so that music does not play until the song starts.
+-- A change that turned back, or that brings the game's music, leaves nothing silenced for it.
+local function silence_for_pending_change()
+	local is_waiting = has_pending_change and pending_context ~= nil and pending_context ~= current_context
+	Suppression.prepare(is_waiting and will_silence_game_music(pending_context) and pending_context or nil)
+end
+
 Context.on_change(function(new_context, old_context, boss_breed)
 	-- Boss events still arrive while the mod is off, since they are not hooks. Turning it back on catches up anyway.
 	if not enabled then
@@ -1008,6 +1027,8 @@ Context.on_change(function(new_context, old_context, boss_breed)
 	pending_context = new_context
 	debounce_elapsed = 0
 	has_pending_change = true
+	-- It does not wait for the next update, so the game's state is silenced in the same update that set it.
+	silence_for_pending_change()
 end)
 
 -- ###########################################################################
@@ -2214,6 +2235,8 @@ mod.update = function(dt)
 	end
 
 	if enabled then
+		-- Whether the pending situation plays a custom song can change during its wait, as with its setting or the audio output.
+		silence_for_pending_change()
 		VanillaVolume.update(dt, mod:get("vanilla_music_volume") / 100)
 	end
 end
