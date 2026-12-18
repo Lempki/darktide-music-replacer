@@ -588,6 +588,15 @@ return {
 						unit_text = "percent_unit",
 					},
 					{
+						setting_id = "vanilla_music_volume",
+						type = "numeric",
+						tooltip = "vanilla_music_volume_tooltip",
+						default_value = 100,
+						range = { 0, 100 },
+						decimals_number = 0,
+						unit_text = "percent_unit",
+					},
+					{
 						setting_id = "lowered_volume",
 						type = "numeric",
 						tooltip = "lowered_volume_tooltip",

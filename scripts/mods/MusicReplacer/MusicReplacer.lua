@@ -4,6 +4,7 @@ local mod = get_mod("MusicReplacer")
 local Contexts = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/contexts")
 local Context = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/context")
 local Suppression = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/suppression")
+local VanillaVolume = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/vanilla_volume")
 local Library = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/songs/library")
 local Playlist = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/songs/playlist")
 local OverrideFolders = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/songs/override_folders")
@@ -1664,6 +1665,7 @@ Messages.init({
 
 -- Raw state transitions, the silencing, and sound events go to the detailed log.
 Suppression.init(log_detail)
+VanillaVolume.init(log_detail)
 EventProbe.init(log_detail)
 MissionProbe.init(log)
 Bosses.init(log)
@@ -1975,6 +1977,7 @@ mod.on_disabled = function(initial_call)
 	playing_track = nil
 	paused = false
 	hand_back()
+	VanillaVolume.restore()
 	-- DMF disables the hooks while the mod is off, so a level can end unseen, and its cutscene music and groups of enemies with it.
 	Suppression.forget_cutscene_music()
 	Hordes.forget()
@@ -2209,6 +2212,10 @@ mod.update = function(dt)
 			commit_pending_context()
 		end
 	end
+
+	if enabled then
+		VanillaVolume.update(dt, mod:get("vanilla_music_volume") / 100)
+	end
 end
 
 -- Each shutdown step runs on its own, so one that fails cannot leave the others undone.
@@ -2234,6 +2241,7 @@ mod.on_unload = function(exit_game)
 	-- The reloaded mod reads the game's states again on its first tick.
 	if not exit_game then
 		shut_down("the silencing", Suppression.release)
+		shut_down("the game's music volume", VanillaVolume.restore)
 	end
 
 	DiagnosticLog.close()

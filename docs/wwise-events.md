@@ -79,6 +79,14 @@ Each line below shows up in the log with Detailed Logging on.
 
 A silenced state does not show up as a `[raw]` line, since the `[raw]` lines always show the game's values. An exploration music event that fires while the mod is not silencing the game's music is not stopped, so the game's music plays as usual.
 
+## How the mod sets its volume
+
+The game's Music slider sets the global Wwise parameter `options_music_slider`, from 0 to 100, as the slider moves and once at launch from the saved slider. At 0 the game's music is silent. Wwise takes a new value on its next update.
+
+While the mod is on, it holds the parameter at the slider's value times [Vanilla Music Volume](settings.md#volume), also while your songs or silence play. The game's music fades out under a song that takes over, so its tail keeps that level instead of jumping up. The mod reads the slider from the game's settings, and plays your songs by that value, so the parameter changes only the game's music. Each update compares the parameter Wwise holds with the value it should have, so a value the game sets itself, as when the slider moves, is replaced on the mod's next update. Turning the mod off, or reloading it, sets the parameter back to the slider's value.
+
+With Detailed Logging on, `[vanilla] the game's music plays at 50% of the Music slider` shows after the mod starts to lower the game's music, and after each change of Vanilla Music Volume. The line waits until the setting has stayed the same for a second, so a drag logs the value it ends on, not every percent it passes.
+
 ## Holds and bosses
 
 These lines also show up with Detailed Logging on:

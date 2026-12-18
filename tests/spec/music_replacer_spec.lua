@@ -877,6 +877,65 @@ describe("MusicReplacer.lua voice chat", function()
 	end)
 end)
 
+describe("MusicReplacer.lua vanilla music volume", function()
+	local function music_parameter(harness)
+		return harness.engine.wwise_parameters.options_music_slider
+	end
+
+	it("holds the game's music at the Vanilla Music Volume while it plays, and while your songs or silence play over it", function()
+		local harness = in_hub(nil, { settings = { vanilla_music_volume = 50 } })
+		assert_equal(harness:playing() ~= nil, true)
+		assert_equal(music_parameter(harness), 50)
+
+		harness:set_setting("source_hub", "game")
+		harness:tick(0)
+		assert_equal(music_parameter(harness), 50)
+
+		harness:set_setting("source_hub", "silence")
+		harness:tick(0)
+		assert_equal(music_parameter(harness), 50)
+	end)
+
+	it("lowers the game's music for a Vanilla marker and for an empty folder", function()
+		local marker = in_hub({ hub = { { name = "vanilla" } } }, { settings = { vanilla_music_volume = 40 } })
+		assert_equal(music_parameter(marker), 40)
+
+		local empty = in_hub({}, { settings = { vanilla_music_volume = 40 } })
+		assert_equal(music_parameter(empty), 40)
+	end)
+
+	it("follows a change of the Vanilla Music Volume at once", function()
+		local harness = in_hub(nil, { settings = { source_hub = "game" } })
+		assert_equal(music_parameter(harness), 100)
+
+		harness:set_setting("vanilla_music_volume", 25)
+		harness:tick(0)
+		assert_equal(music_parameter(harness), 25)
+	end)
+
+	it("sets the game's music back to the slider's level when turned off, and lowers it again when turned back on", function()
+		local harness = in_hub(nil, { settings = { vanilla_music_volume = 50, source_hub = "game" } })
+		assert_equal(music_parameter(harness), 50)
+
+		harness.mod.on_disabled(false)
+		assert_equal(music_parameter(harness), 100)
+		harness:tick(0)
+		assert_equal(music_parameter(harness), 100)
+
+		harness.mod.on_enabled(false)
+		harness:tick(0)
+		assert_equal(music_parameter(harness), 50)
+	end)
+
+	it("sets the game's music back to the slider's level on a mod reload", function()
+		local harness = in_hub(nil, { settings = { vanilla_music_volume = 50, source_hub = "game" } })
+		assert_equal(music_parameter(harness), 50)
+
+		harness.mod.on_unload(false)
+		assert_equal(music_parameter(harness), 100)
+	end)
+end)
+
 describe("MusicReplacer.lua spectating", function()
 	-- Stands in for the game's camera, which follows a teammate while you spectate.
 	-- Returns a function that starts or stops spectating and ticks once.

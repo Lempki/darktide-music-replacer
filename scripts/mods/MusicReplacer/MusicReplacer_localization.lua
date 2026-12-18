@@ -204,6 +204,14 @@ local strings = {
 		en = "How loud your songs play, on top of the game's master and music volume.\n\n" ..
 			"At " .. highlight("100%%") .. " they play as loud as the files themselves. The game's music is not affected.",
 	},
+	vanilla_music_volume = {
+		en = "Vanilla Music Volume",
+	},
+	vanilla_music_volume_tooltip = {
+		en = "How loud the game's own music plays, as a share of the game's music volume, whenever it plays: " ..
+			"in a situation set to Vanilla, for a Vanilla marker, or with an empty folder.\n\n" ..
+			"At " .. highlight("100%%") .. " the game's music plays as loud as the game's music volume sets it. Your songs are not affected.",
+	},
 	lowered_volume = {
 		en = "Lowered Volume",
 	},

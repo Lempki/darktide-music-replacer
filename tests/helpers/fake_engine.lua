@@ -29,7 +29,7 @@ local function new_wwise_game_sync_manager(engine)
 
 	local states = setmetatable({}, { __index = function() return DEFAULT_GROUP_STATE end })
 
-	engine.wwise_game_sync = setmetatable({ _wwise_state_group_states = states }, { __index = Manager })
+	engine.wwise_game_sync = setmetatable({ _wwise_state_group_states = states, _wwise_world = {} }, { __index = Manager })
 
 	return Manager
 end
@@ -192,6 +192,9 @@ function FakeEngine.new(options)
 		messages = {},
 		event_listeners = {},
 		wwise_calls = {},
+		-- The game sets its Music slider's parameter from the saved slider at boot.
+		wwise_parameters = { options_music_slider = (options.user_settings or {}).options_music_slider or 100 },
+		parameter_calls = {},
 		started_events = {},
 		stopped_events = {},
 		modules = options.modules or {},
@@ -215,6 +218,10 @@ function FakeEngine.new(options)
 		set_state = function(group_name, state)
 			engine.wwise_calls[#engine.wwise_calls + 1] = { group_name, state }
 		end,
+		set_parameter = function(name, value)
+			engine.parameter_calls[#engine.parameter_calls + 1] = { name, value }
+			engine.wwise_parameters[name] = value
+		end,
 	}
 
 	Managers = {
@@ -232,6 +239,9 @@ function FakeEngine.new(options)
 		end,
 		stop_event = function(_, playing_id)
 			engine.stopped_events[#engine.stopped_events + 1] = playing_id
+		end,
+		get_global_parameter = function(_, name)
+			return engine.wwise_parameters[name]
 		end,
 	}
 
@@ -275,6 +285,7 @@ function FakeEngine.new(options)
 	Mods = { lua = options.lua or {} }
 
 	package.loaded[WWISE_GAME_SYNC_MANAGER] = new_wwise_game_sync_manager(engine)
+	Managers.wwise_game_sync = engine.wwise_game_sync
 
 	-- The game's combat state group class, with the methods the mod hooks.
 	-- _default_wwise_state follows the game's order, boss before horde before combat, from the music parameters it is given.

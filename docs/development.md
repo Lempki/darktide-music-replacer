@@ -143,6 +143,7 @@ darktide-music-replacer/
 │       │   ├── spectating.lua           # Tells whether you spectate, from the game's camera, and whom it shows.
 │       │   ├── watched_player.lua       # Finds the player whose fight the mod follows, which is the one the camera follows.
 │       │   ├── suppression.lua          # Silences the game's music while a custom track plays.
+│       │   ├── vanilla_volume.lua       # Sets how loud the game's music plays, through the Wwise parameter of its Music slider.
 │       │   └── resume_points.lua        # Remembers where interrupted songs stopped, until the next loading screen.
 │       ├── songs/
 │       │   ├── library.lua              # Keeps each context's file list, and checks which files can play.
