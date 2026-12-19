@@ -35,8 +35,9 @@ Four groups matter most for music: `music_game_state`, `music_zone`, `music_comb
 
 The tables below list every value of each group:
 
-* The game lists its values in `scripts/settings/wwise_game_sync/wwise_game_sync_settings.lua`. An asterisk marks a value, or a range of values, that the game sets without listing it there.
-* Where the game lists values that its Lua code never sets, the last row of the table names them.
+* The game has its own list of values, in `scripts/settings/wwise_game_sync/wwise_game_sync_settings.lua`.
+* An asterisk (\*) after a value, or after a range of values, means that the game sets it but leaves it out of that list.
+* Where the list has values that the game's Lua code never sets, the last row of the table names them.
 
 ### `music_game_state`
 
@@ -79,7 +80,7 @@ The hub or the mission's area. [game-internals.md](game-internals.md#zones) name
 | `operations`\* | No Man's Land. |
 | `horde_mode`\* | Mortis Trials. |
 | `expeditions`\* | Expeditions. |
-| `shooting_range`\* | Meat Grinder. The game sends it to Wwise past its own list of states, so the `[raw]` lines show `None` there. |
+| `shooting_range`\* | The Meat Grinder. The game sends it to Wwise past its own list of states, so the `[raw]` lines show `None` there. |
 | `None` | Outside a level, and in Rolling Steel, Basic Training, and Advanced Training. |
 | `zone_7` | Listed, but never set by the game's Lua code. |
 

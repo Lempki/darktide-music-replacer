@@ -14,28 +14,32 @@ The name and the rest of the line come from the game's own mission template. The
 
 ## Zones
 
-`music_zone` names the area a mission takes place in, with its own music in the game.
+`music_zone` names the area a mission takes place in.
+
+An asterisk (\*) after a value means that the game sets it but leaves it out of its own list of values, as in the tables of [wwise-events.md](wwise-events.md#the-games-state-groups).
 
 | `music_zone` | Area |
 |---|---|
 | `prologue` | Tancred Bastion, the prologue |
-| `hub` | The Mourningstar |
+| `hub` | The Mourningstar, also in the prologue |
 | `zone_1` | Transit Hub HL-16-11, "Chasm Terminus" |
 | `zone_2` | Habzone HL-18-66, "The Torrent" |
-| `zone_2_depths` | Spillway's area |
-| `zone_twins` | The Torrent, for The Orthus Offensive |
+| `zone_2_depths`\* | Spillway's area |
+| `zone_twins`\* | The Torrent, for The Orthus Offensive |
 | `zone_3` | Manufactory HL-17-36, "Metalfab 36" |
 | `zone_4` | Freight Port HL-32-2, "Hourglass" |
 | `zone_5` | Habzone HL-19-24, "Throneside" |
 | `zone_6` | Habzone HL-70-04, "The Carnival" |
-| `zone_8` | Inter-Zone Void Sector Omega-12 |
-| `operations` | Operations, except for Rolling Steel |
-| `horde_mode` | Mortis Trials |
-| `expeditions` | Expeditions |
+| `zone_7` | None, since the game lists this value but its Lua code never sets it |
+| `zone_8`\* | Inter-Zone Void Sector Omega-12 |
+| `operations`\* | No Man's Land, and not Rolling Steel, the other Operation |
+| `horde_mode`\* | Mortis Trials |
+| `expeditions`\* | Expeditions |
+| `shooting_range`\* | The Meat Grinder, where the `[raw]` lines show `None`, as [its section](#the-meat-grinder) explains |
 
 ## Missions
 
-The mission line names a mission by its code. These are the in-game names of the ordinary missions, which Havoc plays too, by area.
+The mission line names a mission by its code. These are the in-game names of the missions, by area. The game's Havoc settings list all of them but The Orthus Offensive, Spillway, Dark Communion, and the two Operations. The hub, the prologue, the training areas, Mortis Trials, and Expeditions have [notes](#missions-and-modes-with-notes) of their own.
 
 | Code | In-game name | `mission_type` | `music_zone` |
 |---|---|---|---|
@@ -66,22 +70,74 @@ The mission line names a mission by its code. These are the in-game names of the
 
 ## Missions and modes with notes
 
-| Mission | Notes |
-|---|---|
-| `prologue` | Tancred Bastion, the prologue a new character plays, with `game_mode_name` `prologue` and the zone `prologue`. It scripts its music through `music_objective`, with `prologue_explore`, `prologue_combat`, and `prologue_end_event`, so most of it resolves to `event`. The `event\prologue\` override folder covers every event in the prologue, and `event\prologue_explore\`, `event\prologue_combat\`, and `event\prologue_end_event\` cover its parts. Its cutscenes start music events of their own, which the mod stops once a custom song takes over after one. |
-| `hub_ship` | The hub, the Mourningstar. `wwise_state` is `hub`. |
-| `tg_shooting_range` | The training area that Meat Grinder runs in. Its template has `game_mode_name = "shooting_range"`, `mechanism_name = "onboarding"`, and no `wwise_state`, so `music_zone` reads `None` there. The mod tells Meat Grinder apart from a mission by this name. Its Meat Grinder settings then decide what it resolves: `meat_grinder`, the situation One Situation picks, or the mission situations. |
-| `om_basic_combat_01` | The Psykhanium's Basic Training and Advanced Training, which load this one mission with a different starting scenario. Its template has `game_mode_name = "training_grounds"` and `mechanism_name = "onboarding"`. It runs in the same level as Meat Grinder and reports no zone. It counts as a zoneless mission, so the `explore` and `combat` folders play, not `meat_grinder`. |
-| `psykhanium` | Mortis Trials. `mission_type` is `horde`, and `game_mode_name` is `survival`. Its `music_zone` is `horde_mode` from the briefing until after the win. Waves set `music_objective` to `horde_mode_wave`, objective rounds to `horde_mode_objective`, the last wave to `horde_mode_wave_last`, and the win to `horde_mode_win`. It is `None` between them. Each of these values resolves to `mortis_trials_wave`, and `None` resolves to `mortis_trials_break`. The mod recognizes Mortis Trials by its zone, and by `game_mode_name` for the `mortis_trials` override folders. |
-| `km_enforcer_twins` | The Orthus Offensive, the Karnak Twins mission, with a zone of its own. Each fight with the Twins sets `music_objective` to `twins_event`, and the final fight with both of them to `kill_event_2`. All of them resolve to `event`. A short cutscene before the final fight resolves to `cutscene`. |
-| `exp_wastes` | Expeditions. `mission_type` is `expeditions`, `game_mode_name` is `expedition`, and its zone is `expeditions`. While its heat is on, it reports combat states of its own, which resolve to `expedition_combat`, `expedition_safe_room`, and `expedition_extraction`, and no horde or boss. While its heat is off, it reports the ordinary combat states. The game's music for an Expedition sets no `music_objective`. |
-| `op_train`, `op_no_mans_land` | Operations. Their `mission_type` is `operations`, which the mod uses to treat the whole mission as one `event`. Rolling Steel sets `music_objective` to `operation_stage_1` to `_4`, and goes back and forth between stages 1 and 2, sometimes within a second, before it moves on to 3 and 4. No Man's Land sets `operation_2_stage_1` to `_4`, one after another, several minutes each. Both end with `escape_event`, the same value an ordinary mission's escape sets. |
+### The prologue
+
+The code is `prologue`. Tancred Bastion is the prologue that a new character plays, with `game_mode_name` `prologue` and the zone `prologue`.
+
+Its objectives set `music_objective` to `prologue_explore`, `prologue_combat`, and `prologue_end_event`, so most of it resolves to `event`. The `event\prologue\` override folder covers every event in the prologue, and `event\prologue_explore\`, `event\prologue_combat\`, and `event\prologue_end_event\` cover its parts.
+
+Its cutscenes start music events of their own, which the mod stops once a custom song takes over after one.
+
+### The Mourningstar
+
+The code is `hub_ship`, and the zone is `hub`. The prologue has two versions of the Mourningstar with codes of their own, `om_hub_01` and `om_hub_02`, whose `game_mode_name` is `prologue_hub`. Their zone is `hub` too, so they resolve to `hub`.
+
+### The Meat Grinder
+
+The code is `tg_shooting_range`, the training area that the Meat Grinder runs in. Its template has `game_mode_name = "shooting_range"`, `mechanism_name = "onboarding"`, and no `wwise_state`. The game sets the zone to `shooting_range` there, but sends it straight to Wwise, so the `[raw]` lines show `None`.
+
+The mod tells the Meat Grinder apart from a mission by its code. Its Meat Grinder settings then decide what it resolves: `meat_grinder`, the situation One Situation picks, or the mission situations.
+
+### Basic Training and Advanced Training
+
+The code is `om_basic_combat_01`. The Psykhanium's Basic Training and Advanced Training load this one mission with a different starting scenario. Its template has `game_mode_name = "training_grounds"` and `mechanism_name = "onboarding"`.
+
+It runs in the same level as the Meat Grinder and reports no zone. It counts as a zoneless mission, so the `explore` and `combat` folders play, not `meat_grinder`.
+
+### Mortis Trials
+
+The code is `psykhanium`. `mission_type` is `horde`, and `game_mode_name` is `survival`. Its `music_zone` is `horde_mode` from the briefing until after the win.
+
+`music_objective` follows the waves:
+
+| `music_objective` | When | Resolves to |
+|---|---|---|
+| `horde_mode_wave` | A wave | `mortis_trials_wave` |
+| `horde_mode_objective` | An objective round | `mortis_trials_wave` |
+| `horde_mode_wave_last` | The last wave | `mortis_trials_wave` |
+| `horde_mode_win` | The win | `mortis_trials_wave` |
+| `None` | Between them | `mortis_trials_break` |
+
+The mod recognizes Mortis Trials by its zone, and by `game_mode_name` for the `mortis_trials` override folders.
+
+### The Orthus Offensive
+
+The code is `km_enforcer_twins`. The Karnak Twins mission has a zone of its own, `zone_twins`.
+
+Each fight with the Twins sets `music_objective` to `twins_event`, and the final fight with both of them to `kill_event_2`. All of them resolve to `event`. A short cutscene before the final fight, `traitor_captain_intro`, resolves to `cutscene`.
+
+### Expeditions
+
+The code is `exp_wastes`. `mission_type` is `expeditions`, `game_mode_name` is `expedition`, and the zone is `expeditions`.
+
+While its heat is on, an Expedition reports combat states of its own, which resolve to `expedition_combat`, `expedition_safe_room`, and `expedition_extraction`, and no horde or boss. While its heat is off, it reports the ordinary combat states. None of its objectives sets `music_objective`, which stays `None`.
+
+### Operations
+
+The codes are `op_train` for Rolling Steel and `op_no_mans_land` for No Man's Land. Their `mission_type` is `operations`, which the mod uses to treat the whole mission as one `event`.
+
+* Rolling Steel sets `music_objective` to `operation_stage_1` to `_4`. It goes back and forth between stages 1 and 2, sometimes within a second, before it moves on to 3 and 4.
+* No Man's Land sets `operation_2_stage_1` to `_4`, one after another, several minutes each.
+
+Both end with `escape_event`, the same value an ordinary mission's escape sets.
 
 ## Game modes and early mission names
 
-Havoc plays the ordinary missions and reports nothing of its own to the music. The mission line, the zone, and every music state are the same as in an ordinary run, and `circumstance` stays `None`. The game keeps Havoc's own data in its difficulty manager, which is how the mod tells a Havoc run apart for the `havoc` override folders. With Detailed Logging on, the log says `[mission] game mode: <mode>` when the mode changes: `havoc` once a Havoc run starts, `expeditions` in an Expedition, `mortis_trials` in Mortis Trials, and `ordinary` after any of them.
+Havoc plays the ordinary missions and has no music state of its own, so the mission line and the zone are the same as in an ordinary run. The game keeps Havoc's own data in its difficulty manager, which is how the mod tells a Havoc run apart for the `havoc` override folders. A Havoc run's circumstances are part of that data too. The `circumstance` group does not read them, since it only takes the circumstance that the mission itself has.
 
-The level names its mission only seconds before the briefing ends. The game's mechanism data names it earlier, once the client has joined the mission server, before the level loads. On the way into a mission, the mod reads the mission and its game mode from there, so override folders apply on the preparation screen and in the briefing too. With Detailed Logging on, the log then says, for example, `[mission] heading to exp_wastes, game mode: expeditions`. Havoc is only known once the mission has loaded, since its data arrives with the level.
+With Detailed Logging on, the log says `[mission] game mode: <mode>` when the mode changes: `havoc` once a Havoc run starts, `expeditions` in an Expedition, `mortis_trials` in Mortis Trials, and `ordinary` after any of them.
+
+The level names its mission only seconds before the briefing ends. The game's mechanism data names it earlier, once the client has joined the mission server, before the level loads. On the way into a mission, the mod reads the mission and its game mode from there, so override folders apply on the preparation screen and in the briefing too. With Detailed Logging on, the log then says, for example, `[mission] heading to exp_wastes, game mode: expeditions`. The mod only knows a Havoc run once the mission has loaded, since the difficulty manager it reads comes with the level.
 
 ## Moving between the hub, missions, and menus
 
@@ -93,7 +149,7 @@ The level names its mission only seconds before the briefing ends. The game's me
 
 ## Reading the game's source
 
-The public repository `Aussiemon/Darktide-Source-Code` holds the game's Lua, which is where most fields and values above come from. The rest, such as the Basic Training row, are observations from play.
+The public repository `Aussiemon/Darktide-Source-Code` holds the game's Lua, which is where most fields and values above come from. The rest, such as the in-game names and how long a state lasts, are observations from play.
 
 * `scripts/managers/wwise_game_sync/wwise_game_sync_manager.lua` sets each music state group on every tick.
 * `scripts/managers/wwise_game_sync/wwise_state_groups/` holds one file per state group. `wwise_state_group_zone.lua` takes the current mission's `wwise_state`, and `wwise_state_group_game.lua` maps the game's state to the `music_game_state` values.
