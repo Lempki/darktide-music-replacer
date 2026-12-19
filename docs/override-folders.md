@@ -23,16 +23,16 @@ The mod does not create these folders, so make the ones you want. Their names ar
 Every folder except `menu`, `title_screen`, `character_select`, `hub`, `loading`, and `cutscene` can hold these. Those six belong to no one mission, so the mod never looks for a mission's code or a game mode in them, even while the game already or still names a mission:
 
 * The mission's code, such as `spillway` or `km_enforcer_twins`. [Missions](#missions) lists every mission with its in-game name and folder name.
-* The mission's circumstance, by the name the game's music uses for it, which [Circumstances](#circumstances) lists. A circumstance applies once the mission has loaded.
-* The event's intensity, `high_intensity` or `low_intensity`, in `event` and `mortis_trials_wave` only. Kill, demolition, and carrying objectives start high, and hacking and collecting objectives start low. Every objective turns high while its progress moves on, and low a while after its progress stops, sooner while a decoder is blocked. Event turns low only once low has lasted Intensity Hold in Event Music, and keeps the last intensity until the event is over.
-* The horde's intensity, `high_intensity` or `low_intensity`, in `horde` only. With Horde Detection set to Like the Game, the game reports a horde at high intensity with 10 or more enemies in the level after your team, and at low intensity with 5 to 9, as it thins out. With Enemies Near, a horde is at high intensity from High Intensity Enemies near you, and at low intensity with fewer. Horde turns low only once low has lasted Intensity Hold in Horde Music, and keeps the last intensity until it is over.
+* The mission's circumstance, by the name the game sets for it, which [Circumstances](#circumstances) lists. A circumstance applies once the mission has loaded.
+* The event's intensity, `high_intensity` or `low_intensity`, in `event` and `mortis_trials_wave` only. [Event Music](settings.md#event-music) explains when an event is at high and at low intensity.
+* The horde's intensity, `high_intensity` or `low_intensity`, in `horde` only. [Horde Music](settings.md#horde-music) explains when a horde is at high and at low intensity.
 * The game mode: `havoc`, `expeditions`, or `mortis_trials`.
 
 These folders can also hold the game's name for a moment inside them:
 
 | Folder | Names | When they play |
 |---|---|---|
-| `event` | The kind of event: `kill_event`, `kill_event_2`, `kill_event_3`, `twins_event`, `fortification_event`, `hacking_event`, `scanning_event`, `collect_event`, `demolition_event`, `escape_event`, `gauntlet_event`, `end_event`, `control_mission`, `progression_stage_1` to `_4`, `progression_stage_3b`, or `progression2_stage_1` to `_4`. Clandestium Gloriana has `progression_stage_3b` as its third stage, in place of `progression_stage_3`. In the prologue, `prologue_explore`, `prologue_combat`, or `prologue_end_event`. In an Operation, its stage: `operation_stage_1` to `_4` in Rolling Steel and `operation_2_stage_1` to `_4` in No Man's Land. | During that kind of event. |
+| `event` | The kind of event, which [Event kinds](#event-kinds) lists. | During that kind of event. |
 | `boss_near` | The same names as `boss`, and with Boss Music for Daemonhosts on, also `chaos_mutator_daemonhost`, which shows no HP bar. With the folder empty, it looks for the same names inside `boss`, such as `boss\chaos_spawn\`. | While that boss is near. With several, the one that came near first, until it is gone or far enough away. |
 | `boss` | `chaos_spawn`, `chaos_beast_of_nurgle`, `chaos_plague_ogryn`, `chaos_ogryn_houndmaster`. With Boss Music for Captains on, also `renegade_captain`, `cultist_captain`, `renegade_twin_captain`, `renegade_twin_captain_two`. With Boss Music for Daemonhosts on, also `chaos_daemonhost` and `chaos_daemonhost_torment`. | While that boss is in the fight. With several, the one that came first, until it dies or despawns, so bosses that come back to back do not change the music each time. |
 | `hub` | `mission_ready` | While your party is matchmaking, from choosing a mission until it starts. |
@@ -42,31 +42,82 @@ These folders can also hold the game's name for a moment inside them:
 | `mortis_trials_wave` | `horde_mode_wave`, `horde_mode_objective`, `horde_mode_wave_last`, `horde_mode_win` | During a wave, an objective round, the last wave, or the final win. |
 | `expedition_combat` | `low_combat`, `med_combat`, `high_combat` | At that fight level, which follows how alert the enemy is. The level can change during a fight, which switches the song, and a level that comes back continues its song. |
 
-## Circumstances
+### Event kinds
 
-A circumstance's folder is named after the value the game sets for it in its music states. Several circumstances share one value:
-
-| Folder name | Circumstances |
+| Folder name | Where the event is |
 |---|---|
-| `darkness_01` | Power Supply Interruption, alone or with another condition, such as Hunting Grounds (Power Supply Interruption), and some Expedition conditions |
-| `hunting_grounds_01` | Hunting Grounds, alone or with another condition other than Power Supply Interruption, Inferno, or Cartel's Favours |
-| `ventilation_purge_01` | Ventilation Purge and Pox Gas, alone or with another condition, and Cartel's Favours with another condition other than Power Supply Interruption |
-| `ember_01` | Inferno, alone or with another condition, such as Hunting Grounds |
-| `nurgle_manifestation_01` | Heretical Disruption |
-| `assault_01` | Assault |
-| `dawn_01` | Two Expedition conditions, `exps_dawn` and `exps_dawn_au` in the game's code |
-| `more_hordes_01`, `more_monsters_01`, `more_specials_01`, `more_witches_01`, `noir_01` | The conditions that have the same names in the game's code |
+| `kill_event`, `fortification_event`, `hacking_event`, `scanning_event`, `collect_event`, `demolition_event`, `gauntlet_event` | Three or more missions each. |
+| `escape_event` | The escape at the end of a mission or an Operation. |
+| `twins_event` | The fights with the Twins in The Orthus Offensive before the final one, and an ambush by one of the Twins in another mission. |
+| `kill_event_2` | The final fight with both Twins in The Orthus Offensive. |
+| `kill_event_3` | The end event of Spillway. |
+| `progression_stage_1` to `_4` | The stages of an event in Warren 6-19, Relay Station TRS-150, and Clandestium Gloriana, which has `progression_stage_3b` in place of `progression_stage_3`. |
+| `progression2_stage_1` to `_4` | The stages of the end event in Dark Communion. |
+| `end_event` | One objective in Excise Vault Spireside-13. |
+| `control_mission` | One objective in Dark Communion, and three that every mission shares. |
+| `prologue_explore`, `prologue_combat`, `prologue_end_event` | The parts of the prologue. |
+| `operation_stage_1` to `_4` | The stages of Rolling Steel. |
+| `operation_2_stage_1` to `_4` | The stages of No Man's Land. |
 
-Every other circumstance sets no name, so no folder applies to it. Shock Troop Gauntlet, Engagement Zone, and Cartel's Favours set none on their own. Havoc's own conditions set none either, since the game keeps them apart from the mission's circumstance. With Debug Overlay on, the Looks for row shows the name a mission's circumstance sets.
+Both Operations end with an `escape_event`, the same kind every mission's escape has. So `event\escape_event\` plays at the end of Rolling Steel and No Man's Land too, ahead of `event\op_train\` and `event\op_no_mans_land\`.
+
+## Which one plays
+
+A folder's name can also join several names with `+`, such as `chaos_spawn+havoc`, as [Combining names](#combining-names) explains. When several folders apply, the most specific one that has songs wins:
+
+1. A folder that combines more names wins over one with fewer, so `chaos_spawn+havoc` wins over both `chaos_spawn` and `havoc`.
+2. Between folders with as many names, the one with the more specific name wins. The moment's name comes first, then the event's or the horde's intensity, the mission's code, the circumstance, and the game mode. So `chaos_spawn` wins over `spillway`, and `spillway` wins over `havoc`.
+3. Between two combined folders with as many names, their most specific names are compared first, then the next ones. So `chaos_spawn+spillway` wins over `chaos_spawn+havoc`.
+
+The names inside `menu` have an order of their own, which [Menus](#menus) lists.
+
+An override folder with no songs is skipped, so the next one that applies plays, or else its parent folder, or else the game's music. A [Vanilla marker](../README.md#the-vanilla-marker) or a [Silence marker](../README.md#the-silence-marker) counts as a song here, so an override folder that holds only a marker keeps the game's music, or silence, for its moment.
+
+### When the folder switches
+
+The music switches within half a second once another override applies, for example when the first boss to come near is gone while another is still near, or when an event moves on to its escape.
+
+When the situation switches back to a folder it already played, its song continues where it stopped, as long as Resume Songs is on. Rolling Steel goes back and forth between its first two stages, so each stage's folder keeps its own song going. Once the situation changes, other than to Menu, its other folders start with a fresh song the next time. The song that was playing continues as Resume Songs in [Playback](settings.md#playback) explains.
+
+A moment the game names by its screen, such as matchmaking, character creation, or the score screen, keeps its folder for 2 seconds after it ends, since the game passes through another state on the way out.
+
+### On the way into a mission
+
+The mission's code and its game mode apply on the preparation screen and in the briefing. So `mission_briefing\mortis_trials\` plays during the Mortis Trials briefing. Havoc applies only once the mission has loaded, so a `havoc` folder does not apply on the preparation screen or during most of the briefing.
+
+### Trying out a folder
+
+With Debug Overlay on, its Folder row shows the folder that plays, and its Looks for row the override names the moment looks for.
+
+To try out a boss override folder, set Meat Grinder Music to One Situation and pick Boss. While a boss dummy is alive, the folder named after its breed plays, such as `boss\chaos_spawn\`. The Meat Grinder runs no events, waves, or score screens, and belongs to no game mode, so the override folders for those never play there. A folder named after the Meat Grinder's own mission code, `tg_shooting_range`, does.
 
 ## Combining names
 
-A folder's name can join several of the names above with `+`, such as `boss\chaos_spawn+havoc\`, which plays while a Chaos Spawn is the boss in a Havoc run. A combined folder plays only while every one of its names applies, and the order they are written in does not matter. Some more examples:
+A folder's name can join several of the names on this page with `+`, such as `boss\chaos_spawn+havoc\`, which plays while a Chaos Spawn is the boss in a Havoc run. A combined folder plays only while every one of its names applies, and the order they are written in does not matter. Some more examples:
 
 * `explore\spillway+darkness_01\` plays while you explore Spillway with Power Supply Interruption.
 * `event\kill_event+high_intensity\` plays while a kill event runs at high intensity.
 * `explore\havoc+cm_habs\` plays while you explore Hab Dreyko in a Havoc run.
 * `horde\spillway+low_intensity\` plays while a horde in Spillway is at low intensity.
+
+## Circumstances
+
+A mission's circumstance is the condition that the Mission Terminal shows for it. These have a folder name:
+
+| Folder name | In game |
+|---|---|
+| `darkness_01` | Power Supply Interruption |
+| `hunting_grounds_01` | Hunting Grounds |
+| `ventilation_purge_01` | Ventilation Purge and Pox Gas |
+| `ember_01` | Inferno |
+| `nurgle_manifestation_01` | Heretical Disruption |
+| `assault_01` | Assault |
+
+A mission has one of these names at a time. When Hunting Grounds comes together with Power Supply Interruption, Pox Gas, or Inferno, the other one's name applies. So Hunting Grounds (Power Supply Interruption) is `darkness_01`.
+
+A live event's mission has the name of the condition it comes with. For example, Cartel's Favours is `ventilation_purge_01`, since its missions have Pox Gas. Some conditions in Expeditions have the name `darkness_01` or `dawn_01`.
+
+Every other circumstance has no name, such as Shock Troop Gauntlet or Engagement Zone on its own, so no folder applies to it. Havoc's own conditions have none either, since the game keeps them apart from the mission's circumstance. With Debug Overlay on, the Looks for row shows the name that applies.
 
 ## Menus
 
@@ -147,22 +198,4 @@ A mission's folder is named after its code, which the game uses for it internall
 | The Meat Grinder | | `tg_shooting_range` |
 | Basic Training and Advanced Training in the Psykhanium | | `om_basic_combat_01` |
 
-Havoc plays the ordinary missions, so their folders apply there too. For Havoc, Mortis Trials, and Expeditions as a whole, the game mode folders `havoc`, `mortis_trials`, and `expeditions` are simpler.
-
-## Which one plays
-
-When several apply, the most specific one that has songs wins:
-
-1. A folder that combines more names wins over one with fewer, so `chaos_spawn+havoc` wins over both `chaos_spawn` and `havoc`.
-2. Between folders with as many names, the one with the more specific name wins. From the most specific, the names rank: the moment's name, the event's or the horde's intensity, the mission's code, the circumstance, and the game mode. So `chaos_spawn` wins over `spillway`, and `spillway` wins over `havoc`.
-3. Between two combined folders with as many names, their most specific names are compared first, then the next ones. So `chaos_spawn+spillway` wins over `chaos_spawn+havoc`.
-
-An override folder with no songs is skipped, so its parent folder, or the game's music, plays as before. A [Vanilla marker](../README.md#the-vanilla-marker) or a [Silence marker](../README.md#the-silence-marker) counts as a song here, so an override folder that holds only a marker keeps the game's music, or silence, for its moment.
-
-Both Operations end with an `escape_event`, the same kind every mission's escape has. So `event\escape_event\` plays at the end of Rolling Steel and No Man's Land too, ahead of `event\op_train\` and `event\op_no_mans_land\`.
-
-On the way into a mission, the mission's code and its game mode apply on the preparation screen and in the briefing. So `mission_briefing\mortis_trials\` plays during the Mortis Trials briefing. Havoc applies only once the mission has loaded, so a `havoc` folder does not apply on the preparation screen or during most of the briefing.
-
-The music switches within half a second once another override applies, for example when the first boss to come near is gone while another is still near, or when an event moves on to its escape. When the situation switches back to a folder it already played, its song continues where it stopped, as long as Resume Songs is on. Rolling Steel goes back and forth between its first two stages, so each stage's folder keeps its own song going. A new situation starts every folder with a fresh song. A moment the game names by its screen, such as matchmaking, character creation, or the score screen, keeps its folder for 2 seconds after it ends, since the game passes through another state on the way out. With Debug Overlay on, its Folder row shows the folder that plays, and its Looks for row the override names the moment looks for.
-
-To try out a boss override folder, set Meat Grinder Music to One Situation and pick Boss. While a boss dummy is alive, the folder named after its breed plays, such as `boss\chaos_spawn\`. The Meat Grinder runs no events, waves, or score screens, and belongs to no game mode, so the override folders for those never play there. A folder named after the Meat Grinder's own mission code, `tg_shooting_range`, does.
+A mission's folder applies in a Havoc run of that mission too. For Havoc, Mortis Trials, and Expeditions as a whole, the game mode folders `havoc`, `mortis_trials`, and `expeditions` are simpler.

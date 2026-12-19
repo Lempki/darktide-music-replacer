@@ -123,7 +123,7 @@ The last stand and the mission's events. Each objective of a mission can name a 
 | `kill_event` | Killing a target, in `km_enforcer`, `km_heresy`, `km_station`, and `spillway`. |
 | `kill_event_2`\* | The final fight with both Twins, in `km_enforcer_twins`. |
 | `kill_event_3`\* | The end event of `spillway`. |
-| `twins_event`\* | Each of the other fights with the Twins, in `km_enforcer_twins`. |
+| `twins_event`\* | Each of the other fights with the Twins in `km_enforcer_twins`, and an ambush by one of them in another mission. |
 | `fortification_event` | Events in `core_research`, `dm_forge`, `dm_stockpile`, `fm_armoury`, `fm_cargo`, `fm_resurgence`, `km_enforcer`, and `km_heresy`. |
 | `hacking_event` | Events in `cm_habs`, `fm_cargo`, `hm_cartel`, `hm_complex`, `hm_strain`, `km_station`, `lm_cooling`, `lm_rails`, and `lm_scavenge`. |
 | `scanning_event`\* | Events in `cm_archives`, `cm_habs`, and `hm_cartel`. |
@@ -168,16 +168,18 @@ The mission's condition, which the game calls a circumstance. The game lists onl
 
 | Value | When the game sets it |
 |---|---|
-| `darkness_01`\* | Power Supply Interruption, alone or with another condition, and some Expedition conditions. |
-| `hunting_grounds_01`\* | Hunting Grounds, alone or with another condition other than Power Supply Interruption, Inferno, or Cartel's Favours. |
-| `ventilation_purge_01`\* | Ventilation Purge and Pox Gas, alone or with another condition, and Cartel's Favours with another condition other than Power Supply Interruption. |
-| `ember_01`\* | Inferno, alone or with another condition. |
+| `darkness_01`\* | Power Supply Interruption, and some Expedition conditions. |
+| `hunting_grounds_01`\* | Hunting Grounds. |
+| `ventilation_purge_01`\* | Ventilation Purge and Pox Gas. |
+| `ember_01`\* | Inferno. |
 | `nurgle_manifestation_01`\* | Heretical Disruption. |
 | `assault_01`\* | Assault. |
 | `dawn_01`\* | Two Expedition conditions, `exps_dawn` and `exps_dawn_au` in the game's code. |
 | `more_hordes_01`\*, `more_monsters_01`\*, `more_specials_01`\*, `more_witches_01`\*, `noir_01`\* | The conditions that have the same names in the game's code. |
 | `none`\* | The hub's conditions `hub_skulls` and `hub_anniversary`. It is in lower case, unlike `None`. |
 | `None` | Any other condition, no condition, and outside a level. |
+
+When Hunting Grounds comes together with Power Supply Interruption, Pox Gas, or Inferno, the game sets the other one's value. A live event's mission sets the value of the condition it comes with, such as `ventilation_purge_01` for Cartel's Favours, whose missions have Pox Gas.
 
 ### `event_category`
 
@@ -191,7 +193,7 @@ Whether a mission event is a mid event or an end event, as its objective says. T
 
 ### `event_intensity`
 
-How intense a mission's objectives are. The game raises it as an objective moves on, and lowers it over time. [override-folders.md](override-folders.md#folder-names) says which objectives start high and which start low.
+How intense a mission's objectives are. The game raises it as an objective moves on, and lowers it over time. [settings.md](settings.md#event-music) says which objectives start high and which start low.
 
 | Value | When the game sets it |
 |---|---|
