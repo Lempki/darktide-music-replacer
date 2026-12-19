@@ -169,8 +169,8 @@ The mission's condition, which the game calls a circumstance. The game lists onl
 | Value | When the game sets it |
 |---|---|
 | `darkness_01`\* | Power Supply Interruption, alone or with another condition, and some Expedition conditions. |
-| `hunting_grounds_01`\* | Hunting Grounds, alone or with another condition other than Power Supply Interruption or Inferno. |
-| `ventilation_purge_01`\* | Ventilation Purge, Pox Gas, and Cartel's Favours. |
+| `hunting_grounds_01`\* | Hunting Grounds, alone or with another condition other than Power Supply Interruption, Inferno, or Cartel's Favours. |
+| `ventilation_purge_01`\* | Ventilation Purge and Pox Gas, alone or with another condition, and Cartel's Favours with another condition other than Power Supply Interruption. |
 | `ember_01`\* | Inferno, alone or with another condition. |
 | `nurgle_manifestation_01`\* | Heretical Disruption. |
 | `assault_01`\* | Assault. |

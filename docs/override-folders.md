@@ -32,7 +32,7 @@ These folders can also hold the game's name for a moment inside them:
 
 | Folder | Names | When they play |
 |---|---|---|
-| `event` | The kind of event: `kill_event`, `kill_event_2`, `kill_event_3`, `twins_event`, `fortification_event`, `hacking_event`, `scanning_event`, `collect_event`, `demolition_event`, `escape_event`, `gauntlet_event`, `progression_stage_1` to `_4`, or `progression2_stage_1` to `_4`. In the prologue, `prologue_explore`, `prologue_combat`, or `prologue_end_event`. In an Operation, its stage: `operation_stage_1` to `_4` in Rolling Steel and `operation_2_stage_1` to `_4` in No Man's Land. | During that kind of event. |
+| `event` | The kind of event: `kill_event`, `kill_event_2`, `kill_event_3`, `twins_event`, `fortification_event`, `hacking_event`, `scanning_event`, `collect_event`, `demolition_event`, `escape_event`, `gauntlet_event`, `end_event`, `control_mission`, `progression_stage_1` to `_4`, `progression_stage_3b`, or `progression2_stage_1` to `_4`. Clandestium Gloriana has `progression_stage_3b` as its third stage, in place of `progression_stage_3`. In the prologue, `prologue_explore`, `prologue_combat`, or `prologue_end_event`. In an Operation, its stage: `operation_stage_1` to `_4` in Rolling Steel and `operation_2_stage_1` to `_4` in No Man's Land. | During that kind of event. |
 | `boss_near` | The same names as `boss`, and with Boss Music for Daemonhosts on, also `chaos_mutator_daemonhost`, which shows no HP bar. With the folder empty, it looks for the same names inside `boss`, such as `boss\chaos_spawn\`. | While that boss is near. With several, the one that came near first, until it is gone or far enough away. |
 | `boss` | `chaos_spawn`, `chaos_beast_of_nurgle`, `chaos_plague_ogryn`, `chaos_ogryn_houndmaster`. With Boss Music for Captains on, also `renegade_captain`, `cultist_captain`, `renegade_twin_captain`, `renegade_twin_captain_two`. With Boss Music for Daemonhosts on, also `chaos_daemonhost` and `chaos_daemonhost_torment`. | While that boss is in the fight. With several, the one that came first, until it dies or despawns, so bosses that come back to back do not change the music each time. |
 | `hub` | `mission_ready` | While your party is matchmaking, from choosing a mission until it starts. |
@@ -44,18 +44,20 @@ These folders can also hold the game's name for a moment inside them:
 
 ## Circumstances
 
-A mission's circumstance gets the name the game's music uses for it. Several circumstances share one name, since the game's music tells them apart no further:
+A circumstance's folder is named after the value the game sets for it in its music states. Several circumstances share one value:
 
 | Folder name | Circumstances |
 |---|---|
-| `darkness_01` | Power Supply Interruption, alone or with another condition, such as Hunting Grounds (Power Supply Interruption) |
-| `hunting_grounds_01` | Hunting Grounds, alone or with another condition other than Power Supply Interruption |
-| `ventilation_purge_01` | Ventilation Purge, Pox Gas, and Cartel's Favours |
-| `ember_01` | Inferno |
+| `darkness_01` | Power Supply Interruption, alone or with another condition, such as Hunting Grounds (Power Supply Interruption), and some Expedition conditions |
+| `hunting_grounds_01` | Hunting Grounds, alone or with another condition other than Power Supply Interruption, Inferno, or Cartel's Favours |
+| `ventilation_purge_01` | Ventilation Purge and Pox Gas, alone or with another condition, and Cartel's Favours with another condition other than Power Supply Interruption |
+| `ember_01` | Inferno, alone or with another condition, such as Hunting Grounds |
 | `nurgle_manifestation_01` | Heretical Disruption |
 | `assault_01` | Assault |
+| `dawn_01` | Two Expedition conditions, `exps_dawn` and `exps_dawn_au` in the game's code |
+| `more_hordes_01`, `more_monsters_01`, `more_specials_01`, `more_witches_01`, `noir_01` | The conditions that have the same names in the game's code |
 
-Every other circumstance, such as Shock Troop Gauntlet, Engagement Zone, or Stolen Rations, sets no name for the game's music, so no folder applies to it. With Debug Overlay on, the Looks for row names the circumstance a mission has.
+Every other circumstance sets no name, so no folder applies to it. Shock Troop Gauntlet, Engagement Zone, and Cartel's Favours set none on their own. Havoc's own conditions set none either, since the game keeps them apart from the mission's circumstance. With Debug Overlay on, the Looks for row shows the name a mission's circumstance sets.
 
 ## Combining names
 
@@ -63,15 +65,15 @@ A folder's name can join several of the names above with `+`, such as `boss\chao
 
 * `explore\spillway+darkness_01\` plays while you explore Spillway with Power Supply Interruption.
 * `event\kill_event+high_intensity\` plays while a kill event runs at high intensity.
-* `horde\havoc+hunting_grounds_01\` plays during a horde in a Havoc run with Hunting Grounds.
+* `explore\havoc+cm_habs\` plays while you explore Hab Dreyko in a Havoc run.
 * `horde\spillway+low_intensity\` plays while a horde in Spillway is at low intensity.
 
 ## Menus
 
-The `menu` folder plays while a menu or a vendor is open, over whatever situation plays. The folders inside it are named after three things, which rank in this order:
+The `menu` folder plays while a menu or a vendor is open, over whatever situation plays. The folders inside it are named after three things. When folders for several of them apply, the one earliest in this list comes first:
 
-1. The open screens of the menu, which the game calls views, such as `crafting_view` for the Shrine of the Omnissiah. A screen opened from another, such as the Operative Menu from the Esc menu, leaves the other one open, so both name the moment, and the one on top ranks first.
-2. The kind of menu, by the game's name for it: `ingame_menu`, `vendor_menu`, `appearance_menu`, or `credit_store_menu`.
+1. The open screens of the menu, which the game calls views, such as `crafting_view` for the Shrine of the Omnissiah. A screen opened from another, such as the Operative Menu from the Esc menu, leaves the other one open, so both name the moment, and the one on top comes first.
+2. The kind of menu, by the game's name for it: `ingame_menu`, `vendor_menu`, `appearance_menu`, `credit_store_menu`, or `credits`.
 3. The situation underneath, such as `hub` or `explore`.
 
 Each name works alone or joined with others by `+`. So `menu\hub\` plays in any menu opened while Hub plays, and `menu\ingame_menu+hub\` only in the menus of the Esc menu's kind there. With only such folders filled, the other menus leave the situation underneath playing.
@@ -79,23 +81,35 @@ Each name works alone or joined with others by `+`. So `menu\hub\` plays in any 
 | Folder name | Kind | Menu |
 |---|---|---|
 | `system_view` | `ingame_menu` | The Esc menu, which stays open under the menus opened from it |
+| `options_view`, `custom_settings_view` | `ingame_menu` | The game's settings, and the screen that some of them open, such as brightness |
+| `news_view` | `ingame_menu` | The news, which also opens on its own at character select |
+| `credits_view` | `credits` | The credits |
 | `inventory_background_view`, `inventory_view` | `ingame_menu` | The Operative Menu, your inventory |
+| `inventory_cosmetics_view` | `ingame_menu` | The cosmetics in the Operative Menu |
+| `inventory_weapons_view`, `inventory_weapon_marks_view`, `inventory_weapon_cosmetics_view` | `ingame_menu` | The weapons in the Operative Menu, with a weapon's marks and cosmetics |
+| `inventory_weapon_details_view`, `cosmetics_inspect_view` | `ingame_menu` | The inspection of a weapon or a cosmetic, also when a vendor or the Commodore's Vestures opens it |
+| `masteries_overview_view`, `mastery_view` | `ingame_menu` | The weapon masteries, and the mastery of one weapon |
+| `player_character_options_view` | `ingame_menu` | The menu for another player in the Mourningstar |
 | `social_menu_view` | `ingame_menu` | The Social Menu |
 | `group_finder_view` | `ingame_menu` | The Party Finder |
 | `mission_board_view` | `ingame_menu` | The Mission Terminal |
 | `expedition_view` | `ingame_menu` | The Expeditions Menu |
 | `crafting_view` | `vendor_menu` | The Shrine of the Omnissiah, through all its tabs |
 | `credits_vendor_background_view` | `vendor_menu` | The Armoury Exchange, through all its tabs |
-| `contracts_background_view` | `vendor_menu` | Sire Melk's Requisitorium, with its contracts and events |
-| `cosmetics_vendor_background_view` | `vendor_menu` | The Commissary |
+| `credits_vendor_view`, `credits_goods_vendor_view` | `vendor_menu` | The Armoury Exchange's two shops |
+| `contracts_background_view` | `vendor_menu` | Sire Melk's Requisitorium, through all its tabs |
+| `contracts_view`, `marks_vendor_view`, `marks_goods_vendor_view`, `live_events_view` | `vendor_menu` | Sire Melk's Requisitorium's contracts, two shops, and live events |
+| `cosmetics_vendor_background_view` | `vendor_menu` | The Commissary, through all its tabs |
+| `cosmetics_vendor_view` | `vendor_menu` | The Commissary's shop |
 | `barber_vendor_background_view` | `vendor_menu` | The Barber-Chirurgeon |
 | `character_appearance_view` | `appearance_menu` | The Barber-Chirurgeon's appearance editor, which opens over it |
 | `penance_overview_view` | `vendor_menu` | The Shrine Penitentax |
 | `havoc_background_view` | `vendor_menu` | Dukane's Havoc Terminal |
 | `training_grounds_view` | `vendor_menu` | The Psykhanium |
 | `store_view` | `credit_store_menu` | The Commodore's Vestures |
+| `store_item_detail_view`, `premium_currency_purchase_view` | `credit_store_menu` | One item in the Commodore's Vestures, and the purchase of Aquilas |
 
-Some vendors open their tabs as screens of their own, such as `credits_goods_vendor_view` in the Armoury Exchange, so those tabs name the moment too, ranked first. With Debug Overlay on, the Looks for row lists the names of the menu open now, and the Underneath row names the situation underneath. The score screen after a mission counts as no menu, so it keeps the `victory` and `defeat` folders.
+Some vendors open their tabs as screens of their own, such as `credits_goods_vendor_view` in the Armoury Exchange, so those tabs name the moment too, and come first. With Debug Overlay on, the Looks for row lists the names of the menu open now, and the Underneath row names the situation underneath. The score screen after a mission counts as no menu, so it keeps the `victory` and `defeat` folders.
 
 ## Missions
 
@@ -130,7 +144,7 @@ A mission's folder is named after its code, which the game uses for it internall
 | Tancred Bastion, the prologue | | `prologue` |
 | Mortis Trials | | `psykhanium` |
 | Expeditions | | `exp_wastes` |
-| Meat Grinder | | `tg_shooting_range` |
+| The Meat Grinder | | `tg_shooting_range` |
 | Basic Training and Advanced Training in the Psykhanium | | `om_basic_combat_01` |
 
 Havoc plays the ordinary missions, so their folders apply there too. For Havoc, Mortis Trials, and Expeditions as a whole, the game mode folders `havoc`, `mortis_trials`, and `expeditions` are simpler.
@@ -151,4 +165,4 @@ On the way into a mission, the mission's code and its game mode apply on the pre
 
 The music switches within half a second once another override applies, for example when the first boss to come near is gone while another is still near, or when an event moves on to its escape. When the situation switches back to a folder it already played, its song continues where it stopped, as long as Resume Songs is on. Rolling Steel goes back and forth between its first two stages, so each stage's folder keeps its own song going. A new situation starts every folder with a fresh song. A moment the game names by its screen, such as matchmaking, character creation, or the score screen, keeps its folder for 2 seconds after it ends, since the game passes through another state on the way out. With Debug Overlay on, its Folder row shows the folder that plays, and its Looks for row the override names the moment looks for.
 
-To try out a boss override folder, set Meat Grinder's Music to One Situation and pick Boss. While a boss dummy is alive, the folder named after its breed plays, such as `boss\chaos_spawn\`. Meat Grinder runs no events, waves, or score screens, and belongs to no game mode, so the override folders for those never play there. A folder named after Meat Grinder's own mission code, `tg_shooting_range`, does.
+To try out a boss override folder, set Meat Grinder Music to One Situation and pick Boss. While a boss dummy is alive, the folder named after its breed plays, such as `boss\chaos_spawn\`. The Meat Grinder runs no events, waves, or score screens, and belongs to no game mode, so the override folders for those never play there. A folder named after the Meat Grinder's own mission code, `tg_shooting_range`, does.
