@@ -4,54 +4,190 @@ How Darktide's music reaches the player through Wwise, how Music Replacer silenc
 
 ## Where the game's music comes from
 
-The game's music has two sources, and the mod handles each differently.
+The game's music has two sources, and the mod handles each differently: the [state groups](#the-games-state-groups), and the [events](#the-games-music-events) that start a sound.
 
-### State groups
+## The game's state groups
 
-The game sets Wwise state groups all the time, and Wwise picks the music from them. With Detailed Logging on, every change shows up as a `[raw]` line, such as `[raw] music_zone: None -> hub`. After the mod loads or is turned back on, it reads each group once more, which shows up as a line such as `[raw] music_game_state: mission, read again`. Four groups matter for music:
+The game sets Wwise state groups all the time, and Wwise picks the music from them. With Detailed Logging on, every change of a group that the mod follows shows up as a `[raw]` line, such as `[raw] music_zone: None -> hub`. After the mod loads or is turned back on, it reads each group once more, which shows up as a line such as `[raw] music_game_state: mission, read again`.
+
+Four groups matter most for music: `music_game_state`, `music_zone`, `music_combat`, and `music_objective`. Wwise reports "no value" as the word `None`.
+
+The tables below list every value of each group:
+
+* The game lists its values in `scripts/settings/wwise_game_sync/wwise_game_sync_settings.lua`. An asterisk marks a value, or a range of values, that the game sets without listing it there.
+* Where the game lists values that its Lua code never sets, the last row of the table names them.
+
+### `music_game_state`
+
+Where the player is.
+
+| Value | When the game sets it |
+|---|---|
+| `title` | The title screen. |
+| `main_menu` | Character select. |
+| `character_creation` | Character creation, which is a step inside character select. |
+| `loading` | A loading screen, and the first moments in a level, until you have joined it and its cutscenes are loaded. |
+| `mission` | The hub and missions, while none of the other values applies, and Spillway's wizard intro. |
+| `mission_board` | The Mission Terminal and the Expeditions Menu. |
+| `mission_ready` | Matchmaking, from choosing a mission until it starts. It replaces every other value. |
+| `loadout` | The mission preparation screen, and the screen that presents a Havoc reward. |
+| `mission_briefing` | The mission briefing. |
+| `mission_intro` | The cutscene that opens a mission, and the prologue's opening cutscene. |
+| `cinematic` | A story cutscene, or a cutscene video such as a debriefing. |
+| `cinematic_pot`\* | The hub's own cutscenes, such as Path of Trust and the hub location intros, and some cutscene videos. |
+| `victory`, `defeat` | The end of a mission, with its closing cutscene. |
+| `game_score_win`, `game_score_lose` | The score screen. |
+| `game_score` | Never on its own. The game starts from it on the score screen, and replaces it with `game_score_win`, `game_score_lose`, or `None` before Wwise gets it. |
+| `credits` | The credits, which the Esc menu opens. |
+| `None` | A mission that ended as neither won nor lost, or a cutscene that names no music state. |
+| `loadout_ready`, `mission_loading`, `game_start`, `mission_start`, `mission_outro` | Listed, but never set by the game's Lua code. |
+
+Joining a mission in progress goes from `loading` to `mission_briefing` and then straight to `mission`, with no preparation screen and no intro. Matchmaking that finds a mission goes back to `mission` for about a second before the loading screen. After a mission, a story mission can go straight from `game_score_win` to `cinematic`.
+
+### `music_zone`
+
+The hub or the mission's area. [game-internals.md](game-internals.md#zones) names the areas, and the zone of each mission.
+
+| Value | When the game sets it |
+|---|---|
+| `hub` | The hub, the prologue's version of it included. |
+| `prologue` | The prologue. |
+| `zone_1`, `zone_2`, `zone_3`, `zone_4`, `zone_5`, `zone_6`, `zone_8`\* | The areas of the ordinary missions. |
+| `zone_2_depths`\* | Spillway. |
+| `zone_twins`\* | The Orthus Offensive. |
+| `operations`\* | No Man's Land. |
+| `horde_mode`\* | Mortis Trials. |
+| `expeditions`\* | Expeditions. |
+| `shooting_range`\* | Meat Grinder. The game sends it to Wwise past its own list of states, so the `[raw]` lines show `None` there. |
+| `None` | Outside a level, and in Rolling Steel, Basic Training, and Advanced Training. |
+| `zone_7` | Listed, but never set by the game's Lua code. |
+
+The zone arrives before the music can start. The hub zone arrives about 10 seconds before the loading screen ends, and a mission zone partway through the briefing.
+
+### `music_combat`
+
+How the fight around you goes, as the game sees it.
+
+| Value | When the game sets it |
+|---|---|
+| `normal` | An enemy attacks or targets you, however far away it is. It flips back to `None` every few seconds in a fight. |
+| `horde_low` | A horde is within 80 m, and 5 to 9 enemies in the level are after the team. |
+| `horde_high` | A horde is within 80 m, and 10 or more enemies in the level are after the team. |
+| `boss` | A monstrosity that is not weakened has come within 80 m. The game then keeps it, in place of the other values, for as long as more monstrosities than daemonhosts are alive, wherever they are. While Spillway's wizard is alive, the game does not set it. |
+| `None` | None of the above applies. With a horde within 80 m and fewer than 5 enemies after the team, the value is `None` even while they attack you. |
+
+Only hordes of the game's types `ambush_horde` and `far_vector_horde` count for these values, so its trickle hordes do not.
+
+In an Expedition, the group has values of its own while the Expedition's heat is on, and the ordinary values while it is off. The game lists them under the name `music_expedition_combat`. The fight levels follow how alert the enemy is, which is the stage of the heat, not how hard the fight is. A fight here means that 3 or more enemies are after the team and that an enemy attacks or targets you.
+
+| Value | When the game sets it |
+|---|---|
+| `no_combat` | No fight goes on, and the heat is at any stage but `safe_room`, or a fight goes on at that stage. |
+| `low_combat` | A fight goes on, and the heat is at its stage `none`. |
+| `med_combat` | A fight goes on, and the heat is at its stage `undetected` or `alert`. |
+| `high_combat` | A fight goes on, and the heat is at its stage `detected` or `max`. |
+| `safe_room` | The heat is at its stage `safe_room`, and no fight goes on. |
+| `extraction` | The extraction has started. It replaces the other Expedition values. |
+
+The `expeditions_intensity` group always holds the same value as `music_combat`, in every mission and in Expeditions. The game's settings do not list the group. Unlike `music_combat`, it only shows up as a `[raw]` line when it moves to or from an Expedition value.
+
+### `music_objective`
+
+The last stand and the mission's events. Each objective of a mission can name a value. With several objectives active, the one with the highest priority counts. The missions are named by their codes, which [game-internals.md](game-internals.md#missions) lists with their in-game names.
+
+| Value | When the game sets it |
+|---|---|
+| `last_man_standing` | One member of the team is left who is neither dead nor waiting to be rescued, in an ordinary mission or an Operation. It replaces the objectives' values. |
+| `kill_event` | Killing a target, in `km_enforcer`, `km_heresy`, `km_station`, and `spillway`. |
+| `kill_event_2`\* | The final fight with both Twins, in `km_enforcer_twins`. |
+| `kill_event_3`\* | The end event of `spillway`. |
+| `twins_event`\* | Each of the other fights with the Twins, in `km_enforcer_twins`. |
+| `fortification_event` | Events in `core_research`, `dm_forge`, `dm_stockpile`, `fm_armoury`, `fm_cargo`, `fm_resurgence`, `km_enforcer`, and `km_heresy`. |
+| `hacking_event` | Events in `cm_habs`, `fm_cargo`, `hm_cartel`, `hm_complex`, `hm_strain`, `km_station`, `lm_cooling`, `lm_rails`, and `lm_scavenge`. |
+| `scanning_event`\* | Events in `cm_archives`, `cm_habs`, and `hm_cartel`. |
+| `collect_event` | Events in `dm_propaganda`, `dm_rise`, `lm_cooling`, `lm_rails`, and `lm_scavenge`. |
+| `demolition_event` | Events in `dm_forge`, `dm_rise`, `dm_stockpile`, and `hm_strain`. |
+| `gauntlet_event`\* | Events in `cm_archives`, `cm_raid`, and `fm_armoury`. |
+| `escape_event` | The escape at the end of a mission or an Operation. |
+| `end_event`\* | One objective in `lm_scavenge`. |
+| `control_mission`\* | One objective in `km_heresy`, and three that every mission shares. |
+| `progression_stage_1`\*, `progression_stage_2`\*, `progression_stage_4`\* | The stages of an event in `cm_raid`, `core_research`, and `dm_propaganda`. |
+| `progression_stage_3`\* | The third stage in `cm_raid` and `dm_propaganda`. |
+| `progression_stage_3b`\* | The third stage in `core_research`. |
+| `progression2_stage_1` to `_4`\* | The stages of the end event in `km_heresy`. |
+| `last_stand`\*, `purge_mission`\*, `kill_mission`\* | Objectives that every mission shares. No mission has an objective of its own with these values. |
+| `prologue_explore`\*, `prologue_combat`, `prologue_end_event`\* | The parts of the prologue. |
+| `operation_stage_1` to `_4`\* | The stages of Rolling Steel. |
+| `operation_2_stage_1` to `_4`\* | The stages of No Man's Land. |
+| `horde_mode_wave`\*, `horde_mode_objective`\*, `horde_mode_wave_last`\*, `horde_mode_win`\* | A wave, an objective round, the last wave, and the win in Mortis Trials. |
+| `None` | None of the above applies. |
+| `control_event` | Listed, but never set by the game's Lua code. |
+
+The game keeps an objective's value for 2 seconds after the objective ends, unless another one takes over. Some events set the group to `None` for a few seconds between their stages.
+
+### `options`
+
+The kind of menu that is open. The game sets the group from the open views, its name for screens, each of which declares its kind of menu. The topmost view that declares one counts.
+
+| Value | When the game sets it |
+|---|---|
+| `ingame_menu` | The Esc menu and its settings, the Operative Menu, the weapon mastery screens, the Mission Terminal, the Social Menu, the Party Finder, the Expeditions Menu, and the score screen after a mission. |
+| `vendor_menu` | The Shrine of the Omnissiah, the Armoury Exchange, Sire Melk's Requisitorium with its tab for live events, the Commissary, the Barber-Chirurgeon, the Shrine Penitentax, Dukane's Havoc Terminal, and the Psykhanium. |
+| `appearance_menu` | The Barber-Chirurgeon's appearance editor. |
+| `credit_store_menu` | The Commodore's Vestures. |
+| `credits` | The credits. |
+| `cinematic`\*, `cinematic_pot`\* | A cutscene video plays. The game sets `music_game_state` to the same value, and sets both groups back when the video ends. |
+| `None` | None of the above applies. |
+| `story_mission_menu` | Listed, but never set by the game's Lua code. |
+
+### `circumstance`
+
+The mission's condition, which the game calls a circumstance. The game lists only `None` for the group, under the name `music_circumstance`. [override-folders.md](override-folders.md#circumstances) covers the folders named after these values.
+
+| Value | When the game sets it |
+|---|---|
+| `darkness_01`\* | Power Supply Interruption, alone or with another condition, and some Expedition conditions. |
+| `hunting_grounds_01`\* | Hunting Grounds, alone or with another condition other than Power Supply Interruption or Inferno. |
+| `ventilation_purge_01`\* | Ventilation Purge, Pox Gas, and Cartel's Favours. |
+| `ember_01`\* | Inferno, alone or with another condition. |
+| `nurgle_manifestation_01`\* | Heretical Disruption. |
+| `assault_01`\* | Assault. |
+| `dawn_01`\* | Two Expedition conditions, `exps_dawn` and `exps_dawn_au` in the game's code. |
+| `more_hordes_01`\*, `more_monsters_01`\*, `more_specials_01`\*, `more_witches_01`\*, `noir_01`\* | The conditions that have the same names in the game's code. |
+| `none`\* | The hub's conditions `hub_skulls` and `hub_anniversary`. It is in lower case, unlike `None`. |
+| `None` | Any other condition, no condition, and outside a level. |
+
+### `event_category`
+
+Whether a mission event is a mid event or an end event, as its objective says. The game's settings do not list the group.
+
+| Value | When the game sets it |
+|---|---|
+| `mid_event` | A mid event is active. |
+| `end_event` | An end event is active. |
+| `None` | No active objective belongs to either. |
+
+### `event_intensity`
+
+How intense a mission's objectives are. The game raises it as an objective moves on, and lowers it over time. [override-folders.md](override-folders.md#folder-names) says which objectives start high and which start low.
+
+| Value | When the game sets it |
+|---|---|
+| `high` | The intensity is above zero. |
+| `low` | In a level, the rest of the time, also while no event runs. |
+| `None` | Outside a level. |
+
+### Groups the mod does not use
 
 | Group | Values |
 |---|---|
-| `music_combat` | `None`, `normal`, `horde_low`, `horde_high`, `boss`, and in Expeditions `no_combat`, `low_combat`, `med_combat`, `high_combat`, `safe_room`, `extraction` |
-| `music_zone` | `None`, `prologue`, `hub`, `zone_1`, `zone_2`, `zone_2_depths`, `zone_twins`, `zone_3`, `zone_4`, `zone_5`, `zone_6`, `zone_8`, `operations`, `horde_mode`, `expeditions` |
-| `music_game_state` | `title`, `main_menu`, `character_creation`, `loading`, `mission_loading`, `mission`, `mission_board`, `mission_ready`, `loadout`, `loadout_ready`, `mission_briefing`, `mission_intro`, `victory`, `defeat`, `game_score_win`, `game_score_lose`, `cinematic`, `cinematic_pot`, `None` |
-| `music_objective` | `None`, `last_man_standing`, in the prologue `prologue_explore`, `prologue_combat`, `prologue_end_event`, in missions `kill_event`, `kill_event_2`, `kill_event_3`, `twins_event`, `fortification_event`, `hacking_event`, `scanning_event`, `collect_event`, `demolition_event`, `escape_event`, `gauntlet_event`, `progression_stage_1` to `_4`, `progression2_stage_1` to `_4`, in Rolling Steel `operation_stage_1` to `_4`, in No Man's Land `operation_2_stage_1` to `_4`, and in Mortis Trials `horde_mode_wave`, `horde_mode_objective`, `horde_mode_wave_last`, `horde_mode_win` |
+| `music_objective_progression` | How far the active mid or end event is: `one` below 33%, `two` below 66%, `three` below 100%, and `None` at 100% and outside a level. It is `one` in a level while no event runs. The `[raw]` lines show this group, and none of the others in this table. |
+| `minion_aggro_intensity` | How many enemies within 30 m are after the team: `None` for 4 or fewer, `low` for 5 to 7, `medium` for 8 to 15, and `high` for 16 or more. |
+| `player_state` | What happens to the player: `catapulted`, `consumed`, `dead`, `knocked_down`, `hanging` from a ledge, `auspex_scanner` while scanning or in a minigame, `mutant_charged`, `netted`, `pounced`, `vortex_grabbed`, `warp_grabbed`, `psyker_shield`\* inside a dome-shaped force field, `last_wound`, or `None`. |
+| `suppression_state` | How suppressed the player is: `low`, `high`, or `None`. |
+| `music_character_create` | The class of the character in character creation and in the appearance editor, by the game's name for it, such as `veteran`, and `none` once the screen closes. The game's settings do not list the group. |
 
-The game also sets `music_game_state` to `credits` while its credits roll, which the Esc menu opens. Its settings list `game_start`, `mission_start`, and `mission_outro` too, which its Lua code never sets, and `game_score`, which the score screen replaces with `game_score_win` or `game_score_lose`. None of them has a situation of its own, so the game's music plays, unless Menu takes over.
-
-Wwise reports "no value" as the word `None`.
-
-* `music_combat` is `normal` while an enemy attacks or targets you, however far away it is. It flips back to `None` every few seconds in a fight. The mod's Combat follows the enemies near you instead, as [Combat Music](settings.md#combat-music) describes. `horde_high` and `horde_low` mean a horde is within 80 m, `horde_high` with 10 or more enemies in the level after the team and `horde_low` with 5 to 9. With fewer, the game reports no horde, and the Horde Music Hold setting bridges the moments it drops out. With Horde Detection set to Enemies Near, the mod's Horde follows the enemies of the hordes near you instead, as [Horde Music](settings.md#horde-music) describes. `boss` means a monstrosity that is not weakened has come within 80 m, and the game then keeps it, in place of the other values, for as long as more monstrosities than daemonhosts are alive, wherever they are. So the mod asks the game's own combat check again without its boss check, and hordes follow that answer under it. The boss situations follow the bosses themselves: Boss Near their distance, and Boss their encounter windows. In an Expedition, the group carries the Expedition values in place of the others while the Expedition's heat is on, and the ordinary values while it is off. The Expedition values follow how alert the enemy is, not how hard the fight is. The mod resolves `low_combat`, `med_combat`, and `high_combat` as `expedition_combat`, `safe_room` as `expedition_safe_room`, `extraction` as `expedition_extraction`, and `no_combat` as `explore`. The Combat Music Hold setting covers `expedition_combat` too.
-* `music_zone` names the hub or the mission's area. It arrives before the music can start. The hub zone arrives about 10 seconds before the loading screen ends, and a mission zone partway through the briefing.
-* `music_game_state` says where the player is, as the table below lays out.
-* `music_objective` carries the last stand and mission event music. Some events set it to `None` for a few seconds between their stages, which the Event Music Hold setting bridges.
-
-A `music_combat` value outside the table is unknown to the mod, so below Spectating, the last stand, Mortis Trials, the Expedition extraction, and events, the mod hands that moment to the game's music. It always logs the value once, such as `[context] music_combat has a value the mod does not know, new_state, so the game's music plays`.
-
-What each `music_game_state` value plays, by the dropdowns in Music per Situation:
-
-| `music_game_state` | What plays |
-|---|---|
-| `title` | The Title Screen music. |
-| `main_menu`, `character_creation` | The Character Select music. Character creation is a step inside character select. |
-| `mission`, `mission_board`, `mission_ready` | What the game plays in the hub and in missions, picked by the other groups. It plays in these states only. `mission_board` is the screen of the Mission Terminal and of the Expeditions Menu, and `mission_ready` is matchmaking, from choosing a mission until it starts. |
-| `loadout`, `loadout_ready` | The Mission Preparation music. These states are the mission preparation screen. The game also sets `loadout` on the screen that presents a Havoc reward. |
-| `mission_briefing` | The Mission Briefing music. |
-| `loading`, `mission_loading` | The Loading music, wherever the loading screen leads. |
-| `mission_intro` | The Mission Intro music. This state is the cutscene that opens a mission. |
-| `victory`, `game_score_win` | The Victory music, until the loading screen. `game_score_win` is the score screen. |
-| `defeat`, `game_score_lose` | The Defeat music, until the loading screen. `game_score_lose` is the score screen. |
-| `cinematic`, `cinematic_pot` | The Cutscene music, which is the game's music unless Cutscene is set to Custom or Silence. Story cutscenes use `cinematic`, and the hub's own, such as Path of Trust and the hub location intros, use `cinematic_pot`. The prologue's opening cutscene reports `mission_intro`, the mission outros report `victory` and `defeat`, and Spillway's wizard intro reports `mission`, so those play their own situations. |
-
-Joining a mission in progress goes from `loading` to `mission_briefing` and then straight to `mission`, with no preparation screen and no intro. From `mission_ready` on, the mod names the upcoming mission for the override folders, as [game-internals.md](game-internals.md#game-modes-and-early-mission-names) explains. Matchmaking that finds a mission goes back to `mission` for about a second before the loading screen. When `mission` lasts 5 seconds after `mission_ready`, the matchmaking ended without a mission, and with Detailed Logging on the log says `[mission] matchmaking ended without a mission`. After a mission, a story mission can go straight from `game_score_win` to `cinematic`.
-
-Two more groups matter to the mod. The `options` group says which kind of menu is open. It is `ingame_menu` in the Esc menu and its settings, the Operative Menu, the Mission Terminal, the Social Menu, the Party Finder, the Expeditions Menu, and on the score screen after a mission, which the mod counts as no menu. It is `vendor_menu` at the Shrine of the Omnissiah, the Armoury Exchange, Sire Melk's Requisitorium, the Commissary, the Barber-Chirurgeon, the Shrine Penitentax, Dukane's Havoc Terminal, and the Psykhanium, `appearance_menu` in the Barber-Chirurgeon's appearance editor, and `credit_store_menu` in the Commodore's Vestures. It is `credits` while the credits roll. The game also sets it to `cinematic` or `cinematic_pot` while a cutscene video plays. It is `None` the rest of the time. The game's settings also list `story_mission_menu`, which its Lua code never sets. While a menu is open, the Menu situation takes over when it has songs or is set to Vanilla or Silence, and with Lower for Menus on, the mod lowers the songs of the situation underneath to the Lowered Volume setting. The game sets the group from the open views, each of which declares its kind of menu, and the mod names Menu's override folders after the same views. It logs the group's changes as `[raw] options` lines.
-
-The `expeditions_intensity` group always holds the same value as `music_combat`, in every mission and in Expeditions. While a custom song plays, the mod forces both groups to `None`. Unlike `music_combat`, it only shows up as a `[raw]` line when it moves to or from an Expedition value.
-
-The `[raw]` lines also show `event_category`, which tells mid events from end events for the Event Music settings, and `event_intensity` and `circumstance`, which name override folders. The event's intensity also picks Event's effects. The mod does not use `music_objective_progression`, which they show too.
-
-### Events
+## The game's music events
 
 Wwise events start sounds. These play as part of the game's music or alongside it.
 
@@ -59,6 +195,43 @@ Wwise events start sounds. These play as part of the game's music or alongside i
 * `wwise/events/cinematics/play_outro_win_generic_01` and `wwise/events/ui/play_ui_eor_start_stinger` fire during a mission's victory. Neither has "music" in its name.
 * `wwise/events/cinematics/play_mission_intro_stinger_generic` fires at the start of a mission's intro, together with the `mission_intro` game state.
 * Events under `wwise/events/cinematics/` whose name starts with `play_` and has `music` in it, such as `play_cs01_cs02_music_combat` or `play_cs03_music_116bpm`, start a cutscene's music. Their stop events, such as `stop_cs07_music`, are left alone.
+
+## How the mod resolves the states
+
+What each `music_game_state` value plays, by the dropdowns in Music per Situation:
+
+| `music_game_state` | What plays |
+|---|---|
+| `title` | The Title Screen music. |
+| `main_menu`, `character_creation` | The Character Select music. |
+| `mission`, `mission_board`, `mission_ready` | The situations of the hub and of missions, picked by the other groups. They play in these states only. |
+| `loadout`, `loadout_ready` | The Mission Preparation music. |
+| `mission_briefing` | The Mission Briefing music. |
+| `loading`, `mission_loading` | The Loading music, wherever the loading screen leads. |
+| `mission_intro` | The Mission Intro music. |
+| `victory`, `game_score_win` | The Victory music, until the loading screen. |
+| `defeat`, `game_score_lose` | The Defeat music, until the loading screen. |
+| `cinematic`, `cinematic_pot` | The Cutscene music, which is the game's music unless Cutscene is set to Custom or Silence. The cutscenes that report another state play the situation of that state. |
+| `credits`, `game_start`, `mission_start`, `mission_outro`, `game_score` | The game's music, unless Menu takes over, since none of them has a situation of its own. |
+
+From `mission_ready` on, the mod names the upcoming mission for the override folders, as [game-internals.md](game-internals.md#game-modes-and-early-mission-names) explains. When `mission` lasts 5 seconds after `mission_ready`, the matchmaking ended without a mission, and with Detailed Logging on the log says `[mission] matchmaking ended without a mission`.
+
+Combat, Horde, and the boss situations do not simply follow `music_combat`:
+
+* Combat follows the enemies near you, as [Combat Music](settings.md#combat-music) describes.
+* Horde follows `horde_high` and `horde_low`, and the Horde Music Hold setting bridges the moments the game reports no horde. With Horde Detection set to Enemies Near, it follows the enemies of the hordes near you instead, as [Horde Music](settings.md#horde-music) describes.
+* While the value is `boss`, the mod asks the game's own combat check again without its boss check, and hordes follow that answer.
+* Boss Near follows the distance of the bosses themselves, and Boss their encounter windows.
+
+In an Expedition, `low_combat`, `med_combat`, and `high_combat` resolve to `expedition_combat`, `safe_room` to `expedition_safe_room`, `extraction` to `expedition_extraction`, and `no_combat` to `explore`. The Combat Music Hold setting covers `expedition_combat` too.
+
+A `music_combat` value outside the tables is unknown to the mod, so below Spectating, the last stand, Mortis Trials, the Expedition extraction, and events, the mod hands that moment to the game's music. It always logs the value once, such as `[context] music_combat has a value the mod does not know, new_state, so the game's music plays`.
+
+`music_objective` carries the last stand and the events. The Event Music Hold setting bridges the seconds that some events spend at `None` between their stages. `event_category` tells mid events from end events for the Event Music settings. `event_intensity` and `circumstance` name override folders, and the event's intensity also picks Event's effects.
+
+While a menu is open, the Menu situation takes over when it has songs or is set to Vanilla or Silence, and with Lower for Menus on, the mod lowers the songs of the situation underneath to the Lowered Volume setting. The mod counts the score screen as no menu. It names Menu's override folders after the open views that declare the kind of menu.
+
+While a custom song plays, the mod forces both `music_combat` and `expeditions_intensity` to `None`.
 
 ## How the mod silences it
 
