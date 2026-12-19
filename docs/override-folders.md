@@ -77,7 +77,7 @@ An override folder with no songs is skipped, so the next one that applies plays,
 
 The music switches within half a second once another override applies, for example when the first boss to come near is gone while another is still near, or when an event moves on to its escape.
 
-When the situation switches back to a folder it already played, its song continues where it stopped, as long as Resume Songs is on. Rolling Steel goes back and forth between its first two stages, so each stage's folder keeps its own song going. Once the situation changes, other than to Menu, its other folders start with a fresh song the next time. The song that was playing continues as Resume Songs in [Playback](settings.md#playback) explains.
+When the situation switches back to a folder it already played, its song continues where it stopped, as long as Resume Songs is on. Rolling Steel goes back and forth between its first two stages, so each stage's folder keeps its own song going. Once the situation changes, other than to Menu, its other folders start with a fresh song the next time. The song that was playing continues as [Resume Songs](settings.md#resume-songs) explains.
 
 A moment the game names by its screen, such as matchmaking, character creation, or the score screen, keeps its folder for 2 seconds after it ends, since the game passes through another state on the way out.
 

@@ -6,8 +6,21 @@ Every setting of Music Replacer, with its default. The settings are in the in-ga
 
 | Setting | Default | What it does |
 |---|---|---|
-| Rescan Audio Folders | (button) | Applies `settings.txt` in the `audio` folder to the mod options, so an edit by hand takes effect, then lists the audio folders again at once, and checks again whether every song plays. The mod notices added, removed, and replaced files by itself, and lists the folders again 3 seconds after files stop changing. Use this button on drives where Windows cannot report changes, such as some network drives, and to retry a song that would not play. It also lets the mod try playback again after it has given up, and creates any situation's folder that went missing. After the whole `audio` folder was deleted and made again, it makes the mod notice changed files again. It does not measure songs again that were measured before, only those that could not be measured. |
+| Rescan Audio Folders | (button) | Applies `settings.txt`, lists the audio folders again, and checks again whether every song plays. The mod notices changed files by itself. [Rescan Audio Folders](#rescan-audio-folders) below says when the button helps. |
 | Restore All Removed Songs | (button) | Puts every song that Remove from Rotation took out back into its folder's rotation, and a message says how many came back. Each situation's own [Restore Removed Songs](#music-per-situation) puts back only that situation's songs. A situation left with no songs plays them again at once. |
+
+### Rescan Audio Folders
+
+The mod notices added, removed, and replaced files by itself, and lists the folders again 3 seconds after files stop changing. Press the button in these cases:
+
+* Your songs are on a drive where Windows cannot report changes, such as some network drives.
+* A song would not play, and you want the mod to try it again.
+* You edited `settings.txt` in the `audio` folder by hand, and want the edit to take effect.
+* The mod has given up on playback, and you want it to try again.
+* A situation's folder went missing, and you want the mod to create it again.
+* You deleted the whole `audio` folder and made it again. The mod then notices changed files again.
+
+The button first applies `settings.txt` to the mod options. Then it lists the audio folders again at once, and checks again whether every song plays. Even Out Loudness keeps what it has measured, and tries the songs it could not measure again.
 
 ## Playback
 
@@ -15,11 +28,63 @@ Every setting of Music Replacer, with its default. The settings are in the in-ga
 
 | Setting | Default | What it does |
 |---|---|---|
-| Shuffle | On | Plays each folder's songs in a random order, each once before any song repeats. A new round never starts with the song that ended the last one. A folder's round lasts until the game closes, so a short visit to a situation does not start it over. Turned off, each folder plays in the order File Explorer sorts it by name, where `2.mp3` comes before `10.mp3`, and starts over after its last song. A folder continues after the song it played last. A change takes effect at the next song. Turning Shuffle on also starts [Previous Song](#playback-controls) with no earlier songs, as a new situation does. |
-| Repeat Song | Off | Loops the song playing now with no gap added between its end and its start, and every song that starts after it, in any situation. Next Song, Previous Song, and a new situation still change the song. A change takes effect on the song playing now. Turned on in a song's last 4 seconds, the song starts over once it ends, and loops from then on. Turned off at that point after the song has looped, it plays through once more. A folder's only song loops whether it is on or off. |
-| Let Songs Finish | Off | When the music would switch to a situation that is no more urgent, such as from Combat back to Explore, the song playing now plays to its end first, and then that situation takes over. A looping song plays to the end of the pass it is in. A switch to a more urgent situation still happens at once, and so does a switch to the game's music, to silence, or to a situation with no songs. The end of Spectating, once you control your character again, switches at once too. If the song's own situation comes back before the song ends, the song plays on as before. Next Song ends the wait at once, and so does turning the setting off. The debug overlay's Waiting row shows the situation that waits, such as `explore after this song`. |
-| Resume Songs | On | Explore, Combat, Mortis Trials Wave and Break, Expedition Combat, and Expedition Safe Room songs continue where they stopped when their music comes back. Horde, Boss Near, Boss, and Event songs also continue after an interruption by more urgent music, such as a boss during a horde or a last stand during an event, as long as that horde, boss, or event lasts. A new horde, boss fight, or event gets a new pick. A song that stopped in its last 10 seconds is not continued, unless it loops. A looping song starts over from its beginning instead when less than a second of it would be left after its fade-in. A new song is picked once one ends on its own. Every mission and hub visit starts with fresh songs. Within one situation, a song from an override folder also continues when the music switches back to that folder, such as an Operation's stage or an Expedition's fight level. |
-| Fade Length | 2 seconds | How long the music crossfades when the situation changes, and how long a song fades out at its end, from 0 to 10 seconds. A song that does not loop starts its end fade that long before it ends. A song loops when it is alone in its folder or [Repeat Song](#playback) is on. A song shorter than two fades fades in over its first half and out over its second. A song that gives way to silence fades out over the same length, and one that gives way to the game's music always fades out over half a second. Set it to 0 to switch at once. |
+| Shuffle | On | Plays each folder's songs in a random order, each once before any song repeats. Turned off, each folder plays in order of name. [Shuffle](#shuffle) below explains both orders. |
+| Repeat Song | Off | Loops the song playing now, and every song that starts after it, with no gap. A folder's only song always loops. [Repeat Song](#repeat-song) below says what a change does to the song playing now. |
+| Let Songs Finish | Off | Lets the song playing now play to its end before a situation that is no more urgent takes over, such as Explore after a fight. [Let Songs Finish](#let-songs-finish) below says which switches still happen at once. |
+| Resume Songs | On | Continues a song where it stopped when its situation comes back, such as Explore after a fight. Every mission and hub visit starts with fresh songs. [Resume Songs](#resume-songs) below says which situations do this. |
+| Fade Length | 2 seconds | How long the music crossfades when the situation changes, and how long a song fades out at its end, from 0 to 10 seconds. Set it to 0 to switch at once. [Fade Length](#fade-length) below has the details. |
+
+Each situation in [Music per Situation](#music-per-situation) can have a Shuffle, a Repeat Song, and a Fade Length of its own, which then decide in place of the settings here.
+
+### Shuffle
+
+With Shuffle on, each folder plays its songs in a random order, each once before any song repeats. A new round never starts with the song that ended the last one. A folder's round lasts until the game closes, so a short visit to a situation does not start it over.
+
+With Shuffle off, each folder plays in the order File Explorer sorts it by name, where `2.mp3` comes before `10.mp3`, and starts over after its last song. A folder continues after the song it played last.
+
+A change takes effect at the next song. Turning Shuffle on also starts [Previous Song](#playback-controls) with no earlier songs, as a new situation does.
+
+### Repeat Song
+
+With Repeat Song on, the song playing now loops with no gap added between its end and its start, and so does every song that starts after it. Next Song, Previous Song, and a new situation still change the song. A folder's only song loops whether Repeat Song is on or off.
+
+A change takes effect on the song playing now. Turned off, the song plays to the end of the pass it is in, and then another song follows. Turned on in a song's last 4 seconds, the song starts over once it ends, and loops from then on.
+
+### Let Songs Finish
+
+When the music would switch to a situation that is no more urgent, such as from Combat back to Explore, the song playing now plays to its end first, and then that situation takes over. A looping song plays to the end of the pass it is in. [Where your music plays](../README.md#where-your-music-plays) lists a mission's situations from the most urgent down.
+
+These switches still happen at once:
+
+* To a more urgent situation.
+* To the game's music, to silence, or to a situation with no songs.
+* From Spectating, once you control your character again.
+* To or from a situation outside that list, such as Victory, a cutscene, or Menu.
+* From one [override folder](override-folders.md) to another within the same situation.
+
+If the song's own situation comes back before the song ends, the song plays on as before. Next Song ends the wait at once, and so does turning the setting off. The debug overlay's Waiting row shows the situation that waits, such as `explore after this song`.
+
+### Resume Songs
+
+With Resume Songs on, a song continues where it stopped when its situation comes back. How long it is kept depends on the situation:
+
+* Explore, Combat, Mortis Trials Wave and Break, Expedition Combat, Expedition Safe Room, and Menu songs continue whenever their music comes back.
+* Horde, Boss Near, Boss, and Event songs continue after an interruption by more urgent music, such as a boss during a horde or a last stand during an event, as long as that horde, boss, or event lasts. A new horde, boss fight, or event gets a new pick.
+* In any situation, a song from an override folder continues when the music switches back to that folder within the same situation, such as an Operation's stage or an Expedition's fight level.
+
+Every mission and hub visit starts with fresh songs, and a new song is picked once one ends on its own.
+
+A song that stopped in its last 10 seconds is not continued, unless it loops. A looping song starts over from its beginning instead when less than a second of it would be left after its fade-in.
+
+### Fade Length
+
+The music crossfades over the Fade Length when the situation changes. A song that does not loop also fades out over it at its end, starting that long before the song ends. A song loops when it is alone in its folder or [Repeat Song](#repeat-song) is on.
+
+Some fades differ:
+
+* A song shorter than two fades fades in over its first half and out over its second.
+* A song that gives way to silence fades out over the Fade Length, with nothing coming in.
+* A song that gives way to the game's music always fades out over half a second.
 
 ## Playback Controls
 
@@ -34,8 +99,8 @@ Keys that control the song playing now, and the setting that goes with them. Eve
 | Restart Song | Unbound | Jumps back to the start of the song playing now. A song whose file you deleted or moved while it played keeps playing instead, and the message says so, such as `No longer in Hub: a.mp3`. Previous Song does the same when it would start such a song over. |
 | Pause / Resume | Unbound | Pauses the song playing now, and the next press resumes it where it stopped. The game's music stays silent while it is paused, and the debug overlay's status reads `Custom, paused`. Next Song, Previous Song, Restart Song, and removing the song with Remove from Rotation also end the pause. A new situation ends it too, and the paused song continues later like any song that was playing. |
 | Remove from Rotation | Unbound | Press it twice to stop the song playing now from ever being picked in its folder again, and move on to another song. The first press asks, and a second press removes the song while the question shows, through its fade in, the Message Duration, and the Message Fade Out. The same time counts with For Key Presses off, when no question shows. Both messages name the song and where it plays, such as `Hub`, or `Boss (chaos_spawn)` for an override folder. The file stays where it is, and a copy of the song in another folder still plays there. After a folder's last song, the situation plays as if the folder were empty. The removed songs are listed in `removed.txt`, see [Files the mod writes](troubleshooting.md#files-the-mod-writes). |
-| Toggle Shuffle | Unbound | Turns Shuffle on or off where it is decided for the situation playing now: the situation's own [Shuffle](#music-per-situation) while it is On or Off, and otherwise [Shuffle](#playback) in the Playback group. The message says which, and names the situation when it changed the situation's own, such as `Shuffle off for Boss`. It works whatever plays, and the mod options keep the new choice. |
-| Toggle Repeat Song | Unbound | Turns Repeat Song on or off where it is decided for the situation playing now: the situation's own [Repeat Song](#music-per-situation) while it is On or Off, and otherwise [Repeat Song](#playback) in the Playback group. The message says which, and names the situation when it changed the situation's own, such as `Repeat song on for Boss`. It works whatever plays, and the mod options keep the new choice. |
+| Toggle Shuffle | Unbound | Turns Shuffle on or off where it is decided for the situation playing now: the situation's own [Shuffle](#music-per-situation) while it is On or Off, and otherwise [Shuffle](#shuffle) in the Playback group. The message says which, and names the situation when it changed the situation's own, such as `Shuffle off for Boss`. It works whatever plays, and the mod options keep the new choice. |
+| Toggle Repeat Song | Unbound | Turns Repeat Song on or off where it is decided for the situation playing now: the situation's own [Repeat Song](#music-per-situation) while it is On or Off, and otherwise [Repeat Song](#repeat-song) in the Playback group. The message says which, and names the situation when it changed the situation's own, such as `Repeat song on for Boss`. It works whatever plays, and the mod options keep the new choice. |
 | Lower Volume | Unbound | Lowers [Custom Music Volume](#volume) by 5%, down to 0%. The message says the new volume. It works whatever plays, and the mod options keep the new volume. |
 | Raise Volume | Unbound | Raises [Custom Music Volume](#volume) by 5%, up to 100%. The message says the new volume. It works whatever plays, and the mod options keep the new volume. |
 | Key Fade Length | 0.5 seconds | How long the music crossfades when one of these keys changes the song, pauses it, or resumes it, from 0 to 10 seconds. Fade Length still sets the fades when the situation changes and when a song ends by itself. A key that starts the song playing now over, as Restart Song does, jumps to its start in a tenth of a second, so two copies of the song never play over each other. While the song is paused, it fades in from its start over the Key Fade Length instead. Set it to 0 to switch at once. |
@@ -126,10 +191,10 @@ The group starts with Meat Grinder's own settings, then one Situation dropdown, 
 |---|---|---|
 | Music | Custom, Vanilla for Cutscene, Skip for Spectating | What the situation plays: Custom, Vanilla, or Silence, and Skip for the mission situations that are more urgent than another. Changing a choice to or from Skip applies at once, without the short wait a situation change takes. See [Choosing what plays](../README.md#choosing-what-plays) in the README for what each choice does. |
 | Volume | 100% | How loud the situation's songs play, from 0% to 100% of the Custom Music Volume. A song fading out keeps the volume of the situation it played for. A change applies at once to the song playing now. |
-| Own Fade Length | Off | On shows a Fade Length below it for this situation alone, in place of [Fade Length](#playback) in the Playback group. |
+| Own Fade Length | Off | On shows a Fade Length below it for this situation alone, in place of [Fade Length](#fade-length) in the Playback group. |
 | Fade Length | 2 seconds | Shown while Own Fade Length is on. How long the music crossfades as the situation takes over, and how long its songs fade out at their end, from 0 to 10 seconds. The playback keys keep their Key Fade Length, and a switch to the game's music still takes half a second. |
-| Shuffle | Global | Global follows [Shuffle](#playback) in the Playback group. On and Off decide for this situation alone. |
-| Repeat Song | Global | Global follows [Repeat Song](#playback) in the Playback group. On and Off decide for this situation alone. A song keeps looping or stops looping by the setting of the situation it plays for. |
+| Shuffle | Global | Global follows [Shuffle](#shuffle) in the Playback group. On and Off decide for this situation alone. |
+| Repeat Song | Global | Global follows [Repeat Song](#repeat-song) in the Playback group. On and Off decide for this situation alone. A song keeps looping or stops looping by the setting of the situation it plays for. |
 | Effects | Global | The [effect profile](#effects) this situation's songs play through. Global plays the profile every situation shares, Profile 1, 2, and 3 play those, and None plays the songs without effects. A song that plays on into another situation, such as from Boss Near into Boss, takes that situation's effects. |
 | Restore Removed Songs | (button) | Puts the songs that Remove from Rotation took out of this situation's folder and its override folders back into their rotation, and a message says how many came back, such as `Restored 3 songs in Boss`. |
 
