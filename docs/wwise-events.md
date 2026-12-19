@@ -241,7 +241,7 @@ What each `music_game_state` value plays, by the dropdowns in Music per Situatio
 Combat and Horde do not simply follow `music_combat`:
 
 * Combat follows the enemies near you, as [Combat Music](settings.md#combat-music) describes.
-* Horde follows `horde_high` and `horde_low`, and the Horde Music Hold setting bridges the moments the game reports no horde. With Horde Detection set to Enemies Near, it follows the enemies of the hordes near you instead, as [Horde Music](settings.md#horde-music) describes.
+* Horde follows `horde_high` and `horde_low`, and the Horde Music Hold setting bridges the moments the game reports no horde. With Horde Detection set to Enemies Near, it follows the enemies of the hordes near you instead, as [Horde Detection](settings.md#horde-detection) describes.
 * While the value is `boss`, the mod asks the game's own combat check again without its boss check, and hordes follow that answer.
 
 Boss Near and Boss follow the bosses themselves. Boss Near follows the distance of every enemy that the game tags as a monstrosity, captain, daemonhost, or lord. Boss follows each boss's encounter window, which the game opens as the boss's HP bar shows, and closes once the boss has died or despawned. A boss with no HP bar, such as Rodin Karnak in Spillway, has a window too, but the mod does not count it for Boss. [Boss Music](settings.md#boss-music) sets whether captains, daemonhosts, and weakened monstrosities count.

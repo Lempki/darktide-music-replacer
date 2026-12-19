@@ -25,7 +25,7 @@ Every folder except `menu`, `title_screen`, `character_select`, `hub`, `loading`
 * The mission's code, such as `spillway` or `km_enforcer_twins`. [Missions](#missions) lists every mission with its in-game name and folder name.
 * The mission's circumstance, by the name the game sets for it, which [Circumstances](#circumstances) lists. A circumstance applies once the mission has loaded.
 * The event's intensity, `high_intensity` or `low_intensity`, in `event` and `mortis_trials_wave` only. [Event Music](settings.md#event-music) explains when an event is at high and at low intensity.
-* The horde's intensity, `high_intensity` or `low_intensity`, in `horde` only. [Horde Music](settings.md#horde-music) explains when a horde is at high and at low intensity.
+* The horde's intensity, `high_intensity` or `low_intensity`, in `horde` only. [Horde Detection](settings.md#horde-detection) explains when a horde is at high and at low intensity.
 * The game mode: `havoc`, `expeditions`, or `mortis_trials`.
 
 These folders can also hold the game's name for a moment inside them:
