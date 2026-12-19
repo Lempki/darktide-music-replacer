@@ -290,7 +290,7 @@ A message that names a song, such as `Now playing: Song.mp3`, draws its own word
 
 ## Music per Situation
 
-The group starts with Meat Grinder's own settings, then one Situation dropdown, Explore by default, which lists every situation but Meat Grinder. Below it show only the chosen situation's settings. Every situation keeps its own settings, whichever one is shown. [Where your music plays](../README.md#where-your-music-plays) lists the situations from the most urgent down.
+The group starts with the Meat Grinder's own settings, then one Situation dropdown, Explore by default, which lists every situation but the Meat Grinder. Below it show only the chosen situation's settings. Every situation keeps its own settings, whichever one is shown. [Where your music plays](../README.md#where-your-music-plays) lists the situations from the most urgent down.
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -310,7 +310,7 @@ These two come first in the group, above the Situation dropdown.
 | Setting | Default | What it does |
 |---|---|---|
 | Meat Grinder Music | Silence | What plays in the Meat Grinder training area: Silence, Meat Grinder Folder, One Situation, or Like a Mission. [Meat Grinder](../README.md#meat-grinder) in the README explains each one. |
-| Meat Grinder Situation | Explore | The situation One Situation plays, shown while One Situation is chosen. Every situation but Meat Grinder itself and Menu is offered. Its settings are right below, under the Situation dropdown. |
+| Meat Grinder Situation | Explore | The situation One Situation plays, shown while One Situation is chosen. Every situation but the Meat Grinder itself and Menu is offered. Its settings are right below, under the Situation dropdown. |
 
 ## Combat Music
 

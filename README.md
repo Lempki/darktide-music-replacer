@@ -31,7 +31,7 @@ Everything below is optional detail.
 | …keep the game's music in one situation. | Leave its folder empty, or set it to Vanilla under Music per Situation in the mod options. |
 | …hear the game's music now and then among my songs. | Put an empty file named `vanilla` into the folder, a [Vanilla marker](#the-vanilla-marker). |
 | …keep the game's music for one mission or one boss, and my songs everywhere else. | Make the override folder for that mission or boss, such as `event\spillway\`, and put only an empty file named `vanilla` into it. |
-| …hear my music with reverb, as if it played in a large hall. | For one situation, pick it under Music per Situation and set its Effects to a profile, such as Profile 1, then show that profile under Profile in the Effects group and turn on its Use Reverb, which Profile 1 starts with on. For every situation, show Global under Profile in the Effects group and turn on its Use Reverb. Reverb Room and the reverb settings below it set how it sounds. |
+| …hear my music with reverb, as if it played in a large hall. | For one situation, pick it under Music per Situation and set its Effects to Profile 1, which starts as a hall. For every situation, show Global under Profile in the Effects group and turn on its Use Reverb. [Effects](docs/settings.md#effects) explains the settings that shape the sound. |
 | …have no music at all in one situation. | Set it to Silence under Music per Situation. |
 | …have no music for one mission or one boss, and my songs everywhere else. | Make the override folder for that mission or boss, such as `boss\chaos_spawn\`, and put only an empty file named `silence` into it, a [Silence marker](#the-silence-marker). |
 | …hear combat music in more fights, or only in bigger ones. | Change Combat Enemies or Combat Distance in the Combat Music group, 3 enemies within 30 m by default. |
@@ -51,9 +51,9 @@ Everything below is optional detail.
 
 ## What it does
 
-* Plays your songs by situation: the title screen, character select, the hub, loading screens, the screens and intro before a mission, exploring, combat, hordes, bosses, events, last stands, spectating, victory, defeat, cutscenes, Mortis Trials, Expeditions, and Meat Grinder.
+* Plays your songs by situation: the title screen, character select, the hub, loading screens, the screens and intro before a mission, exploring, combat, hordes, bosses, events, last stands, spectating, victory, defeat, cutscenes, Mortis Trials, Expeditions, and the Meat Grinder.
 * Plays your songs in menus and at vendors too, over any situation, with a folder for each kind of menu or each vendor if you like.
-* Starts your boss music as a boss comes near, as the game's own boss music does, and plays it on through the fight.
+* Starts your boss music as a boss comes near, and plays it on through the fight.
 * Plays a folder's songs in a random order, each once before any song repeats, or in name order with Shuffle off.
 * Loops a folder's only song with no gap, and any song with Repeat Song on.
 * Keeps a folder's only song playing when the next situation's folder also holds only that song, instead of starting it over.
@@ -64,7 +64,7 @@ Everything below is optional detail.
 * Lets you choose Custom, Vanilla, or Silence for each situation, or Skip one, such as Boss, so the next less urgent situation plays on.
 * Mixes the game's music into a folder's songs, or keeps it in one folder, with a Vanilla marker file, and does the same with silence through a Silence marker file.
 * Lets you give each situation its own volume, shuffle, repeat, and fade length.
-* Lets you try out any situation's songs in Meat Grinder, or play a folder of its own there.
+* Lets you try out any situation's songs in the Meat Grinder, or play a folder of its own there.
 * Has optional keys to skip to the next or previous song, restart, pause, or remove the song playing now, turn Shuffle and Repeat Song on or off, and lower or raise the volume.
 * Names each new song and what each key did, and says when something went wrong, in short messages in a corner of the screen, on every screen, loading screens included.
 * Evens out the loudness of your songs, without changing your files.
@@ -109,34 +109,50 @@ Menu plays over every situation, in or out of a mission, while a menu is open. O
 
 | Folder | When it plays |
 |---|---|
-| `menu` | While a menu or a vendor is open, such as the Esc menu, the Operative Menu, the Shrine of the Omnissiah, or the Barber-Chirurgeon, over whatever situation plays, in the hub, at character select, or in a mission. With its folder and its [override folders](docs/override-folders.md#menus) empty, the situation underneath plays on as if no menu were open. With Resume Songs on, the song of the situation underneath continues where it stopped once the menu closes. The score screen after a mission counts as no menu here. |
+| `menu` | While a menu or a vendor is open, such as the Esc menu, the Operative Menu, the Shrine of the Omnissiah, or the Barber-Chirurgeon. [Menus](docs/override-folders.md#menus) lists them all. |
 | `title_screen` | On the title screen, before character select. |
 | `character_select` | On the character select screen, also while you create a character, and while you pick a mission or wait for one from there, as some mods allow. |
 | **`hub`** | In the Mourningstar. |
-| `loading` | On every loading screen, wherever it leads: after starting the game, into a mission and out of one, and on the way to Meat Grinder. |
+| `loading` | On every loading screen, wherever it leads: after starting the game, into a mission and out of one, and on the way to the Meat Grinder. |
 | `mission_preparation` | On the mission preparation screen of every game mode, where the party gathers before a mission and can still change loadouts. |
 | `mission_briefing` | In the briefing after the preparation screen (or when you join a mission in progress). |
 | `mission_intro` | In the cutscene that opens a mission, before you can move. With your songs or Silence there, the game's intro stinger is stopped as it starts. |
 | **`explore`** | In a mission while nothing threatens you. |
 | **`combat`** | In a mission while enemies near you are after your team, outside a horde or a boss fight. [Combat Music](docs/settings.md#combat-music) sets whose fight counts, how many enemies and how near, and whether hits, dodges, suppression, or being held start it too. |
 | **`horde`** | During a horde, outside a boss fight. [Horde Detection](docs/settings.md#horde-detection) can make it follow the horde's enemies near you instead of the game. |
-| `boss_near` | While a boss is near you, before its fight starts. A boss comes near within Boss Distance, 80 m by default, the distance the game's own boss music uses, and stays near until it is 40 m farther away than that, or gone. With its folder empty, it does what Boss is set to, so your `boss` songs start as the boss comes near and go on playing into the fight. |
-| **`boss`** | In a boss fight, from the moment the boss's HP bar shows until the game reports the boss gone. A Chaos Spawn, a Beast of Nurgle, or a Plague Ogryn shows it once it is first hurt, and an Ogryn Houndmaster once it notices you. Captains and daemonhosts count only with their settings on, and so do weakened monstrosities, which the game's own boss music leaves out. A boss that shows no HP bar, such as Rodin Karnak in Spillway, has no Boss, and his fight plays `event`. Neither boss folder plays in an Expedition, which keeps to its own situations. |
-| `event` | While a mission event plays its music, such as a holdout, a hacking event, an escape, or a scripted boss fight like those in Spillway. In Operations, such as Rolling Steel and No Man's Land, it plays for the whole mission, since the game scripts their music from start to end. The prologue, Tancred Bastion, scripts its music the same way, so it mostly plays this folder too. [Event Music](docs/settings.md#event-music) sets which kinds of events play it, and can keep it playing while an event's hordes are still after your team. |
-| `last_stand` | While only one character of the team is left alive, and every other player and bot is dead or waits to be rescued. The game reports no last stand in Mortis Trials or Expeditions, so it never plays there. |
-| `spectating` | While you spectate after you die, from the moment the camera leaves your body until you control your character again, also while you wait to be rescued, in Mortis Trials and Expeditions too. Spectating is set to Skip by default, so the music follows the character the camera shows, a teammate or you, until you choose Custom, Vanilla, or Silence. Once you control your character again, the mission's music takes over at once, even with Let Songs Finish on. |
+| `boss_near` | While a boss is near you, before its fight starts. [Boss Distance](docs/settings.md#boss-music) sets how near, 80 m by default. With this folder empty, your `boss` songs start here and play on into the fight. |
+| **`boss`** | In a boss fight, from the moment the boss's HP bar shows until the game reports the boss gone. Captains, daemonhosts, and weakened monstrosities count only with their [settings](docs/settings.md#boss-music) on. |
+| `event` | While the game reports a mission event, such as a holdout, a hacking event, an escape, or a scripted boss fight like those in Spillway. [Event Music](docs/settings.md#event-music) sets which kinds of events play it. |
+| `last_stand` | While only one character of the team is left alive, and every other player and bot is dead or waits to be rescued. |
+| `spectating` | While you spectate after you die, also while you wait to be rescued. Spectating is set to Skip by default, so the music follows the character the camera shows, a teammate or you. |
 | `victory`, `defeat` | From the moment a mission is won (`victory`) or lost (`defeat`) until the loading screen or a cutscene. It covers the closing shot of the mission and the score screen after it. |
-| `cutscene` | In a cutscene, such as a story mission's cutscene or a scene in the Mourningstar, like those on the Path of Trust. Cutscene is set to Vanilla by default, so cutscenes keep the game's music until you choose Custom or Silence. Either one stops only the cutscene's music, and its voices and sounds stay. The mission's intro, victory, and defeat have situations of their own. |
-| `mortis_trials_wave` | In Mortis Trials, during a wave or an objective round, through to the final win. Bosses, hordes, and fights do not interrupt it, since nearly every wave brings bosses. Spectating still takes over. |
+| `cutscene` | In a cutscene, such as a story mission's cutscene or a scene in the Mourningstar, like those on the Path of Trust. Cutscene is set to Vanilla by default, so set it to Custom to hear your songs. |
+| `mortis_trials_wave` | In Mortis Trials, during a wave or an objective round, through to the final win. |
 | `mortis_trials_break` | In Mortis Trials, between waves. |
 | `expedition_combat` | During a fight in an Expedition. Expeditions play this folder in place of `combat` and `horde`. |
 | `expedition_safe_room` | In an Expedition's safe room. |
-| `expedition_extraction` | While an Expedition's extraction runs, until the mission is won or lost. Of the other situations, only Spectating takes over. |
-| `meat_grinder` | In the Meat Grinder training area, with Meat Grinder Folder chosen, as [Meat Grinder](#meat-grinder) explains. |
+| `expedition_extraction` | While an Expedition's extraction runs, until the mission is won or lost. |
+| `meat_grinder` | In the Meat Grinder training area, with Meat Grinder Folder chosen, as [its section](#meat-grinder) explains. |
 
-In Mortis Trials, the two Mortis Trials folders replace the mission folders from `explore` to `event`. In an Expedition, quiet moments play `explore`.
+More about some of them:
 
-The music switches about half a second after the situation changes, so a moment that flickers does not restart the song. Into a loading screen, other than the briefing after the preparation screen, it waits 3 seconds, and so does the first situation after a loading screen, other than the hub, the preparation screen, and the mission's intro. When your songs or Silence are about to play, the game's own music for the new situation is silenced through that wait too, unless the folder holds a [Vanilla marker](#the-vanilla-marker). So with Hub set to Vanilla, a loading screen with your songs starts with up to 3 seconds without music. Combat Music Hold, Horde Music Hold, and Event Music Hold also keep combat, horde, and event music going for a few seconds, so a short lull does not switch the music at once.
+* **Menu.** With `menu` and its override folders empty, the situation underneath plays on, lowered as [Lower for Menus](docs/settings.md#lower-for-menus) sets. With Resume Songs on, the song of the situation underneath continues where it stopped once the menu closes.
+* **Boss Near.** With `boss_near` empty, Boss Near also does what Boss is set to, such as Skip or Silence.
+* **Boss.** A Chaos Spawn, a Beast of Nurgle, or a Plague Ogryn shows its HP bar once it is first hurt, and an Ogryn Houndmaster once it notices you. A boss that shows no HP bar, such as Rodin Karnak in Spillway, has no Boss, and his fight plays `event`.
+* **Event.** In Operations, such as Rolling Steel and No Man's Land, `event` plays for the whole mission. The game reports events through most of the prologue, Tancred Bastion, so the prologue mostly plays `event` too.
+* **Spectating.** Set to Custom, Vanilla, or Silence, it plays from the moment the camera leaves your body until you control your character again, in Mortis Trials and Expeditions too. Then the mission's music takes over at once, even with Let Songs Finish on. [Combat Music](docs/settings.md#combat-music) explains whom the camera shows.
+* **Cutscene.** Custom and Silence stop only the cutscene's music, and its voices and sounds stay. The mission's intro, victory, and defeat have situations of their own.
+* **Mortis Trials.** The two Mortis Trials folders replace the mission folders from `explore` to `event`. Bosses, hordes, and fights do not interrupt a wave, since nearly every wave brings bosses. Spectating still takes over. The game reports no last stand there, so `last_stand` never plays.
+* **Expeditions.** Quiet moments play `explore`. An Expedition keeps to its own situations, so neither boss folder plays there. The game reports no last stand there either. Of the other situations, only Spectating takes over from the extraction.
+
+The music switches about half a second after the situation changes, so a moment that flickers does not restart the song. Around a loading screen, it waits 3 seconds instead:
+
+* Into a loading screen, other than the briefing after the preparation screen.
+* Into the first situation after a loading screen, other than the hub, the preparation screen, and the mission's intro.
+
+When your songs or Silence are about to play, the mod silences the game's music for the new situation through that wait too, unless the folder holds a [Vanilla marker](#the-vanilla-marker). So with Hub set to Vanilla, a loading screen with your songs starts with up to 3 seconds without music.
+
+Combat Music Hold, Horde Music Hold, and Event Music Hold keep combat, horde, and event music going for a few seconds, so a short lull does not switch the music at once.
 
 ## Choosing what plays
 
@@ -156,29 +172,36 @@ A changed choice applies at once, even to the situation that is playing.
 A Vanilla marker is an empty file named `vanilla` in a folder. A new text document named `vanilla` works too, which Windows saves as `vanilla.txt`. It puts the game's music into that folder:
 
 * Among songs, the game's music is one more pick in the folder's rotation. Once it is picked, it plays until the situation changes, and the message says `Now playing: the game's music`.
-* Alone in a folder, it keeps the game's music there. In an override folder, that keeps the game's music for one moment while the rest of the situation plays your songs. For example, `event\spillway\vanilla` keeps Spillway's own event music while other missions' events play your `event` songs.
+* Alone in a folder, it keeps the game's music there. In an override folder, that keeps the game's music for one moment while the rest of the situation plays your songs. For example, `event\spillway\vanilla` keeps the game's music during Spillway's events, while other missions' events play your `event` songs.
 
-While the game's music plays as the pick among songs, Next Song moves on to a song, and Previous Song goes back to the song before the pick at any time, since the pick has no start to go back to. With no song before it, such as when the marker is the situation's first pick and Shuffle is on, Previous Song says `The game's music is playing` and does nothing else. Remove from Rotation takes the marker out of the folder's rotation. Restart Song and Pause / Resume say `The game's music is playing` and do nothing else, since the game's music is not the mod's to start over or pause. With Resume Songs on, a situation that comes back plays the game's music again if the marker was its pick, the way a song continues, such as Explore after a fight. The notice of how many songs the mod found does not count markers.
+While the game's music plays as the pick among songs, the playback keys do this:
+
+* **Next Song** moves on to a song.
+* **Previous Song** goes back to the song before the pick at any time, since the pick has no start to go back to. With no song before it, such as when the marker is the situation's first pick and Shuffle is on, it says `The game's music is playing` and does nothing else.
+* **Remove from Rotation** takes the marker out of the folder's rotation.
+* **Restart Song** and **Pause / Resume** say `The game's music is playing` and do nothing else, since the game's music is not the mod's to start over or pause.
+
+With Resume Songs on, a situation that comes back plays the game's music again if the marker was its pick, the way a song continues, such as Explore after a fight. The notice of how many songs the mod found does not count markers.
 
 ### The Silence marker
 
-A Silence marker is an empty file named `silence` in a folder. A new text document named `silence` works too, which Windows saves as `silence.txt`. It works as a Vanilla marker does, with silence in place of the game's music:
+A Silence marker is an empty file named `silence` in a folder. A new text document named `silence` works too, which Windows saves as `silence.txt`. It works as a Vanilla marker does, with silence in place of the game's music. These things differ:
 
-* Among songs, silence is one more pick in the folder's rotation. Once it is picked, nothing plays until the situation changes, and the message says `Now playing: silence`.
-* Alone in a folder, it keeps that folder silent. In an override folder, that silences one moment while the rest of the situation plays your songs. For example, `boss\chaos_spawn\silence` plays nothing while a Chaos Spawn is the boss, and other bosses play your `boss` songs.
-
-While silence plays as the pick among songs, Next Song moves on to a song, and Previous Song goes back to the song before the pick, as for the game's music. With no song before it, Previous Song says `No song of yours is playing` and does nothing else. Remove from Rotation takes the marker out of the folder's rotation. Restart Song and Pause / Resume say `No song of yours is playing` and do nothing else. With Resume Songs on, a situation that comes back is silent again if the marker was its pick. The debug overlay's tag says `Silence, marker`.
+* Once silence is picked among songs, the message says `Now playing: silence`.
+* Alone in a folder, it keeps that folder silent. For example, `boss\chaos_spawn\silence` plays nothing while a Chaos Spawn is the boss, and other bosses play your `boss` songs.
+* The keys that say `The game's music is playing` for a Vanilla marker say `No song of yours is playing` instead.
+* The debug overlay's tag says `Silence, marker`.
 
 ## Meat Grinder
 
-Meat Grinder is a good place to try out your songs, so Music per Situation starts with a Meat Grinder Music setting of its own, above the Situation dropdown. It offers four choices:
+The Meat Grinder is a good place to try out your songs, so Music per Situation starts with a Meat Grinder Music setting of its own, above the Situation dropdown. It offers four choices:
 
 | Choice | What plays |
 |---|---|
-| Silence | Nothing, as in the game. This is the default. |
-| Meat Grinder Folder | Your songs from the `meat_grinder` folder, through every fight with the dummies, so trying out loadouts does not switch the song. With an empty folder, the game's music plays, which is none there. |
-| One Situation | The situation you pick under Meat Grinder Situation, as if it were happening, to try out its songs. It plays by its own choice in Music per Situation, and with Boss, a boss dummy plays the `boss` override folder named after its boss type. |
-| Like a Mission | The mission situations, as in a mission: Explore, Combat while enough enemies near you are after your team, and Boss while a boss dummy is alive. Since Darktide 1.13.0, the boss dummies stand in Meat Grinder from the start, so Boss plays for as long as one of them is still alive. It works best with a mod that gives you control over the dummies. |
+| Silence | Nothing. This is the default. |
+| Meat Grinder Folder | Your songs from the `meat_grinder` folder, through every fight with the dummies, so trying out loadouts does not switch the song. With an empty folder, the mod leaves the music to the game. |
+| One Situation | The situation you pick under Meat Grinder Situation, as if it were happening, to try out its songs. It plays by its own choice in Music per Situation, and one set to Skip gives way to what Like a Mission plays. With Boss, a boss dummy plays the `boss` override folder named after its boss type. |
+| Like a Mission | The mission situations, as in a mission: Explore, Combat while enough enemies near you are after your team, and Boss while a boss dummy is alive. Since Darktide 1.13.0, the boss dummies stand in the Meat Grinder from the start, so Boss plays for as long as one of them is still alive. It works best with a mod that gives you control over the dummies. |
 
 ## Settings
 
