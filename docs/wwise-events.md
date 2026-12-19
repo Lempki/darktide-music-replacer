@@ -285,7 +285,7 @@ A new context's song waits until the change has settled, as [the README](../READ
 
 The game's Music slider sets the global Wwise parameter `options_music_slider`, from 0 to 100, as the slider moves and once at launch from the saved slider. At 0 the game's music is silent. Wwise takes a new value on its next update.
 
-While the mod is on, it holds the parameter at the slider's value times [Vanilla Music Volume](settings.md#volume), also while your songs or silence play. The game's music fades out under a song that takes over, so its tail keeps that level instead of jumping up. The mod reads the slider from the game's settings, and plays your songs by that value, so the parameter changes only the game's music. Each update compares the parameter Wwise holds with the value it should have, so a value the game sets itself, as when the slider moves, is replaced on the mod's next update. Turning the mod off, or reloading it, sets the parameter back to the slider's value.
+While the mod is on, it holds the parameter at the slider's value times [Vanilla Music Volume](settings.md#vanilla-music-volume), also while your songs or silence play. The game's music fades out under a song that takes over, so its tail keeps that level instead of jumping up. The mod reads the slider from the game's settings, and plays your songs by that value, so the parameter changes only the game's music. Each update compares the parameter Wwise holds with the value it should have, so a value the game sets itself, as when the slider moves, is replaced on the mod's next update. Turning the mod off, or reloading it, sets the parameter back to the slider's value.
 
 ## Log lines
 

@@ -42,7 +42,7 @@ With Shuffle on, each folder plays its songs in a random order, each once before
 
 With Shuffle off, each folder plays in the order File Explorer sorts it by name, where `2.mp3` comes before `10.mp3`, and starts over after its last song. A folder continues after the song it played last.
 
-A change takes effect at the next song. Turning Shuffle on also starts [Previous Song](#playback-controls) with no earlier songs, as a new situation does.
+A change takes effect at the next song. Turning Shuffle on also starts [Previous Song](#previous-song) with no earlier songs, as a new situation does.
 
 ### Repeat Song
 
@@ -94,29 +94,112 @@ Keys that control the song playing now, and the setting that goes with them. Eve
 
 | Setting | Default | What it does |
 |---|---|---|
-| Next Song | Unbound | Crossfades to another song from the folder playing now, and the message names it. After Previous Song, with Shuffle on, it first returns to the songs Previous Song went back past. With one song in the folder, that song keeps playing, or resumes where it stopped while it is paused, and the message says it is the folder's only song, such as `Only song in Boss (chaos_spawn): x.mp3`. With no song left in the folder, such as after you delete its files while the game runs, the song playing now keeps playing, and the message says `No songs left in Hub`. It only changes the song of the situation playing now, so the next situation still starts its own pick, and the skipped song does not continue later. |
-| Previous Song | Unbound | Within the first 3 seconds of a song, crossfades back to the song that played before it in this situation, and each further press goes back one more. The 3 seconds count as real time at any [Playback Speed](#effects), so a faster song leaves as long to press. With Shuffle off, it goes to the song before in name order instead, and from the folder's first song to its last. Later into a song, or with no earlier song, it starts the song playing now over. A new situation starts with no earlier songs, and so does a switch to an override folder, a replay after a rescan or a changed setting, or turning Shuffle on. A song that could not play or that a rescan removed is passed over. |
+| Next Song | Unbound | Crossfades to another song from the folder playing now, and the message names it. [Next Song](#next-song) below says what happens in a folder with one song or none. |
+| Previous Song | Unbound | Within the first 3 seconds of a song, crossfades back to the song before it. Later into a song, it starts that song over. [Previous Song](#previous-song) below says how far back it goes. |
 | Restart Song | Unbound | Jumps back to the start of the song playing now. A song whose file you deleted or moved while it played keeps playing instead, and the message says so, such as `No longer in Hub: a.mp3`. Previous Song does the same when it would start such a song over. |
 | Pause / Resume | Unbound | Pauses the song playing now, and the next press resumes it where it stopped. The game's music stays silent while it is paused, and the debug overlay's status reads `Custom, paused`. Next Song, Previous Song, Restart Song, and removing the song with Remove from Rotation also end the pause. A new situation ends it too, and the paused song continues later like any song that was playing. |
-| Remove from Rotation | Unbound | Press it twice to stop the song playing now from ever being picked in its folder again, and move on to another song. The first press asks, and a second press removes the song while the question shows, through its fade in, the Message Duration, and the Message Fade Out. The same time counts with For Key Presses off, when no question shows. Both messages name the song and where it plays, such as `Hub`, or `Boss (chaos_spawn)` for an override folder. The file stays where it is, and a copy of the song in another folder still plays there. After a folder's last song, the situation plays as if the folder were empty. The removed songs are listed in `removed.txt`, see [Files the mod writes](troubleshooting.md#files-the-mod-writes). |
+| Remove from Rotation | Unbound | Press it twice to stop the song playing now from ever being picked in its folder again, and move on to another song. The file stays where it is. [Remove from Rotation](#remove-from-rotation) below has the details. |
 | Toggle Shuffle | Unbound | Turns Shuffle on or off where it is decided for the situation playing now: the situation's own [Shuffle](#music-per-situation) while it is On or Off, and otherwise [Shuffle](#shuffle) in the Playback group. The message says which, and names the situation when it changed the situation's own, such as `Shuffle off for Boss`. It works whatever plays, and the mod options keep the new choice. |
 | Toggle Repeat Song | Unbound | Turns Repeat Song on or off where it is decided for the situation playing now: the situation's own [Repeat Song](#music-per-situation) while it is On or Off, and otherwise [Repeat Song](#repeat-song) in the Playback group. The message says which, and names the situation when it changed the situation's own, such as `Repeat song on for Boss`. It works whatever plays, and the mod options keep the new choice. |
 | Lower Volume | Unbound | Lowers [Custom Music Volume](#volume) by 5%, down to 0%. The message says the new volume. It works whatever plays, and the mod options keep the new volume. |
 | Raise Volume | Unbound | Raises [Custom Music Volume](#volume) by 5%, up to 100%. The message says the new volume. It works whatever plays, and the mod options keep the new volume. |
-| Key Fade Length | 0.5 seconds | How long the music crossfades when one of these keys changes the song, pauses it, or resumes it, from 0 to 10 seconds. Fade Length still sets the fades when the situation changes and when a song ends by itself. A key that starts the song playing now over, as Restart Song does, jumps to its start in a tenth of a second, so two copies of the song never play over each other. While the song is paused, it fades in from its start over the Key Fade Length instead. Set it to 0 to switch at once. |
+| Key Fade Length | 0.5 seconds | How long the music crossfades when one of these keys changes the song, pauses it, or resumes it, from 0 to 10 seconds. Set it to 0 to switch at once. [Key Fade Length](#key-fade-length) below has the exceptions. |
+
+### Next Song
+
+Next Song changes only the song of the situation playing now. The next situation still starts its own pick, and the skipped song does not continue later.
+
+After Previous Song, with Shuffle on, Next Song first returns to the songs that Previous Song went back past.
+
+* With one song in the folder, that song keeps playing, or resumes where it stopped while it is paused. The message says it is the folder's only song, such as `Only song in Boss (chaos_spawn): x.mp3`.
+* With no song left in the folder, such as after you delete its files while the game runs, the song playing now keeps playing. The message says `No songs left in Hub`.
+
+### Previous Song
+
+Within the first 3 seconds of a song, Previous Song crossfades back to the song that played before it in this situation, and each further press goes back one more. Later into a song, or with no earlier song, it starts the song playing now over.
+
+With Shuffle off, it goes to the song before in name order instead, and from the folder's first song to its last.
+
+The 3 seconds count as real time at any [Playback Speed](#effects), so a faster song leaves as long to press. A song that could not play or that a rescan removed is passed over.
+
+In these cases, there are no earlier songs to go back to:
+
+* A new situation has started.
+* The music has switched to an override folder.
+* The situation has started its music again after a rescan or a changed setting.
+* You have turned Shuffle on.
+
+### Remove from Rotation
+
+The first press asks, and a second press removes the song while the question shows, through its fade in, the Message Duration, and the Message Fade Out. The same time counts with For Key Presses off, when no question shows. Both messages name the song and where it plays, such as `Hub`, or `Boss (chaos_spawn)` for an override folder.
+
+The file stays where it is, and a copy of the song in another folder still plays there. After a folder's last song, the situation plays as if the folder were empty.
+
+The removed songs are listed in `removed.txt`, see [Files the mod writes](troubleshooting.md#files-the-mod-writes). Restore All Removed Songs in [Your Songs](#your-songs) puts them back.
+
+### Key Fade Length
+
+[Fade Length](#fade-length) still sets the fades when the situation changes and when a song ends by itself. Next Song changes the situation too when it ends a wait of [Let Songs Finish](#let-songs-finish), so the Fade Length applies there.
+
+A key that starts the song playing now over, as Restart Song does, jumps to its start in a tenth of a second, so two copies of the song never play over each other. While the song is paused, it fades in from its start over the Key Fade Length instead.
 
 ## Volume
 
 | Setting | Default | What it does |
 |---|---|---|
-| Even Out Loudness | On | Plays every song at about the same loudness, without changing your files. Each song is measured once in the background and remembered, starting with the folder that plays. A song not measured yet plays at its own level, and a song measured while it plays changes level at its next start. Loud songs are turned down. A quiet song is only raised as far as it can go without distorting, and a very quiet one only partway, since raising it further mostly raises its hiss. |
+| Even Out Loudness | On | Plays every song at about the same loudness, without changing your files. [Even Out Loudness](#even-out-loudness) below says how it measures your songs, and how far it raises quiet ones. |
 | Custom Music Volume | 100% | How loud your songs play, on top of the game's master and music volume sliders. At 100%, they play as loud as the files themselves. The game's music is not affected. |
-| Vanilla Music Volume | 100% | How loud the game's own music plays, from 0% to 100% of the game's music volume slider. It applies whenever the game's music plays while the mod is on: in a situation set to Vanilla, for a Vanilla marker, in a situation with no songs or whose songs would not play, while Windows has no audio output, and while no situation applies. That includes the title screen, character select, the Menu situation, and cutscenes while they play the game's music. At 100%, the game's music plays as loud as the slider sets it, and at 0% it is silent. A change applies at once, and so does a change of the game's music volume slider. Your songs are not affected, and Lower for Menus, Lower for Dialogue, and Lower for Voice Chat lower only your songs. Turning the mod off puts the game's music back at the level its slider sets. |
+| Vanilla Music Volume | 100% | How loud the game's own music plays, from 0% to 100% of the game's music volume slider. Your songs are not affected. [Vanilla Music Volume](#vanilla-music-volume) below says when it applies. |
 | Lowered Volume | 50% | How loud your songs play while a menu is open with Lower for Menus on, while someone speaks with Lower for Dialogue on, and while another player speaks with Lower for Voice Chat on, as a share of the Custom Music Volume. 100% keeps the music at full volume. |
-| Lower for Menus | On | Lowers your songs to the Lowered Volume while a menu is open. The menus are the ones the game reports to its audio, which are those that [Menus](override-folders.md#menus) lists, such as the Esc menu and its settings, the Operative Menu, the Mission Terminal, the vendors, and the Commodore's Vestures. The score screen after a mission counts as no menu. It lowers the songs of the situation under the menu, and the Menu situation's own songs play at full volume. The music fades down over half a second. It fades back up once no menu has been open for half a second, so moving between menus does not raise it. |
-| Lower for Dialogue | Off | Lowers your songs to the Lowered Volume while someone speaks: the mission giver and other vox lines, the people of the Mourningstar, the NPCs in missions, a boss's story lines, and the voices in cutscenes. It lowers whichever song plays, the Menu situation's own songs included. The operatives' own lines leave the music as it is, such as for an ability, a tag, an enemy seen, or their talk between themselves, and so do the enemies' shouts. The music fades down over half a second, and back up once no one has spoken for two seconds, so the pauses in a conversation do not raise it. |
+| Lower for Menus | On | Lowers your songs to the Lowered Volume while a menu is open, such as the Esc menu, the Operative Menu, or a vendor. [Lower for Menus](#lower-for-menus) below says which menus count. |
+| Lower for Dialogue | Off | Lowers your songs to the Lowered Volume while someone speaks, such as the mission giver or the people of the Mourningstar. [Lower for Dialogue](#lower-for-dialogue) below lists whose lines count. |
 | Lower for Voice Chat | Off | Lowers your songs to the Lowered Volume while another player speaks in the game's voice chat. Your own voice and players you have muted leave the music as it is. It lowers whichever song plays, the Menu situation's own songs included. The music fades down over half a second, and back up over half a second once Voice Chat Hold has passed. |
 | Voice Chat Hold | 4 seconds | How long your songs stay lowered after the other players stop speaking, from 0 to 10 seconds, so the pauses in a conversation do not raise them. Set it to 0 to raise them as soon as the game stops showing the players as speaking, which is a moment after their last word. Shown while Lower for Voice Chat is on. |
+
+### Even Out Loudness
+
+Loud songs are turned down. A quiet song is only raised as far as it can go without distorting, and a very quiet one only partway, since raising it further mostly raises its hiss.
+
+Each song is measured once in the background and remembered, starting with the folder that plays. A song not measured yet plays at its own level, and a song measured while it plays changes level at its next start.
+
+### Vanilla Music Volume
+
+At 100%, the game's music plays as loud as the game's music volume slider sets it, and at 0% it is silent. A change applies at once, and so does a change of the slider. Turning the mod off puts the game's music back at the level its slider sets.
+
+It applies whenever the game's music plays while the mod is on:
+
+* In a situation set to Vanilla, and for a Vanilla marker.
+* In a situation with no songs, or whose songs would not play.
+* While Windows has no audio output.
+* While no situation applies.
+
+That includes the title screen, character select, the Menu situation, and cutscenes while they play the game's music. Lower for Menus, Lower for Dialogue, and Lower for Voice Chat lower only your songs.
+
+### Lower for Menus
+
+Lower for Menus lowers the songs of the situation under the menu, and the Menu situation's own songs play at full volume.
+
+The menus are the ones the game reports to its audio, which are those that [Menus](override-folders.md#menus) lists, such as the Esc menu and its settings, the Operative Menu, the Mission Terminal, the vendors, and the Commodore's Vestures. The score screen after a mission counts as no menu.
+
+The music fades down over half a second. It fades back up once no menu has been open for half a second, so moving between menus does not raise it.
+
+### Lower for Dialogue
+
+These lines lower the music:
+
+* The mission giver and other vox lines.
+* The people of the Mourningstar, and the NPCs in missions.
+* A boss's story lines.
+* The voices in cutscenes that play out in the game's world, such as those of the Path of Trust.
+
+These leave the music as it is:
+
+* The operatives' own lines, such as for an ability, a tag, an enemy seen, or their talk between themselves.
+* The enemies' shouts.
+* The servitor of a medicae station.
+* The voices in cutscene videos, such as the debriefings.
+
+Lower for Dialogue lowers whichever song plays, the Menu situation's own songs included. The music fades down over half a second, and back up once no one has spoken for two seconds, so the pauses in a conversation do not raise it.
 
 ## Effects
 
