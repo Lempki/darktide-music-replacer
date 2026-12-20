@@ -20,7 +20,7 @@ local combat_under_boss = nil
 local music_zone = nil
 local music_game_state = nil
 local music_objective = nil
-local menu_state = nil -- The "options" group, which names the kind of menu open.
+local menu_state = nil -- The "options" group, which names the kind of menu open, or the cutscene state while a cutscene video plays.
 local mission_name = nil -- Name of the current mission, or nil while none is loaded.
 local mission_is_hub = false -- True while the loaded mission's template is the hub.
 local mission_is_operation = false -- True while the loaded mission is an Operation.
@@ -187,6 +187,7 @@ local LOADING_GAME_STATES = { loading = true, mission_loading = true, mission_br
 
 -- Game states of a cutscene, which each cutscene names in its template.
 -- Story cutscenes use "cinematic", and the hub's own, such as Path of Trust and the hub location intros, use "cinematic_pot".
+-- A cutscene video sets its state in the "options" group too.
 local CUTSCENE_GAME_STATES = { cinematic = true, cinematic_pot = true }
 
 -- Game states that end a trip into a mission: the mission's intro, its end, a cutscene, the title screen, and character select.
@@ -422,8 +423,10 @@ local named_menu_views = "" -- The views that named the open menu at the last up
 
 local VIEWS_PATH = "scripts/ui/views/views"
 
+-- A cutscene video reports its state where a menu would, but it is a cutscene, so it counts as no menu.
 local function is_menu_open()
-	return menu_state ~= nil and menu_state ~= "None" and not SCORE_SCREEN_GAME_STATES[music_game_state]
+	return menu_state ~= nil and menu_state ~= "None" and not CUTSCENE_GAME_STATES[menu_state]
+		and not SCORE_SCREEN_GAME_STATES[music_game_state]
 end
 
 -- The views that name the open menu for Menu's override folders, topmost first.
@@ -1367,7 +1370,7 @@ function Context.override_keys(mod, context_name)
 end
 
 -- True while the game shows a menu, such as the Esc menu, the Operative Menu, the Mission Terminal, or a vendor.
--- The score screen counts as none, since no player opens or closes it.
+-- The score screen counts as none, since no player opens or closes it, and so does a cutscene video.
 function Context.menu_open()
 	return is_menu_open()
 end

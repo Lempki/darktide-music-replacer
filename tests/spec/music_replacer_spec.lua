@@ -1294,6 +1294,38 @@ describe("MusicReplacer.lua the Menu situation", function()
 		assert_equal(harness:playing(), "victory/v.mp3")
 		assert_equal(harness.client.lowered_target, 1)
 	end)
+
+	it("plays the cutscene folder at full volume through a cutscene video, with songs in menu and its override folder too", function()
+		local harness = in_hub({
+			hub = TWO_HUB_SONGS.hub,
+			cutscene = { { name = "c.mp3", duration = 300 } },
+			menu = { { name = "m.mp3", duration = 240 } },
+			["menu/cutscene"] = { { name = "mc.mp3", duration = 240 } },
+		}, { settings = { source_cutscene = "custom", lowered_volume = 40 } })
+
+		harness:state("options", "cinematic")
+		harness:state("music_game_state", "cinematic")
+		harness:settle()
+
+		local snapshot = harness.overlay.options.snapshot()
+		assert_equal(harness:playing(), "cutscene/c.mp3")
+		assert_equal(harness.client.lowered_target, 1)
+		assert_equal(snapshot.context, "cutscene")
+		assert_equal(snapshot.underneath, nil)
+		assert_equal(snapshot.overrides, nil)
+	end)
+
+	it("leaves Cutscene's songs at full volume through a cutscene video with no songs in menu", function()
+		local harness = in_hub({ hub = TWO_HUB_SONGS.hub, cutscene = { { name = "c.mp3", duration = 300 } } },
+			{ settings = { source_cutscene = "custom", lowered_volume = 40 } })
+
+		harness:state("options", "cinematic")
+		harness:state("music_game_state", "cinematic")
+		harness:settle()
+
+		assert_equal(harness:playing(), "cutscene/c.mp3")
+		assert_equal(harness.client.lowered_target, 1)
+	end)
 end)
 
 describe("MusicReplacer.lua evening out loudness", function()

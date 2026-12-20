@@ -280,6 +280,47 @@ describe("context.lua menus", function()
 		assert_equal(Context.current() ~= "menu", true)
 	end)
 
+	it("counts a cutscene video as no menu, whichever of its two groups the game sets and clears first", function()
+		for _, source in ipairs({ "custom", "game", "silence" }) do
+			for _, video_state in ipairs({ "cinematic", "cinematic_pot" }) do
+				for _, groups in ipairs({ { "options", "music_game_state" }, { "music_game_state", "options" } }) do
+					local engine, Context = in_hub({ source_menu = source }, menu_has_songs)
+					local idle_states = { options = "None", music_game_state = "mission" }
+					local changes = {}
+					Context.on_change(function(new_context) changes[#changes + 1] = new_context end)
+
+					engine:set_state(groups[1], video_state)
+					assert_equal(Context.menu_open(), false)
+					engine:set_state(groups[2], video_state)
+					assert_equal(Context.menu_open(), false)
+					assert_equal((Context.current()), "cutscene")
+
+					engine:set_state(groups[1], idle_states[groups[1]])
+					assert_equal(Context.menu_open(), false)
+					engine:set_state(groups[2], idle_states[groups[2]])
+
+					assert_deep_equal(changes, { "cutscene", "hub" })
+				end
+			end
+		end
+	end)
+
+	it("gives way to Cutscene once a video starts over an open menu, and takes over again once the video ends", function()
+		local engine, Context = in_hub(nil, menu_has_songs)
+		engine:set_state("options", "ingame_menu")
+		assert_equal((Context.current()), "menu")
+
+		engine:set_state("options", "cinematic")
+		engine:set_state("music_game_state", "cinematic")
+		assert_equal((Context.current()), "cutscene")
+		assert_equal(Context.under_menu(), nil)
+
+		engine:set_state("music_game_state", "mission")
+		engine:set_state("options", "ingame_menu")
+		assert_equal((Context.current()), "menu")
+		assert_equal(Context.under_menu(), "hub")
+	end)
+
 	it("names Menu's folders after the open views of the menu's kind, topmost first, the menu's state, and the situation underneath", function()
 		local engine, Context = in_hub(nil, menu_has_songs)
 

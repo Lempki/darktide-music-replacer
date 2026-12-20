@@ -160,7 +160,7 @@ Each name works alone or joined with others by `+`. So `menu\hub\` plays in any 
 | `store_view` | `credit_store_menu` | The Commodore's Vestures |
 | `store_item_detail_view`, `premium_currency_purchase_view` | `credit_store_menu` | One item in the Commodore's Vestures, and the purchase of Aquilas |
 
-Some vendors open their tabs as screens of their own, such as `credits_goods_vendor_view` in the Armoury Exchange, so those tabs name the moment too, and come first. With Debug Overlay on, the Looks for row lists the names of the menu open now, and the Underneath row names the situation underneath. The score screen after a mission counts as no menu, so it keeps the `victory` and `defeat` folders.
+Some vendors open their tabs as screens of their own, such as `credits_goods_vendor_view` in the Armoury Exchange, so those tabs name the moment too, and come first. With Debug Overlay on, the Looks for row lists the names of the menu open now, and the Underneath row names the situation underneath. The score screen after a mission counts as no menu, so it keeps the `victory` and `defeat` folders. A cutscene video, such as a mission debriefing, counts as none either, so it keeps the `cutscene` folder.
 
 ## Missions
 

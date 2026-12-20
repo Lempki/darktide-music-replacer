@@ -149,7 +149,7 @@ The game keeps an objective's value for 2 seconds after the objective ends, unle
 
 ### `options`
 
-The kind of menu that is open. The game sets the group from the open views, its name for screens, each of which declares its kind of menu. The topmost view that declares one counts.
+The kind of menu that is open. The game sets the group from the open views, its name for screens, each of which declares its kind of menu. The topmost view that declares one counts. A cutscene video is a view too, and sets the group to its cutscene state instead.
 
 | Value | When the game sets it |
 |---|---|
@@ -158,7 +158,7 @@ The kind of menu that is open. The game sets the group from the open views, its 
 | `appearance_menu` | The Barber-Chirurgeon's appearance editor. |
 | `credit_store_menu` | The Commodore's Vestures. |
 | `credits` | The credits. |
-| `cinematic`\*, `cinematic_pot`\* | A cutscene video plays. The game sets `music_game_state` to the same value, and sets both groups back when the video ends. |
+| `cinematic`\*, `cinematic_pot`\* | A cutscene video plays. The game sets `music_game_state` to the same value, or to `mission_ready` during matchmaking, and sets both groups back when the video ends. |
 | `None` | None of the above applies. |
 | `story_mission_menu` | Listed, but never set by the game's Lua code. |
 
@@ -250,7 +250,7 @@ In an Expedition, `low_combat`, `med_combat`, and `high_combat` resolve to `expe
 
 `music_objective` carries the last stand and the events. The Event Music Hold setting bridges the seconds that some events spend at `None` between their stages. `event_category` tells mid events from end events for the Event Music settings. `event_intensity` and `circumstance` name override folders, and the event's intensity also picks Event's effects.
 
-While a menu is open, the Menu situation takes over when it has songs or is set to Vanilla or Silence. Otherwise the situation underneath plays on, and with Lower for Menus on, the mod lowers its songs to the Lowered Volume setting. The mod counts the score screen as no menu. It names Menu's override folders after the open views that declare the kind of menu.
+While a menu is open, the Menu situation takes over when it has songs or is set to Vanilla or Silence. Otherwise the situation underneath plays on, and with Lower for Menus on, the mod lowers its songs to the Lowered Volume setting. The mod counts the score screen and a cutscene video as no menu. It names Menu's override folders after the open views that declare the kind of menu.
 
 A `music_combat` value outside the tables is unknown to the mod, so below Spectating, the last stand, Mortis Trials, the Expedition extraction, and events, the mod hands that moment to the game's music.
 

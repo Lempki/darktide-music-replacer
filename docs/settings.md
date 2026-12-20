@@ -179,7 +179,7 @@ That includes the title screen, character select, the Menu situation, and cutsce
 
 Lower for Menus lowers the songs of the situation under the menu, and the Menu situation's own songs play at full volume.
 
-The menus are the ones the game reports to its audio, which are those that [Menus](override-folders.md#menus) lists, such as the Esc menu and its settings, the Operative Menu, the Mission Terminal, the vendors, and the Commodore's Vestures. The score screen after a mission counts as no menu.
+The menus are the ones the game reports to its audio, which are those that [Menus](override-folders.md#menus) lists, such as the Esc menu and its settings, the Operative Menu, the Mission Terminal, the vendors, and the Commodore's Vestures. The score screen after a mission and cutscene videos, such as the debriefings, count as no menu.
 
 The music fades down over half a second. It fades back up once no menu has been open for half a second, so moving between menus does not raise it.
 
