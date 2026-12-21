@@ -52,7 +52,8 @@ function ResumePoints.init(dmf_mod)
 end
 
 -- Pass this to Context.on_state_change.
--- A loading screen forgets everything. Nothing is remembered from then on until ResumePoints.enter() gets the next level's first context.
+-- A loading screen forgets everything.
+-- Nothing is remembered from then on until ResumePoints.enter() gets the preparation screen or the next level's first context.
 -- So a song still playing when the debounced change away from the old level arrives is not kept for the next one.
 function ResumePoints.on_state_change(group_name, new_state)
 	if group_name ~= "music_game_state" or new_state ~= "loading" then
@@ -80,8 +81,10 @@ function ResumePoints.enter(context_name)
 		entered_context = context_name
 	end
 
-	-- The loading and preparation contexts are part of the loading screen, not the next level.
-	if context_name ~= nil and context_name ~= "loading" and context_name ~= "mission_briefing" and context_name ~= "mission_preparation" then
+	-- The loading and briefing contexts are part of the loading screen, not the next level.
+	-- The preparation screen comes after its loading screen, so a menu over it keeps its song from the first menu on.
+	-- The song from before that loading screen gives way before this runs, so it is not kept.
+	if context_name ~= nil and context_name ~= "loading" and context_name ~= "mission_briefing" then
 		is_loading = false
 	end
 

@@ -1396,6 +1396,34 @@ describe("MusicReplacer.lua loading", function()
 		assert_equal(harness.engine:wwise_state("music_game_state"), "None")
 	end)
 
+	it("continues the preparation song where it stopped after every menu over it, the first included", function()
+		for _, loading_seconds in ipairs({ 2, 5 }) do
+			local harness = in_hub_with({
+				hub = FILES.hub,
+				loading = FILES.loading,
+				menu = { { name = "m.mp3", duration = 240 } },
+				mission_preparation = { { name = "p1.mp3", duration = 300 }, { name = "p2.mp3", duration = 300 } },
+			})
+			harness:leave_hub()
+			harness:wait(loading_seconds)
+			harness:state("music_game_state", "loadout")
+			harness:settle()
+			assert_equal(harness:playing(), "mission_preparation/p1.mp3")
+
+			for _ = 1, 2 do
+				harness.client.position = 42
+				harness:state("options", "ingame_menu")
+				harness:settle()
+				assert_equal(harness:playing(), "menu/m.mp3")
+
+				harness:state("options", "None")
+				harness:settle()
+				assert_equal(harness:playing(), "mission_preparation/p1.mp3")
+				assert_equal(harness:last_play().opts.start_position, 42)
+			end
+		end
+	end)
+
 	-- Only a change the setting makes itself skips the wait, so the game's own change keeps it.
 	it("keeps the loading screen's wait through a setting change that leaves the situation as it is", function()
 		local harness = in_hub_with(FILES)

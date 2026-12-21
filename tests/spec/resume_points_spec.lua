@@ -169,6 +169,24 @@ describe("resume_points.lua", function()
 		assert_equal(ResumePoints.take("mission_briefing"), nil)
 	end)
 
+	-- The preparation screen is reached through a loading screen, so the first menu over it comes while that loading screen is still in force.
+	it("keeps the preparation screen's song through its first menu, and forgets it at the next loading screen", function()
+		local ResumePoints = load_resume_points()
+		ResumePoints.on_state_change("music_game_state", "loading")
+
+		assert_equal(ResumePoints.remember("hub", "hub/a.mp3", 30, 200, false, "mission_preparation"), nil)
+		ResumePoints.enter("mission_preparation")
+		assert_equal(ResumePoints.remember("mission_preparation", "mission_preparation/a.mp3", 40, 200, false, "menu"), 40)
+		ResumePoints.enter("menu")
+		assert_deep_equal({ ResumePoints.take("mission_preparation") }, { "mission_preparation/a.mp3", 40 })
+
+		ResumePoints.enter("mission_preparation")
+		ResumePoints.remember("mission_preparation", "mission_preparation/a.mp3", 50, 200, false, "menu")
+		ResumePoints.on_state_change("music_game_state", "loading")
+		assert_equal(ResumePoints.take("mission_preparation"), nil)
+		assert_equal(ResumePoints.take("hub"), nil)
+	end)
+
 	it("keeps its points through a mid-mission cutscene and other state groups", function()
 		local ResumePoints = load_resume_points()
 		ResumePoints.remember("explore", "explore/a.mp3", 30, 200, false)

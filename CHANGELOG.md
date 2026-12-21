@@ -17,6 +17,7 @@ What changes for players in each release of Music Replacer. The format follows [
 * The list of override folder names now has the circumstance names, event kinds, and menu screens that were missing or wrong.
 * A cutscene that plays as a video, such as a debriefing after a mission, no longer counts as an open menu. Cutscene plays through it as you set it, and Lower for Menus leaves its songs at full volume. Before, Menu took over when it had songs or was set to Vanilla or Silence.
 * Lower for Dialogue lowers your songs for the voices in cutscene videos too, such as the debriefings after a mission. Before, the lines there did not lower the music.
+* With Resume Songs on, the Mission Preparation song continues where it stopped after the first menu you open on the preparation screen too, such as the Esc menu. Before, closing the first menu there started a new song.
 
 ## [1.5.0] - 2026-12-13
 

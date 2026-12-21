@@ -70,6 +70,7 @@ With Resume Songs on, a song continues where it stopped when its situation comes
 
 * Explore, Combat, Mortis Trials Wave and Break, Expedition Combat, Expedition Safe Room, and Menu songs continue whenever their music comes back.
 * Horde, Boss Near, Boss, and Event songs continue after an interruption by more urgent music, such as a boss during a horde or a last stand during an event, as long as that horde, boss, or event lasts. A new horde, boss fight, or event gets a new pick.
+* In any situation, a song that Menu interrupts continues once the menu closes.
 * In any situation, a song from an override folder continues when the music switches back to that folder within the same situation, such as an Operation's stage or an Expedition's fight level.
 
 Every mission and hub visit starts with fresh songs, and a new song is picked once one ends on its own.
