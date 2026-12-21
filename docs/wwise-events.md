@@ -348,7 +348,7 @@ The mod reads the bosses in the level 4 times a second. The log gives each boss 
 
 | Log line | What it means |
 |---|---|
-| `[dialogue] …` | A line of dialogue started, with its speaker, the line's ID, its category, its voice route, whether you can hear it, and whether Lower for Dialogue lowers the music for it. After a pause, a line that lowers the music also says how long ago the last such line was. |
+| `[dialogue] …` | A line of dialogue started, with its speaker, the line's ID, its category, its voice route, whether you can hear it, and whether Lower for Dialogue lowers the music for it. A cutscene video's lines have no category and no voice route, so both show as `nil`. After a pause, a line that lowers the music also says how long ago the last such line was. |
 | `[voice] …` | Another player started or stopped speaking in the game's voice chat, with how long they spoke or how long the pause before it was. Your own voice and players you have muted are left out. |
 | `[spectate] …` | You started or stopped spectating. You spectate from the moment the camera leaves your body after you die until you control your character again, or the level ends. That covers waiting to be rescued too. The lines say whom the camera shows, `you`, `a teammate`, or `a bot`. A switch to another player while you spectate is logged as `now watching …`, and the line at the end says how long you spectated. |
 

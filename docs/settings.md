@@ -191,13 +191,13 @@ These lines lower the music:
 * The people of the Mourningstar, and the NPCs in missions.
 * A boss's story lines.
 * The voices in cutscenes that play out in the game's world, such as those of the Path of Trust.
+* The voices in cutscene videos, such as the debriefings. Each line lowers the music for as long as its subtitle lasts, even with the game's subtitles turned off.
 
 These leave the music as it is:
 
 * The operatives' own lines, such as for an ability, a tag, an enemy seen, or their talk between themselves.
 * The enemies' shouts.
 * The servitor of a medicae station.
-* The voices in cutscene videos, such as the debriefings.
 
 Lower for Dialogue lowers whichever song plays, the Menu situation's own songs included. The music fades down over half a second, and back up once no one has spoken for two seconds, so the pauses in a conversation do not raise it.
 

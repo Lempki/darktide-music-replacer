@@ -16,17 +16,29 @@ end
 
 -- Returns the module reading the game's managers, with `level_system` as the level's dialogue system, or nil for no level.
 -- `views` are the open screens, lowest first, each with its `name` and the `system` its dialogue_system() returns.
+-- The specs can change `views` later, as when a screen closes.
 local function new_dialogue_in_game(level_system, views)
 	local Dialogue = FakeEngine.new():load("modules/situations/dialogue")
 	local logged = {}
-	local view_names, instances = {}, {}
-	for index, view in ipairs(views) do
-		view_names[index] = view.name
-		instances[view.name] = { dialogue_system = function() return view.system end }
+	local function view_named(view_name)
+		for _, view in ipairs(views) do
+			if view.name == view_name then
+				return view
+			end
+		end
 	end
 	rawset(Managers, "ui", {
-		active_views = function() return view_names end,
-		view_instance = function(_, view_name) return instances[view_name] end,
+		active_views = function()
+			local view_names = {}
+			for index, view in ipairs(views) do
+				view_names[index] = view.name
+			end
+			return view_names
+		end,
+		view_instance = function(_, view_name)
+			local view = view_named(view_name)
+			return view and { dialogue_system = function() return view.system end }
+		end,
 	})
 	if level_system then
 		rawset(Managers.state, "extension", {
@@ -38,10 +50,19 @@ local function new_dialogue_in_game(level_system, views)
 	return Dialogue, logged
 end
 
--- A dialogue system that plays `lines`.
+-- A dialogue system that plays `lines`, with `subtitles` as its subtitle list, empty when not given.
 -- It has no other method, so a call that would change the game's dialogue fails the spec.
-local function dialogue_system(lines)
-	return { playing_dialogues_array = function() return lines end }
+local function dialogue_system(lines, subtitles)
+	local subtitle_list = { playing_audible_localized_dialogues_array = function() return subtitles or {} end }
+	return {
+		playing_dialogues_array = function() return lines end,
+		dialogue_system_subtitle = function() return subtitle_list end,
+	}
+end
+
+-- A cutscene video's line, as the video's template gives it and the video puts it into its subtitle list.
+local function video_line(subtitle)
+	return { currently_playing_subtitle = subtitle, speaker_name = "explicator_a", subtitle_duration = 8.5, subtitle_start = 15.3 }
 end
 
 -- A line as the game keeps it while it plays.
@@ -136,6 +157,66 @@ describe("dialogue.lua", function()
 		})
 
 		assert_equal(Dialogue.update(0.1), true)
+	end)
+
+	it("lowers for a cutscene video's line, which the video's own dialogue system has only in its subtitle list", function()
+		local Dialogue, logged = new_dialogue_in_game(dialogue_system({}), {
+			{ name = "video_view", system = dialogue_system({}, { video_line("loc_explicator_a__hub_intro_gun_shop_a_01") }) },
+		})
+
+		assert_equal(Dialogue.update(0.1), true)
+		assert_deep_equal(logged, {
+			"[dialogue] explicator_a says loc_explicator_a__hub_intro_gun_shop_a_01, category nil, route nil, heard, lowers the music",
+		})
+	end)
+
+	it("leaves the music once the video's line leaves its subtitle list, and once the video closes", function()
+		local subtitles = { video_line("loc_a") }
+		local views = { { name = "video_view", system = dialogue_system({}, subtitles) } }
+		local Dialogue = new_dialogue_in_game(nil, views)
+		assert_equal(Dialogue.update(0.1), true)
+
+		table.remove(subtitles, 1)
+		assert_equal(Dialogue.update(0.1), false)
+
+		subtitles[1] = video_line("loc_b")
+		assert_equal(Dialogue.update(0.1), true)
+		table.remove(views, 1)
+		assert_equal(Dialogue.update(0.1), false)
+	end)
+
+	it("logs a video's line each time it enters the subtitle list, though it has no seconds left to tell its start by", function()
+		local entry = video_line("loc_a")
+		local subtitles = { entry }
+		local Dialogue, logged = new_dialogue_in_game(nil, { { name = "video_view", system = dialogue_system({}, subtitles) } })
+
+		Dialogue.update(0.1)
+		Dialogue.update(0.1)
+		assert_equal(#logged, 1)
+
+		-- A video that plays again puts the same table from its template into the list again.
+		table.remove(subtitles, 1)
+		Dialogue.update(0.1)
+		subtitles[1] = entry
+		Dialogue.update(0.1)
+		assert_equal(#logged, 2)
+	end)
+
+	it("takes a line that a screen's system has in both of its lists once", function()
+		local briefing_line = line(nil, { speaker_name = "sergeant_a", wwise_route = 1 })
+		local Dialogue, logged = new_dialogue_in_game(nil, {
+			{ name = "mission_intro_view", system = dialogue_system({ briefing_line }, { briefing_line }) },
+		})
+
+		assert_equal(Dialogue.update(0.1), true)
+		assert_equal(#logged, 1)
+	end)
+
+	it("reads no subtitle list of the level's own dialogue system", function()
+		local Dialogue, logged = new_dialogue_in_game(dialogue_system({}, { video_line("loc_a") }), { { name = "system_view" } })
+
+		assert_equal(Dialogue.update(0.1), false)
+		assert_deep_equal(logged, {})
 	end)
 
 	it("leaves the music with no level and no screen that has a dialogue system", function()

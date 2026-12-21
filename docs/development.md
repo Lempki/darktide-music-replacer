@@ -135,7 +135,7 @@ darktide-music-replacer/
 │       │   ├── contexts.lua             # The catalog of contexts: their settings group, silencing, priorities, resume rules, and loading screens.
 │       │   ├── context.lua              # Tracks Wwise music state, boss encounters, and the fights and hordes near the player, resolves one context string.
 │       │   ├── bosses.lua               # Reads the bosses alive in the level, with each one's distance and target.
-│       │   ├── dialogue.lua             # Tells whether a line plays that the music lowers for, from the game's list of playing lines.
+│       │   ├── dialogue.lua             # Tells whether a line plays that the music lowers for, from the game's lists of playing lines and subtitles.
 │       │   ├── enemies.lua              # Reads each enemy after the team: its distance, its group, and whether the player is its target.
 │       │   ├── hits.lua                 # Reads the hits, dodges, suppression, and disables that can start Combat.
 │       │   ├── hordes.lua               # Tells which groups of enemies are hordes, patrols, or hound packs, from the sounds the game starts for them.
