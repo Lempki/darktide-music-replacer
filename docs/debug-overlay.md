@@ -31,7 +31,7 @@ Good to know about the rows:
 | Underneath | The situation under the menu while Menu plays, with a tag for what that situation is set to. |
 | [Waiting](#waiting) | What the music waits for before it changes. |
 
-While no situation applies, the first row names the reason instead. `Unknown Music State` means the game reports a music state the mod does not know, and `No situation` covers everything else.
+While no situation applies, the first row names the reason instead. `Unknown Music State` means the game reports a music state the mod does not know, and `No situation` covers everything else. While the mod is turned off, the row says `Turned off`.
 
 ### The tag
 
@@ -41,7 +41,7 @@ The tag is green for Custom, gold for Vanilla, and red for Silence. It also give
 |---|---|
 | `Custom` | Your songs play. |
 | `Custom, paused` | You paused the song with the Pause / Resume key. |
-| `Vanilla` | The situation is set to Vanilla. |
+| `Vanilla` | The situation is set to Vanilla, or no situation applies. |
 | `Vanilla, marker` | The folder's [Vanilla marker](../README.md#the-vanilla-marker) is the pick. |
 | `Vanilla, no songs` | The mod found no playable file in the folder. |
 | `Vanilla, its songs would not play` | Three songs in a row failed. |
@@ -59,7 +59,7 @@ The row lists the names that an [override folder](override-folders.md) can have 
 |---|---|
 | Bright | It is a name of the folder that plays. |
 | Plain | It has a folder with songs. |
-| Dimmed | It has no folder. |
+| Dimmed | It has no folder with songs. |
 
 The names wrap onto a second and third line when they do not fit on one.
 
