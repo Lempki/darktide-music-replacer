@@ -1,13 +1,30 @@
 # Settings
 
-Every setting of Music Replacer, with its default. The settings are in the in-game mod options under Music Replacer, in twelve groups, in the order the menu shows them. Every setting except those in Playback Controls and Debug is also kept in `settings.txt` in the `audio` folder, so a copy of the folder brings them along, as [Files the mod writes](troubleshooting.md#files-the-mod-writes) explains.
+Every setting of Music Replacer, with its default. The settings are in the in-game mod options under Music Replacer, in twelve groups, and this page follows their order.
+
+* [Your Songs](#your-songs) lists your folders again, and brings back songs you removed.
+* [Playback](#playback) sets the order of your songs, and how one follows another.
+* [Playback Controls](#playback-controls) are keys for the next song, pause, volume, and more.
+* [Volume](#volume) sets how loud your songs and the game's music play, and what lowers your songs.
+* [Effects](#effects) are a reverb, an EQ, an echo, and a playback speed for your songs.
+* [On-Screen Messages](#on-screen-messages) says which messages show, and how they look.
+* [Music per Situation](#music-per-situation) sets what each situation plays, and how.
+* [Combat Music](#combat-music) sets what starts Combat, and how long it lasts.
+* [Horde Music](#horde-music) sets what counts as a horde, and when it is at high intensity.
+* [Boss Music](#boss-music) sets what counts as a boss, and how near it has to be.
+* [Event Music](#event-music) sets which events play Event, and for how long.
+* [Debug](#debug) has the detailed log and the debug overlay.
+
+A change in Playback, Volume, or Effects applies to the song playing now at once. Only [Shuffle](#shuffle) waits for the next song.
+
+Every setting is also kept in `settings.txt` in the `audio` folder, so a copy of the folder brings them along. Only Playback Controls, Debug, and the two pickers that choose what the menu shows, Profile and Situation, are left out. [Files the mod writes](troubleshooting.md#files-the-mod-writes) explains that file.
 
 ## Your Songs
 
-| Setting | Default | What it does |
-|---|---|---|
-| Rescan Audio Folders | (button) | Applies `settings.txt`, lists the audio folders again, and checks again whether every song plays. The mod notices changed files by itself. [Rescan Audio Folders](#rescan-audio-folders) below says when the button helps. |
-| Restore All Removed Songs | (button) | Puts every song that Remove from Rotation took out back into its folder's rotation, and a message says how many came back. Each situation's own [Restore Removed Songs](#music-per-situation) puts back only that situation's songs. A situation left with no songs plays them again at once. |
+| Button | What it does |
+|---|---|
+| [Rescan Audio Folders](#rescan-audio-folders) | Lists the audio folders again, and checks again whether every song plays. |
+| [Restore All Removed Songs](#restore-all-removed-songs) | Puts every song you removed back into its folder's rotation. |
 
 ### Rescan Audio Folders
 
@@ -22,17 +39,23 @@ The mod notices added, removed, and replaced files by itself, and lists the fold
 
 The button first applies `settings.txt` to the mod options. Then it lists the audio folders again at once, and checks again whether every song plays. Even Out Loudness keeps what it has measured, and tries the songs it could not measure again.
 
+### Restore All Removed Songs
+
+The button brings back every song that [Remove from Rotation](#remove-from-rotation) took out, and a message says how many came back. A situation left with no songs plays them again at once.
+
+To bring back only one situation's songs, use that situation's own [Restore Removed Songs](#music-per-situation).
+
 ## Playback
 
 ![Shuffle plays every song once before any repeats, or in name order when off. Repeat Song loops the song playing now with no gap. Let Songs Finish lets a song play to its end before Explore takes over after a fight.](images/playback-settings.png)
 
 | Setting | Default | What it does |
 |---|---|---|
-| Shuffle | On | Plays each folder's songs in a random order, each once before any song repeats. Turned off, each folder plays in order of name. [Shuffle](#shuffle) below explains both orders. |
-| Repeat Song | Off | Loops the song playing now, and every song that starts after it, with no gap. A folder's only song always loops. [Repeat Song](#repeat-song) below says what a change does to the song playing now. |
-| Let Songs Finish | Off | Lets the song playing now play to its end before a situation that is no more urgent takes over, such as Explore after a fight. [Let Songs Finish](#let-songs-finish) below says which switches still happen at once. |
-| Resume Songs | On | Continues a song where it stopped when its situation comes back, such as Explore after a fight. Every mission and hub visit starts with fresh songs. [Resume Songs](#resume-songs) below says which situations do this. |
-| Fade Length | 2 seconds | How long the music crossfades when the situation changes, and how long a song fades out at its end, from 0 to 10 seconds. Set it to 0 to switch at once. [Fade Length](#fade-length) below has the details. |
+| [Shuffle](#shuffle) | On | Plays each folder's songs in a random order. |
+| [Repeat Song](#repeat-song) | Off | Loops the song playing now, and every song that starts after it. |
+| [Let Songs Finish](#let-songs-finish) | Off | Lets a song play to its end before a situation that is no more urgent takes over, such as Explore after a fight. |
+| [Resume Songs](#resume-songs) | On | Continues a song where it stopped when its situation comes back, such as Explore after a fight. |
+| [Fade Length](#fade-length) | 2 seconds | How long the music crossfades when the situation changes. |
 
 Each situation in [Music per Situation](#music-per-situation) can have a Shuffle, a Repeat Song, and a Fade Length of its own, which then decide in place of the settings here.
 
@@ -46,9 +69,9 @@ A change takes effect at the next song. Turning Shuffle on also starts [Previous
 
 ### Repeat Song
 
-With Repeat Song on, the song playing now loops with no gap added between its end and its start, and so does every song that starts after it. Next Song, Previous Song, and a new situation still change the song. A folder's only song loops whether Repeat Song is on or off.
+With Repeat Song on, songs loop with no gap added between their end and their start. Next Song, Previous Song, and a new situation still change the song. A folder's only song loops whether Repeat Song is on or off.
 
-A change takes effect on the song playing now. Turned off, the song plays to the end of the pass it is in, and then another song follows. Turned on in a song's last 4 seconds, the song starts over once it ends, and loops from then on.
+Turned off, the song playing now plays to the end of the pass it is in, and then another song follows. Turned on in a song's last 4 seconds, the song starts over once it ends, and loops from then on.
 
 ### Let Songs Finish
 
@@ -62,16 +85,20 @@ These switches still happen at once:
 * To or from a situation outside that list, such as Victory, a cutscene, or Menu.
 * From one [override folder](override-folders.md) to another within the same situation.
 
-If the song's own situation comes back before the song ends, the song plays on as before. Next Song ends the wait at once, and so does turning the setting off. The debug overlay's Waiting row shows the situation that waits, such as `explore after this song`.
+If the song's own situation comes back before the song ends, the song plays on as before. Next Song ends the wait at once, and so does turning the setting off. The debug overlay's [Waiting](debug-overlay.md#waiting) row shows the situation that waits, such as `explore after this song`.
 
 ### Resume Songs
 
-With Resume Songs on, a song continues where it stopped when its situation comes back. How long it is kept depends on the situation:
+How long a song is kept depends on its situation:
 
-* Explore, Combat, Mortis Trials Wave and Break, Expedition Combat, Expedition Safe Room, and Menu songs continue whenever their music comes back.
-* Horde, Boss Near, Boss, and Event songs continue after an interruption by more urgent music, such as a boss during a horde or a last stand during an event, as long as that horde, boss, or event lasts. A new horde, boss fight, or event gets a new pick.
-* In any situation, a song that Menu interrupts continues once the menu closes.
-* In any situation, a song from an override folder continues when the music switches back to that folder within the same situation, such as an Operation's stage or an Expedition's fight level.
+| Songs of | When they continue |
+|---|---|
+| Explore, Combat, Mortis Trials Wave and Break, Expedition Combat, Expedition Safe Room, and Menu | Whenever their music comes back. |
+| Horde, Boss Near, Boss, and Event | After more urgent music, as long as that horde, boss, or event lasts. |
+| Any situation that Menu interrupts | Once the menu closes. |
+| Any override folder | When the music switches back to that folder within the same situation. |
+
+More urgent music is, for example, a boss during a horde or a last stand during an event. A new horde, boss fight, or event gets a new pick. An override folder comes back within its situation, for example, with an Operation's stage or an Expedition's fight level.
 
 Every mission and hub visit starts with fresh songs, and a new song is picked once one ends on its own.
 
@@ -79,7 +106,7 @@ A song that stopped in its last 10 seconds is not continued, unless it loops. A 
 
 ### Fade Length
 
-The music crossfades over the Fade Length when the situation changes. A song that does not loop also fades out over it at its end, starting that long before the song ends. A song loops when it is alone in its folder or [Repeat Song](#repeat-song) is on.
+The Fade Length goes from 0 to 10 seconds, and 0 switches at once. A song that does not loop also fades out over it at its end, starting that long before the song ends. A song loops when it is alone in its folder or [Repeat Song](#repeat-song) is on.
 
 Some fades differ:
 
@@ -89,22 +116,29 @@ Some fades differ:
 
 ## Playback Controls
 
-Keys that control the song playing now, and the setting that goes with them. Every key starts unbound. DMF runs keybinds even while you type in chat, so a key that is not a letter, such as one on the numpad or an F-key, works best. Each press shows a short message, see [On-Screen Messages](#on-screen-messages). While none of your songs plays, as in a situation set to Vanilla or Silence or with an empty folder, a key that acts on the song says so and changes nothing. Toggle Shuffle, Toggle Repeat Song, Lower Volume, and Raise Volume work whatever plays.
+These keys control the song playing now. Every key starts unbound.
 
 ![Previous Song, Restart Song, and Next Song move through the folder. Pause / Resume pauses the song and resumes it where it stopped. Remove from Rotation asks on the first press and removes the song on the second.](images/playback-controls.png)
 
-| Setting | Default | What it does |
-|---|---|---|
-| Next Song | Unbound | Crossfades to another song from the folder playing now, and the message names it. [Next Song](#next-song) below says what happens in a folder with one song or none. |
-| Previous Song | Unbound | Within the first 3 seconds of a song, crossfades back to the song before it. Later into a song, it starts that song over. [Previous Song](#previous-song) below says how far back it goes. |
-| Restart Song | Unbound | Jumps back to the start of the song playing now. A song whose file you deleted or moved while it played keeps playing instead, and the message says so, such as `No longer in Hub: a.mp3`. Previous Song does the same when it would start such a song over. |
-| Pause / Resume | Unbound | Pauses the song playing now, and the next press resumes it where it stopped. The game's music stays silent while it is paused, and the debug overlay's status reads `Custom, paused`. Next Song, Previous Song, Restart Song, and removing the song with Remove from Rotation also end the pause. A new situation ends it too, and the paused song continues later like any song that was playing. |
-| Remove from Rotation | Unbound | Press it twice to stop the song playing now from ever being picked in its folder again, and move on to another song. The file stays where it is. [Remove from Rotation](#remove-from-rotation) below has the details. |
-| Toggle Shuffle | Unbound | Turns Shuffle on or off where it is decided for the situation playing now: the situation's own [Shuffle](#music-per-situation) while it is On or Off, and otherwise [Shuffle](#shuffle) in the Playback group. The message says which, and names the situation when it changed the situation's own, such as `Shuffle off for Boss`. It works whatever plays, and the mod options keep the new choice. |
-| Toggle Repeat Song | Unbound | Turns Repeat Song on or off where it is decided for the situation playing now: the situation's own [Repeat Song](#music-per-situation) while it is On or Off, and otherwise [Repeat Song](#repeat-song) in the Playback group. The message says which, and names the situation when it changed the situation's own, such as `Repeat song on for Boss`. It works whatever plays, and the mod options keep the new choice. |
-| Lower Volume | Unbound | Lowers [Custom Music Volume](#volume) by 5%, down to 0%. The message says the new volume. It works whatever plays, and the mod options keep the new volume. |
-| Raise Volume | Unbound | Raises [Custom Music Volume](#volume) by 5%, up to 100%. The message says the new volume. It works whatever plays, and the mod options keep the new volume. |
-| Key Fade Length | 0.5 seconds | How long the music crossfades when one of these keys changes the song, pauses it, or resumes it, from 0 to 10 seconds. Set it to 0 to switch at once. [Key Fade Length](#key-fade-length) below has the exceptions. |
+| Setting | What it does |
+|---|---|
+| [Next Song](#next-song) | Crossfades to another song from the folder playing now. |
+| [Previous Song](#previous-song) | Goes back to the song before, or starts the song playing now over. |
+| [Restart Song](#restart-song) | Jumps back to the start of the song playing now. |
+| [Pause / Resume](#pause--resume) | Pauses the song playing now, and the next press resumes it where it stopped. |
+| [Remove from Rotation](#remove-from-rotation) | Press it twice to stop the song playing now from ever being picked in its folder again. |
+| [Toggle Shuffle](#toggle-shuffle-and-toggle-repeat-song) | Turns Shuffle on or off. |
+| [Toggle Repeat Song](#toggle-shuffle-and-toggle-repeat-song) | Turns Repeat Song on or off. |
+| Lower Volume | Lowers [Custom Music Volume](#custom-music-volume) by 5%, down to 0%. |
+| Raise Volume | Raises [Custom Music Volume](#custom-music-volume) by 5%, up to 100%. |
+| [Key Fade Length](#key-fade-length) | How long the music crossfades when one of these keys changes the song, 0.5 seconds by default. |
+
+Good to know about the keys:
+
+* Keys also work while you type in chat, so a key that is not a letter, such as one on the numpad or an F-key, works best.
+* Each press shows a short [message](#on-screen-messages), such as the name of the next song or the new volume.
+* While none of your songs plays, as in a situation set to Vanilla or Silence or with an empty folder, a key that acts on the song says so and changes nothing.
+* Toggle Shuffle, Toggle Repeat Song, Lower Volume, and Raise Volume work whatever plays, and the mod options keep what they change.
 
 ### Next Song
 
@@ -121,7 +155,7 @@ Within the first 3 seconds of a song, Previous Song crossfades back to the song 
 
 With Shuffle off, it goes to the song before in name order instead, and from the folder's first song to its last.
 
-The 3 seconds count as real time at any [Playback Speed](#effects), so a faster song leaves as long to press. A song that could not play or that a rescan removed is passed over.
+The 3 seconds count as real time at any [Playback Speed](#playback-speed), so a faster song leaves as long to press. A song that could not play or that a rescan removed is passed over.
 
 In these cases, there are no earlier songs to go back to:
 
@@ -130,15 +164,33 @@ In these cases, there are no earlier songs to go back to:
 * The situation has started its music again after a rescan or a changed setting.
 * You have turned Shuffle on.
 
+### Restart Song
+
+A song whose file you deleted or moved while it played keeps playing instead of starting over, and the message says so, such as `No longer in Hub: a.mp3`. Previous Song does the same when it would start such a song over.
+
+### Pause / Resume
+
+The game's music stays silent while your song is paused, and the debug overlay's tag reads `Custom, paused`.
+
+Next Song, Previous Song, Restart Song, and removing the song with Remove from Rotation also end the pause. A new situation ends it too, and the paused song continues later like any song that was playing.
+
 ### Remove from Rotation
 
-The first press asks, and a second press removes the song while the question shows, through its fade in, the Message Duration, and the Message Fade Out. The same time counts with For Key Presses off, when no question shows. Both messages name the song and where it plays, such as `Hub`, or `Boss (chaos_spawn)` for an override folder.
+The first press asks, and a second press removes the song and moves on to another one. The second press counts while the question shows, through its fade in, the Message Duration, and the Message Fade Out. The same time counts with For Key Presses off, when no question shows. Both messages name the song and where it plays, such as `Hub`, or `Boss (chaos_spawn)` for an override folder.
 
 The file stays where it is, and a copy of the song in another folder still plays there. After a folder's last song, the situation plays as if the folder were empty.
 
-The removed songs are listed in `removed.txt`, see [Files the mod writes](troubleshooting.md#files-the-mod-writes). Restore All Removed Songs in [Your Songs](#your-songs) puts them back.
+The removed songs are listed in `removed.txt`, see [Files the mod writes](troubleshooting.md#files-the-mod-writes). [Restore All Removed Songs](#restore-all-removed-songs) puts them back.
+
+### Toggle Shuffle and Toggle Repeat Song
+
+Each key changes the setting that decides for the situation playing now. That is the situation's own Shuffle or Repeat Song in [Music per Situation](#music-per-situation) while it is On or Off, and otherwise the one in [Playback](#playback).
+
+The message says whether it is now on or off. It names the situation when the key changed the situation's own setting, such as `Shuffle off for Boss` or `Repeat song on for Boss`.
 
 ### Key Fade Length
+
+The Key Fade Length goes from 0 to 10 seconds, and 0 switches at once. It also sets the fades when a key pauses or resumes the song.
 
 [Fade Length](#fade-length) still sets the fades when the situation changes and when a song ends by itself. Next Song changes the situation too when it ends a wait of [Let Songs Finish](#let-songs-finish), so the Fade Length applies there.
 
@@ -146,16 +198,16 @@ A key that starts the song playing now over, as Restart Song does, jumps to its 
 
 ## Volume
 
-| Setting | Default | What it does |
-|---|---|---|
-| Even Out Loudness | On | Plays every song at about the same loudness, without changing your files. [Even Out Loudness](#even-out-loudness) below says how it measures your songs, and how far it raises quiet ones. |
-| Custom Music Volume | 100% | How loud your songs play, on top of the game's master and music volume sliders. At 100%, they play as loud as the files themselves. The game's music is not affected. |
-| Vanilla Music Volume | 100% | How loud the game's own music plays, from 0% to 100% of the game's music volume slider. Your songs are not affected. [Vanilla Music Volume](#vanilla-music-volume) below says when it applies. |
-| Lowered Volume | 50% | How loud your songs play while a menu is open with Lower for Menus on, while someone speaks with Lower for Dialogue on, and while another player speaks with Lower for Voice Chat on, as a share of the Custom Music Volume. 100% keeps the music at full volume. |
-| Lower for Menus | On | Lowers your songs to the Lowered Volume while a menu is open, such as the Esc menu, the Operative Menu, or a vendor. [Lower for Menus](#lower-for-menus) below says which menus count. |
-| Lower for Dialogue | Off | Lowers your songs to the Lowered Volume while someone speaks, such as the mission giver or the people of the Mourningstar. [Lower for Dialogue](#lower-for-dialogue) below lists whose lines count. |
-| Lower for Voice Chat | Off | Lowers your songs to the Lowered Volume while another player speaks in the game's voice chat. Your own voice and players you have muted leave the music as it is. It lowers whichever song plays, the Menu situation's own songs included. The music fades down over half a second, and back up over half a second once Voice Chat Hold has passed. |
-| Voice Chat Hold | 4 seconds | How long your songs stay lowered after the other players stop speaking, from 0 to 10 seconds, so the pauses in a conversation do not raise them. Set it to 0 to raise them as soon as the game stops showing the players as speaking, which is a moment after their last word. Shown while Lower for Voice Chat is on. |
+| Setting | Default | Range | What it does |
+|---|---|---|---|
+| [Even Out Loudness](#even-out-loudness) | On | | Plays every song at about the same loudness, without changing your files. |
+| [Custom Music Volume](#custom-music-volume) | 100% | 0% to 100% | How loud your songs play. |
+| [Vanilla Music Volume](#vanilla-music-volume) | 100% | 0% to 100% | How loud the game's own music plays. |
+| [Lowered Volume](#lowered-volume) | 50% | 0% to 100% | How loud your songs play while one of the next three settings lowers them. |
+| [Lower for Menus](#lower-for-menus) | On | | Lowers your songs while a menu is open. |
+| [Lower for Dialogue](#lower-for-dialogue) | Off | | Lowers your songs while someone speaks, such as the mission giver. |
+| [Lower for Voice Chat](#lower-for-voice-chat) | Off | | Lowers your songs while another player speaks in the game's voice chat. |
+| [Voice Chat Hold](#lower-for-voice-chat) | 4 seconds | 0 to 10 seconds | How long your songs stay lowered after the other players stop speaking. |
 
 ### Even Out Loudness
 
@@ -163,9 +215,15 @@ Loud songs are turned down. A quiet song is only raised as far as it can go with
 
 Each song is measured once in the background and remembered, starting with the folder that plays. A song not measured yet plays at its own level, and a song measured while it plays changes level at its next start.
 
+### Custom Music Volume
+
+This comes on top of the game's master and music volume sliders. At 100%, your songs play as loud as the files themselves. The game's music is not affected.
+
 ### Vanilla Music Volume
 
-At 100%, the game's music plays as loud as the game's music volume slider sets it, and at 0% it is silent. A change applies at once, and so does a change of the slider. Turning the mod off puts the game's music back at the level its slider sets.
+This is a share of the game's music volume slider. At 100%, the game's music plays as loud as the slider sets it, and at 0% it is silent. Your songs are not affected.
+
+A change applies at once, and so does a change of the slider. Turning the mod off puts the game's music back at the level its slider sets.
 
 It applies whenever the game's music plays while the mod is on:
 
@@ -174,15 +232,25 @@ It applies whenever the game's music plays while the mod is on:
 * While Windows has no audio output.
 * While no situation applies.
 
-That includes the title screen, character select, the Menu situation, and cutscenes while they play the game's music. Lower for Menus, Lower for Dialogue, and Lower for Voice Chat lower only your songs.
+That includes the title screen, character select, the Menu situation, and cutscenes while they play the game's music.
+
+### Lowered Volume
+
+This is a share of the Custom Music Volume, and 100% keeps your songs at full volume. It applies to your songs only, never to the game's music. They fade down over half a second, and back up over half a second:
+
+| Setting | Which songs it lowers | When they come back up |
+|---|---|---|
+| Lower for Menus | Those of the situation under the menu. | Once no menu has been open for half a second. |
+| Lower for Dialogue | Whichever song plays, Menu's own included. | Once no one has spoken for two seconds. |
+| Lower for Voice Chat | Whichever song plays, Menu's own included. | Once the Voice Chat Hold has passed. |
+
+The short waits keep the music from rising while you move between menus, or in the pauses of a conversation.
 
 ### Lower for Menus
 
-Lower for Menus lowers the songs of the situation under the menu, and the Menu situation's own songs play at full volume.
+The Menu situation's own songs play at full volume.
 
 The menus are the ones the game reports to its audio, which are those that [Menus](override-folders.md#menus) lists, such as the Esc menu and its settings, the Operative Menu, the Mission Terminal, the vendors, and the Commodore's Vestures. The score screen after a mission and cutscene videos, such as the debriefings, count as no menu.
-
-The music fades down over half a second. It fades back up once no menu has been open for half a second, so moving between menus does not raise it.
 
 ### Lower for Dialogue
 
@@ -200,40 +268,95 @@ These leave the music as it is:
 * The enemies' shouts.
 * The servitor of a medicae station.
 
-Lower for Dialogue lowers whichever song plays, the Menu situation's own songs included. The music fades down over half a second, and back up once no one has spoken for two seconds, so the pauses in a conversation do not raise it.
+### Lower for Voice Chat
+
+Your own voice and players you have muted leave the music as it is.
+
+Voice Chat Hold shows while Lower for Voice Chat is on. Set it to 0 to raise your songs as soon as the game stops showing the players as speaking, which is a moment after their last word.
 
 ## Effects
 
-Effects that your songs play through: a reverb that makes them sound as if they played in a place such as a large hall, an EQ that raises or lowers their bass, middle, and treble, an echo that repeats them, and a speed that plays them faster or slower. The group holds four effect profiles. Global plays for every situation, so an effect turned on there plays on all your songs. A situation that should sound different picks Profile 1, 2, or 3, or None, with its own [Effects](#music-per-situation), so the hub can play through a hall while boss fights play faster and with an echo, or only the hub plays with reverb. Profiles 1 to 3 start as examples, a hall, a cave with an echo, and a faster speed, and are yours to change. The game's own music always plays without effects.
+Your songs can play through a [reverb](#reverb) that makes them sound as if they played in a place such as a large hall, an [EQ](#eq) that raises or lowers their bass, middle, and treble, and an [echo](#echo) that repeats them. They can also play [faster or slower](#playback-speed). The game's own music always plays without effects.
+
+An effect you turn on under the Global profile plays on all your songs. To give one situation a sound of its own, pick another profile, or None, with that situation's own [Effects](#music-per-situation). So the hub can play through a hall while boss fights play faster and with an echo, or only the hub plays with reverb.
+
+### Profiles
 
 | Setting | Default | What it does |
 |---|---|---|
-| Profile | Global | The profile whose settings show below it: Global, Profile 1, Profile 2, or Profile 3. Every profile has each of the settings below, and keeps its own values whichever profile is shown. A situation plays Global unless its own Effects picks another. |
+| Profile | Global | Picks the profile whose settings show below it: Global, Profile 1, Profile 2, or Profile 3. |
 | Reset Profile | (button) | Puts every setting of the profile shown back to that profile's own default, and a message says so. |
-| Use Reverb | Off | Plays the songs of every situation whose Effects picks this profile through the reverb. A change applies at once to the song playing now. |
-| Reverb Room | Large Hall | The place the reverb makes your songs sound as if they played in: 29 places, from a padded cell and small rooms through halls, an arena, and a hangar, to a cave, a sewer pipe, underwater, and outdoor places such as a forest or mountains. Plate Reverb is the bright reverb of a vibrating metal plate, as studios use. |
-| Reverb Mix | 30% | How much of the reverb you hear in place of the plain song, from 0% to 100%. 0% plays your songs without reverb, and 100% plays only the reverb. A change applies at once. |
-| Reverb Strength | 0 dB | Makes the reverb louder or quieter than the room itself has it, from -20 to +20 dB, while the plain song stays as loud as Reverb Mix sets. 0 dB plays the room as it is. Large rooms, such as Large Hall, have a soft reverb of their own, and small ones, such as Bathroom, a loud one. A change applies at once. |
-| Reverb Decay | 100% | How long the reverb takes to fade out, from 25% to 400% of the room's own. 100% plays the room as it is, and 200% makes its reverb last twice as long. A change applies at once. |
-| Reverb Pre-Delay | 0 ms | How much longer the reverb's first echo waits after the song, from 0 to 200 ms, on top of the room's own wait, up to 300 ms in all. 0 ms plays the room as it is. A longer wait keeps the song clearer in front of its reverb. A change applies at once. |
-| Reverb Damping | 0 dB | Makes the high notes in the reverb fade faster than the room has them, from 0 to 8 dB more, so the reverb sounds softer and darker. Down to -8 dB, it makes them fade more slowly, as far as the rest of the reverb. 0 dB plays the room as it is. A change applies at once. |
-| Use EQ | Off | Plays the songs of every situation whose Effects picks this profile through the EQ. A change applies at once to the song playing now. |
-| EQ Bass | 0 dB | Raises or lowers the bass of your songs, around 100 Hz, from -18 to +18 dB. 0 dB leaves it as it is. A change applies at once. |
-| EQ Low Mids | 0 dB | Raises or lowers the low middle of your songs, around 800 Hz, from -18 to +18 dB. 0 dB leaves it as it is. A change applies at once. |
-| EQ High Mids | 0 dB | Raises or lowers the high middle of your songs, around 2,000 Hz, from -18 to +18 dB. 0 dB leaves it as it is. A change applies at once. |
-| EQ Treble | 0 dB | Raises or lowers the treble of your songs, around 10,000 Hz, from -18 to +18 dB. 0 dB leaves it as it is. A change applies at once. |
-| Use Echo | Off | Plays the songs of every situation whose Effects picks this profile through the echo. A change applies at once to the song playing now. |
-| Echo Mix | 30% | How much of the echo you hear in place of the plain song, from 0% to 100%. 0% plays your songs without echo, and 100% plays only the echo. A change applies at once. |
-| Echo Feedback | 30% | How much of each repeat comes back as the next one, from 0% to 90%, so a higher value repeats the song for longer. 0% plays a single repeat. A change applies at once. |
-| Echo Delay | 500 ms | How long the echo waits between repeats, from 1 to 2,000 ms. A change applies at once. Moving it while a song plays can crackle for a moment, since the echo jumps straight to its new delay. |
-| Use Playback Speed | Off | Plays the songs of every situation whose Effects picks this profile at Playback Speed. A change applies at once to the song playing now. |
-| Playback Speed | 100% | How fast your songs play, from 50% to 200% of their own speed. The pitch moves with it, as on a tape: 200% plays a song twice as fast and an octave higher, and 50% half as fast and an octave lower. A song still ends and continues where its file says, and its fades take as long as they always do. A change applies at once. |
 
-The Default column gives Global's defaults, which start with every effect off. Each numbered profile starts from its own, so a situation that picks one sounds different at once:
+Every profile has each of the settings below, and keeps its own values whichever profile is shown. A situation plays Global unless its own Effects picks another.
 
-* Profile 1 starts as a hall: Use Reverb is on, with Concert Hall as its Reverb Room.
-* Profile 2 starts as a cave with an echo: Use Reverb is on, with Cave as its Reverb Room, and Use Echo is on, with an Echo Mix of 25%, an Echo Feedback of 35%, and an Echo Delay of 350 ms.
-* Profile 3 starts faster: Use Playback Speed is on, with a Playback Speed of 150%.
+Profiles 1 to 3 start as examples, so a situation that picks one sounds different at once. They are yours to change.
+
+| Profile | What it starts as | Settings that differ from Global |
+|---|---|---|
+| Global | Every effect off | |
+| Profile 1 | A hall | Use Reverb on, with Concert Hall as its Reverb Room. |
+| Profile 2 | A cave with an echo | Use Reverb on in the Cave room, and Use Echo on at 25% mix, 35% feedback, and 350 ms delay. |
+| Profile 3 | Faster | Use Playback Speed on, at 150%. |
+
+The tables below give Global's defaults.
+
+### Reverb
+
+| Setting | Default | Range | What it does |
+|---|---|---|---|
+| Use Reverb | Off | | Makes your songs sound as if they played in a place such as a large hall. |
+| Reverb Room | Large Hall | 29 places | The place they sound as if they played in. |
+| Reverb Mix | 30% | 0% to 100% | How much of the reverb you hear in place of the plain song. |
+| Reverb Strength | 0 dB | -20 to +20 dB | Makes the reverb louder or quieter. |
+| Reverb Decay | 100% | 25% to 400% | Makes the reverb fade out sooner or later. |
+| Reverb Pre-Delay | 0 ms | 0 to 200 ms | The higher it is, the clearer the song stays in front of its reverb. |
+| Reverb Damping | 0 dB | -8 to +8 dB | The higher it is, the softer and darker the reverb sounds. |
+
+The places go from a padded cell and small rooms through halls, an arena, and a hangar, to a cave, a sewer pipe, underwater, and outdoor places such as a forest or mountains. Plate Reverb is the bright reverb of a vibrating metal plate, as studios use.
+
+The defaults of the last four settings play the room as it is. This is what each number means:
+
+* At 0%, Reverb Mix plays your songs without reverb, and at 100% it plays only the reverb.
+* Reverb Strength changes how loud the room's own reverb is, while the plain song stays as loud as Reverb Mix sets. Large rooms, such as Large Hall, have a soft reverb of their own, and small ones, such as Bathroom, a loud one.
+* Reverb Decay is a share of the time the room's own reverb takes to fade out, so 200% makes it last twice as long.
+* Reverb Pre-Delay is how much longer the reverb's first echo waits after the song. It comes on top of the room's own wait, up to 300 ms in all.
+* Reverb Damping is how much faster the high notes in the reverb fade than the room has them. Below 0 dB, they fade more slowly, as far as the rest of the reverb.
+
+### EQ
+
+| Setting | Default | Range | What it does |
+|---|---|---|---|
+| Use EQ | Off | | Raises or lowers the parts of your songs that the four settings below set. |
+| EQ Bass | 0 dB | -18 to +18 dB | The bass, around 100 Hz. |
+| EQ Low Mids | 0 dB | -18 to +18 dB | The low middle, around 800 Hz. |
+| EQ High Mids | 0 dB | -18 to +18 dB | The high middle, around 2,000 Hz. |
+| EQ Treble | 0 dB | -18 to +18 dB | The treble, around 10,000 Hz. |
+
+A positive number raises that part, a negative one lowers it, and 0 dB leaves it as it is.
+
+### Echo
+
+| Setting | Default | Range | What it does |
+|---|---|---|---|
+| Use Echo | Off | | Repeats your songs a moment later. |
+| Echo Mix | 30% | 0% to 100% | How much of the echo you hear in place of the plain song. |
+| Echo Feedback | 30% | 0% to 90% | The higher it is, the longer the echo repeats the song. |
+| Echo Delay | 500 ms | 1 to 2,000 ms | How long the echo waits between repeats. |
+
+* At 0%, Echo Mix plays your songs without echo, and at 100% it plays only the echo.
+* Echo Feedback is how much of each repeat comes back as the next one. At 0%, the echo plays a single repeat.
+* Moving Echo Delay while a song plays can crackle for a moment, since the echo jumps straight to its new delay.
+
+### Playback Speed
+
+| Setting | Default | Range | What it does |
+|---|---|---|---|
+| Use Playback Speed | Off | | Plays your songs at the Playback Speed. |
+| Playback Speed | 100% | 50% to 200% | How fast your songs play, as a share of their own speed. |
+
+The pitch moves with the speed, as on a tape: 200% plays a song twice as fast and an octave higher, and 50% half as fast and an octave lower. A song still ends and continues where its file says, and its fades take as long as they always do.
+
+### How effects play together
 
 The effects play in this order: the EQ, then the echo, then the reverb. So the echo repeats the song as the EQ shapes it, and the reverb places the song and its echoes in the room.
 
@@ -241,25 +364,25 @@ When the music crossfades between two situations with different effects, each so
 
 ## On-Screen Messages
 
-A message is one line of text on a backdrop in the corner of the screen that Message Corner sets. The messages are drawn in the game's always-visible layer, so they also show on loading screens and the mission briefing. Every message shown is also written to `diagnostic.log`, and so is every notice and error while For Notices or For Errors is off. [How a message shows](#how-a-message-shows), below the table, describes how messages fade, move, and make room for each other.
+A message is one line of text on a backdrop in a corner of the screen. The messages are drawn in the game's always-visible layer, so they also show on loading screens and the mission briefing.
 
-| Setting | Default | What it does |
-|---|---|---|
-| For Key Presses | On | Shows a message in Message Color for each press of a Playback Controls key, such as `Next song: song.mp3`, and for each press of a Restore or Reset Profile button. Off shows none for them, and the keys still work. |
-| For Song Changes | On | Shows a message in Message Color, `Now playing:` and the song's name, when one of your songs starts by itself. [For Song Changes](#for-song-changes) below says when that is. |
-| For Notices | On | Shows a message in Notice Color when there is something you need to know, such as how many songs the mod found. Off shows none for them, and each is still written to `diagnostic.log`. [For Notices](#for-notices) below lists them. |
-| For Errors | On | Shows a message in Error Color when something goes wrong, such as Windows audio playback failing to start. Off shows none for them, and each is still written to `diagnostic.log`. |
-| Message Duration | 4 seconds | How long a message stays at full opacity before it fades out, from 1 to 10 seconds. With Message Fade Out, it also sets how long a second press of Remove from Rotation counts. |
-| Message Fade Out | 1 second | How long a message takes to fade out, from 0 to 3 seconds. Set it to 0 to hide a message at once. |
-| Look | Default | Default draws the messages in the default look below. Custom shows the settings below, from Message Size to Message Offset Y, and draws the messages as they set. Your changes stay saved while Default is chosen. |
-| Message Size | 100% | How big the messages are, from 50% to 200%, on top of the game's HUD Scale setting. At 100% and the game's default HUD Scale, both lines fit below the player portrait in the bottom left corner. |
-| Message Color | Grey, 85% opacity | The color of the messages that For Key Presses and For Song Changes show. Its opacity sets how see-through they are. |
-| Notice Color | Amber, 85% opacity | The color of the messages that For Notices shows. Its opacity sets how see-through they are. |
-| Error Color | Red, 85% opacity | The color of the messages that For Errors shows. Its opacity sets how see-through they are. |
-| Message Backdrop Opacity | 70% | How dark the backdrop behind the messages is, from 0% to 100%. The backdrop is the same as the debug overlay's: a dark box behind the text that fades out toward the middle of the screen. Each message has its own, which fits its text and fades and shrinks with it. 0% leaves out the backdrop. |
-| Message Corner | Bottom Left | The corner of the screen the messages show in: Bottom Left, Bottom Right, Top Left, or Top Right. They align to its side, so in a right corner they are right-aligned and grow to the left. |
-| Message Offset X | 0 px | Moves the messages sideways, away from their corner toward the middle of the screen, from 0 to 10000. Type the exact number into the field. |
-| Message Offset Y | 0 px | Moves the messages up or down, away from their corner toward the middle of the screen, from 0 to 10000. |
+| Setting | Default | Range | What it does |
+|---|---|---|---|
+| For Key Presses | On | | Shows a message for each press of a Playback Controls key, such as `Next song: song.mp3`. |
+| [For Song Changes](#for-song-changes) | On | | Shows `Now playing:` and the song's name when one of your songs starts by itself. |
+| [For Notices](#for-notices) | On | | Shows a message when there is something you need to know. |
+| For Errors | On | | Shows a message when something goes wrong, such as Windows audio playback failing to start. |
+| Message Duration | 4 seconds | 1 to 10 seconds | How long a message stays at full opacity before it fades out. |
+| Message Fade Out | 1 second | 0 to 3 seconds | How long a message takes to fade out. |
+| [Look](#look) | Default | Default or Custom | Keeps the default look, or shows the settings to change it. |
+
+Good to know about the messages:
+
+* For Key Presses also shows a message for each press of a Restore or Reset Profile button. With it off, the keys still work.
+* Every message shown is also written to `diagnostic.log`. Notices and errors are written there even while For Notices or For Errors is off.
+* A Message Fade Out of 0 hides a message at once.
+* Message Duration and Message Fade Out also set how long a second press of [Remove from Rotation](#remove-from-rotation) counts.
+* With For Key Presses, For Song Changes, For Notices, and For Errors all off, no message shows.
 
 ### For Song Changes
 
@@ -275,19 +398,49 @@ While For Key Presses is off, For Song Changes also names the song that Next Son
 
 ### For Notices
 
-These notices show:
+| Notice | What it says |
+|---|---|
+| Songs found | How many songs the mod found and in how many folders, or where to put songs when there are none. |
+| Files skipped | How many files were skipped and why, right after Songs found. |
+| Songs measured | How many songs Even Out Loudness measured, once it has measured every song that needed it. |
 
-* **Songs found.** How many songs the mod found and in how many folders, or where to put songs when there are none.
-* **Files skipped.** How many files were skipped and why, right after Songs found. It shows only when files were skipped.
-* **Songs measured.** How many songs Even Out Loudness measured, once it has measured every song that needed it.
+The first two show once the mod has checked the audio folders: at launch, after Rescan Audio Folders, and after files change. Files skipped shows only when files were skipped.
 
-The first two show once the mod has checked the audio folders: at launch, after Rescan Audio Folders, and after files change.
+### Look
+
+Default draws the messages with the defaults below. Custom shows these settings and draws the messages as they set. Your changes stay saved while Default is chosen.
+
+| Setting | Default | Range | What it does |
+|---|---|---|---|
+| Message Size | 100% | 50% to 200% | How big the messages are, on top of the game's HUD Scale setting. |
+| Message Color | Grey, 85% opacity | | The color of the messages for key presses and song changes. |
+| Notice Color | Amber, 85% opacity | | The color of the messages that For Notices shows. |
+| Error Color | Red, 85% opacity | | The color of the messages that For Errors shows. |
+| Message Backdrop Opacity | 70% | 0% to 100% | How dark the backdrop behind the messages is. |
+| Message Corner | Bottom Left | The four corners | The corner of the screen the messages show in. |
+| Message Offset X | 0 px | 0 to 10,000 px | Moves the messages sideways, toward the middle of the screen. |
+| Message Offset Y | 0 px | 0 to 10,000 px | Moves the messages up or down, toward the middle of the screen. |
+
+* At a Message Size of 100% and the game's default HUD Scale, both lines fit below the player portrait in the bottom left corner.
+* A color's opacity sets how see-through its messages are.
+* The backdrop is the same as the debug overlay's: a dark box behind the text that fades out toward the middle of the screen. Each message has its own, which fits its text and fades and shrinks with it. At 0%, there is no backdrop.
+* The messages align to the side of their corner, so in a right corner they are right-aligned and grow to the left.
+* At offsets of 0, the backdrop touches the corner's two edges, and the text sits a few pixels inside it. To set an exact offset, type the number into the field.
 
 ### How a message shows
 
-At offsets of 0 the backdrop touches the corner's two edges, and the text sits a few pixels inside it. A message fades in over 0.4 seconds, stays for the Message Duration, and fades out over the Message Fade Out. A new message first pushes the one showing away from the corner over 0.3 seconds, upward in a bottom corner and downward in a top corner, where it shrinks to three quarters of its size. Then the new message fades in at the corner over 0.3 seconds, so the eye follows the pushed message away before the new one appears where it was. The pushed message keeps its own Message Duration, so it fades out when it would have, and the two lines show together only while messages come close together. A message pushed out of that second place fades out there over 0.3 seconds, so pressing keys quickly never makes the text flicker.
+A message fades in over 0.4 seconds, stays for the Message Duration, and fades out over the Message Fade Out. A new message that comes while another one shows takes its place in two steps, so the eye follows the old message away before the new one appears where it was:
 
-A message that names a song, such as `Now playing: Song.mp3`, draws its own words in a darker shade of Message Color, so the song's name stands out. A message wider than a third of the screen, such as one with a long song name, is cut there and ends with `…`. The same message again, such as a second Restart Song press's, keeps its line and stays another Message Duration. With For Key Presses, For Song Changes, For Notices, and For Errors all off, no message shows.
+1. The new message pushes the old one away from the corner over 0.3 seconds, upward in a bottom corner and downward in a top corner, where it shrinks to three quarters of its size.
+2. The new message fades in at the corner over 0.3 seconds.
+
+The pushed message keeps its own Message Duration, so it fades out when it would have, and the two lines show together only while messages come close together. A message pushed out of that second place fades out there over 0.3 seconds, so pressing keys quickly never makes the text flicker.
+
+The text itself follows three rules:
+
+* A message that names a song, such as `Now playing: Song.mp3`, draws its own words in a darker shade of Message Color, so the song's name stands out.
+* A message wider than a third of the screen, such as one with a long song name, is cut there and ends with `…`.
+* The same message again, such as a second Restart Song press's, keeps its line and stays another Message Duration.
 
 ## Music per Situation
 
