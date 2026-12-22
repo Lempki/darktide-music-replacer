@@ -1,51 +1,181 @@
 # Troubleshooting
 
-Fixes for common problems, how to report one, and what the mod writes where.
+Find your problem in this list. If it is not here, or the fix does not help, see [Reporting a problem](#reporting-a-problem).
 
-## Common problems
+* Songs that do not play:
+  * [None of your songs play](#none-of-your-songs-play).
+  * [A notice says "No songs found"](#a-notice-says-no-songs-found).
+  * [A notice says "Skipped 1 file", or a song never plays](#a-notice-says-skipped-1-file-or-a-song-never-plays).
+  * [New or changed files are not picked up](#new-or-changed-files-are-not-picked-up).
+  * [A situation plays the game's music although its folder has songs](#a-situation-plays-the-games-music-although-its-folder-has-songs).
+  * [Cutscenes play the game's music](#cutscenes-play-the-games-music).
+  * [Songs in `spectating` do not play](#songs-in-spectating-do-not-play).
+  * [Your music stops after you unplug your headset](#your-music-stops-after-you-unplug-your-headset).
+* Music at the wrong time:
+  * [The same song plays every time](#the-same-song-plays-every-time).
+  * [Boss music starts before the boss shows up](#boss-music-starts-before-the-boss-shows-up).
+  * [Combat music does not start in a small fight](#combat-music-does-not-start-in-a-small-fight).
+* Red messages:
+  * ["Windows audio playback could not start"](#windows-audio-playback-could-not-start).
+  * ["diagnostic.log could not be opened"](#diagnosticlog-could-not-be-opened).
+  * ["settings.txt could not be written"](#settingstxt-could-not-be-written).
+  * ["The music could not follow a change in the game"](#the-music-could-not-follow-a-change-in-the-game).
 
-* **No custom music anywhere.** Check that Music Replacer appears in the mod options and is turned on, and that your files sit directly inside the audio folders in a supported format. If you installed the mod by hand and it does not appear, check that `mod_load_order.txt` has a line with `MusicReplacer`.
-* **A notice says "No songs found" although you added songs.** The mod reads only the `audio` folder of the installed mod, `...\Warhammer 40,000 DARKTIDE\mods\MusicReplacer\audio\` in the game folder. Check that your songs are there, and not in a downloaded copy of the mod or in a mod manager's own folder.
-* **A red message says "Windows audio playback could not start".** The mod could not start Windows' audio decoder or audio engine, so the game's music plays as usual. `diagnostic.log` gives the reason on its `[player] unavailable` line. On a Windows "N" edition, install the Media Feature Pack. If Windows had no audio output at that moment, the mod keeps trying and starts once there is one.
-* **One file never plays, or a notice says files were skipped.** A file in a format the mod does not play, such as `.ogg` or `.opus`, or one Windows cannot decode, is skipped. `diagnostic.log` names each skipped file. Convert it to a supported format, and the mod picks up the new file by itself.
-* **A situation plays the game's music although its folder has songs.** Turn on Debug Overlay and read the tag beside the situation. `Vanilla` means the situation is set to Vanilla. `Vanilla, no songs` means the mod found no playable file in that folder. `Vanilla, its songs would not play` means three songs in a row failed. `Vanilla, no audio output` means Windows audio is not available, or the mod gave up on it after repeated failures. `Vanilla, marker` means the folder's [Vanilla marker](../README.md#the-vanilla-marker) is the pick.
-* **Cutscenes play the game's music.** Cutscene is set to Vanilla by default. Put songs into `cutscene` and set Cutscene to Custom under Music per Situation, or set it to Silence.
-* **Songs in `spectating` do not play.** Spectating is set to Skip by default, so the music follows the character the camera shows while you spectate. Set Spectating to Custom under Music per Situation.
-* **The same song plays every time.** A folder with only one song loops that song. Add more songs to the folder that plays, which the debug overlay's Folder row names.
-* **Boss music starts before the boss shows up.** Boss Near plays once a boss is within Boss Distance, 80 m by default, and with its folder empty it plays your `boss` songs. Set Boss Near to Skip under Music per Situation to start boss music with the boss's HP bar, or lower Boss Distance in the Boss Music group.
-* **Combat music does not start in a small fight.** Combat starts once 3 enemies within 30 m are after your team, by default. Lower Combat Enemies or raise Combat Distance in the Combat Music group, or set Hits Start Combat there.
-* **A red message says "diagnostic.log could not be opened".** The mod could not write `diagnostic.log` in `%APPDATA%\Fatshark\Darktide\MusicReplacer\`, so this launch is not logged, and the reason is in the game's console log. Your music still plays.
-* **A red message says "settings.txt could not be written".** The mod could not write `settings.txt` in the `audio` folder, such as when the file is read-only. The mod options keep your changes, also after a restart, and the mod writes them to the file once it can. Until then, a copy of the `audio` folder lacks them. The message shows once, and again only after a write has worked in between.
-* **Changed files are not picked up.** The mod lists the folders again 3 seconds after files stop changing. On a drive where Windows cannot report changes, such as some network drives, press Rescan Audio Folders. Press it too after deleting the whole `audio` folder and making it again while the game runs, since the mod notices no changes in the new folder until then.
+[Files the mod writes](#files-the-mod-writes) says what is in the logs, in `settings.txt`, and in the mod's other files.
+
+## Songs that do not play
+
+### None of your songs play
+
+1. Check that Music Replacer appears in the mod options. If you installed the mod by hand and it does not appear, check that `mod_load_order.txt` has a line with `MusicReplacer`.
+2. Check that the mod is turned on there.
+3. Check that your files sit directly inside the audio folders, in a [supported format](../README.md#quickstart).
+
+### A notice says "No songs found"
+
+Check that your songs are in the `audio` folder of the installed mod, `...\Warhammer 40,000 DARKTIDE\mods\MusicReplacer\audio\` in the game folder. The mod reads only that folder, and not a downloaded copy of the mod or a mod manager's own folder.
+
+### A notice says "Skipped 1 file", or a song never plays
+
+Convert the file to a [supported format](../README.md#quickstart), and the mod picks up the new file by itself. `diagnostic.log` names each skipped file.
+
+The mod skips a file in a format it does not play, such as `.ogg` or `.opus`, and one that Windows cannot decode.
+
+### New or changed files are not picked up
+
+Wait a moment first, since the mod lists the folders again 3 seconds after files stop changing. Press Rescan Audio Folders in these cases:
+
+* Your songs are on a drive where Windows cannot report changes, such as some network drives.
+* You deleted the whole `audio` folder and made it again while the game runs. The mod notices no changes in the new folder until then.
+
+### A situation plays the game's music although its folder has songs
+
+Turn on Debug Overlay in the Debug group of the mod options, and read the tag beside the situation. [The tag](debug-overlay.md#the-tag) explains what each one means, and this is what to do about it:
+
+| Tag | What to do |
+|---|---|
+| `Vanilla` | Set the situation to Custom under Music per Situation. |
+| `Vanilla, no songs` | Check that the folder's songs sit directly inside it, and that [none were skipped](#a-notice-says-skipped-1-file-or-a-song-never-plays). |
+| `Vanilla, its songs would not play` | Press Rescan Audio Folders to have the mod try the songs again. |
+| `Vanilla, no audio output` | See [Your music stops after you unplug your headset](#your-music-stops-after-you-unplug-your-headset). |
+| `Vanilla, marker` | Take the [Vanilla marker](../README.md#the-vanilla-marker) out of the folder, unless you want the game's music there. |
+
+### Cutscenes play the game's music
+
+1. Put songs into the `cutscene` folder.
+2. Set Cutscene to Custom under Music per Situation.
+
+Cutscene is set to Vanilla by default. For no music at all in cutscenes, set it to Silence instead.
+
+### Songs in `spectating` do not play
+
+Set Spectating to Custom under Music per Situation. It is set to Skip by default, so the music follows the character the camera shows while you spectate.
+
+### Your music stops after you unplug your headset
+
+1. Connect an audio output, and your music comes back by itself. While Windows has none at all, the game's music takes over, and the mod tries again every 5 seconds.
+2. If your music does not come back, press Rescan Audio Folders, or turn the mod off and on, to let the mod try again.
+
+The second step is for when the mod has given up. If an audio device is lost in a way Windows cannot recover from by itself, the mod restarts its audio and continues the song where it was. If it still fails after three restarts in a row, the mod gives up and the game's music plays.
+
+## Music at the wrong time
+
+### The same song plays every time
+
+Add more songs to the folder that plays, which the debug overlay's [Folder row](debug-overlay.md#situation) names. A folder with only one song loops that song.
+
+With more than one song in the folder, turn off [Repeat Song](settings.md#repeat-song), which loops the song playing now.
+
+### Boss music starts before the boss shows up
+
+Set Boss Near to Skip under Music per Situation, and boss music starts with the boss's HP bar. To have it start only a little later, lower [Boss Distance](settings.md#boss-distance) in the Boss Music group instead.
+
+Boss Near plays once a boss is within Boss Distance, 80 m by default, and with its folder empty it plays your `boss` songs.
+
+### Combat music does not start in a small fight
+
+Lower Combat Enemies or raise Combat Distance in the [Combat Music](settings.md#combat-music) group, or set Hits Start Combat there. By default, Combat starts once 3 enemies within 30 m are after your team.
+
+These settings do not apply in an Expedition, whose fights play Expedition Combat.
+
+## Red messages
+
+### "Windows audio playback could not start"
+
+1. If Windows had no audio output at that moment, connect one. The mod keeps trying, and starts once there is one.
+2. On a Windows "N" edition, install the [Media Feature Pack](../README.md#requirements).
+3. Otherwise, look for the reason in `diagnostic.log`, on its `[player] unavailable` line.
+
+The mod could not start Windows' audio decoder or audio engine, so the game's music plays as usual.
+
+### "diagnostic.log could not be opened"
+
+Your music still plays, and only this launch is not logged. The reason is in the game's console log, the newest file in `%APPDATA%\Fatshark\Darktide\console_logs\`.
+
+The mod could not write `diagnostic.log` in `%APPDATA%\Fatshark\Darktide\MusicReplacer\`. One cause is a Windows username with letters outside the language that Windows uses for older programs, as [Compatibility](../README.md#compatibility) explains.
+
+### "settings.txt could not be written"
+
+Check whether `settings.txt` in the `audio` folder is read-only, and if so, turn that off in the file's properties. The mod writes your changes to the file once it can.
+
+The mod options keep your changes meanwhile, also after a restart. Only a copy of the `audio` folder lacks them until then. The message shows once, and again only after a write has worked in between.
+
+### "The music could not follow a change in the game"
+
+Report it with your log files, as [Reporting a problem](#reporting-a-problem) says. A part of the mod failed as the game changed, and `diagnostic.log` has the error.
 
 ## Reporting a problem
 
 Open an [issue](https://github.com/Lempki/darktide-music-replacer/issues) on GitHub and attach these two files:
 
-* `diagnostic.log` from `%APPDATA%\Fatshark\Darktide\MusicReplacer\` if the problem happened in the current or last game session, or `diagnostic-prev.log` from the same folder if it happened in the session before that.
-* The newest file in `%APPDATA%\Fatshark\Darktide\console_logs\`.
+| File | Where it is |
+|---|---|
+| `diagnostic.log` | `%APPDATA%\Fatshark\Darktide\MusicReplacer\` |
+| The newest console log | `%APPDATA%\Fatshark\Darktide\console_logs\` |
+
+`diagnostic.log` covers the current or last game session. If the problem happened in the session before that, attach `diagnostic-prev.log` from the same folder instead.
 
 A bug report on the mod's Nexus Mods page works too, but its form takes no files, so share them through a link instead.
 
-The mod always logs the important events, such as which music plays and why, any file it could not play, and every error and notice, with the details its on-screen message leaves out. If you are asked for more detail, turn on Detailed Logging in the Debug group of the mod options and play until the problem happens again. What the detailed lines mean is explained in [wwise-events.md](wwise-events.md) and [game-internals.md](game-internals.md).
+If you are asked for more detail, turn on [Detailed Logging](settings.md#detailed-logging) in the Debug group of the mod options, and play until the problem happens again. [wwise-events.md](wwise-events.md) and [game-internals.md](game-internals.md) explain what the detailed lines mean.
+
+Without it, the mod already logs the important events: which music plays and why, any file it could not play, and every error and notice, with the details its on-screen message leaves out.
 
 ## Files the mod writes
 
-The mod writes its logs to `%APPDATA%\Fatshark\Darktide\MusicReplacer\`:
+The logs are in `%APPDATA%\Fatshark\Darktide\MusicReplacer\`:
 
-* `diagnostic.log`, the log of the current or last game session. Every launch starts a fresh one. A runaway log stops growing at 10 MB.
-* `diagnostic-prev.log`, the log of the session before that.
+| File | What it holds |
+|---|---|
+| `diagnostic.log` | The log of the current or last game session. |
+| `diagnostic-prev.log` | The log of the session before that. |
 
-It writes the files that belong to your songs into the `audio` folder itself, so a copy of the folder brings them along:
+Every launch starts a fresh log. A runaway log stops growing at 10 MB.
 
-* `loudness.txt`, the remembered results of Even Out Loudness, so each song is measured only once, and again after its file changes. Deleting it while the game is closed measures every song again at the next launch. While the game runs, the mod keeps its measurements and writes the file back.
-* `removed.txt`, the songs Remove from Rotation took out of their folder's rotation, one per line, such as `hub/Song.mp3`. The song files themselves stay where they are. Deleting a line, or the whole file, and then pressing Rescan Audio Folders puts those songs back.
-* `settings.txt`, every mod option except those in Playback Controls and Debug, one per line as `setting_id = value`, such as `shuffle = false`. A setting changed in game is written to it, and at launch and on Rescan Audio Folders the mod applies it to the mod options, so an edit by hand takes effect then. A file that could not be written lacks your latest changes, so the mod options stay as they are and the mod writes the file again instead, unless you have edited the file since. A line the mod does not know, or a value outside its setting's range or choices, is left out and logged, and the setting keeps its value. Comments in the file are not kept, since the mod writes it again in full. Without the file, the mod writes it from the mod options.
+The files that belong to your songs are in the `audio` folder itself, so a copy of the folder brings them along:
+
+| File | What it holds |
+|---|---|
+| `loudness.txt` | What Even Out Loudness measured, so each song is measured only once, and again after its file changes. |
+| `removed.txt` | The songs that Remove from Rotation took out of their folder's rotation, one per line, such as `hub/Song.mp3`. |
+| [`settings.txt`](#settingstxt) | The mod options that go with your songs. |
+
+To measure every song again, delete `loudness.txt` while the game is closed. While the game runs, the mod keeps its measurements and writes the file back.
+
+To put a removed song back, delete its line in `removed.txt`, or the whole file for all of them, and press Rescan Audio Folders. The song files themselves stay where they are all along.
 
 Versions before 1.3.0 kept `loudness.txt` and `removed.txt` in `%APPDATA%`. The first launch after updating moves them into the `audio` folder, unless the `audio` folder already has one.
 
-## A lost audio device
+### settings.txt
 
-* While Windows has no audio output at all, for example right after you unplug your only headset, the game's music takes over. The mod tries again every 5 seconds, and your music comes back once an output does.
-* If the audio device is lost in a way Windows cannot recover from by itself, the mod restarts its audio and continues the song where it was.
-* If it still fails after three restarts in a row, the mod gives up and the game's music plays. Press Rescan Audio Folders, or turn the mod off and on, to let it try again.
+The file holds one setting per line as `setting_id = value`, such as `shuffle = false`. These mod options are not in it:
+
+* Everything in Playback Controls and Debug.
+* Profile in Effects and Situation in Music per Situation, which only choose what the menu shows.
+
+A setting you change in game is written to the file. To change one by hand, edit the file, and press Rescan Audio Folders or restart the game, since that is when the mod applies the file to the mod options.
+
+* A line the mod does not know, or a value outside its setting's range or choices, is left out and logged, and the setting keeps its value.
+* Comments in the file are not kept, since the mod writes it again in full.
+* Without the file, the mod writes it from the mod options.
+* A file that [could not be written](#settingstxt-could-not-be-written) lacks your latest changes, so the mod writes it again from the mod options instead of applying it, unless you have edited the file since.
