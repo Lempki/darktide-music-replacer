@@ -1,6 +1,16 @@
 # Game missions and modes
 
-How Darktide reports which mission or game mode is running, as Music Replacer sees it. It is a reference for reading `diagnostic.log`, next to [wwise-events.md](wwise-events.md), which covers the music states and events. In the log, each situation from the README is a context, named after its audio folder, such as `explore` or `event`.
+How Darktide reports which mission or game mode is running, as Music Replacer sees it. It is a reference for reading `diagnostic.log`, next to [wwise-events.md](wwise-events.md), which covers the music states and events.
+
+In the log, each situation from the README is a context, named after its audio folder, such as `explore` or `event`.
+
+* [The mission line](#the-mission-line) is what the log says about each mission.
+* [Zones](#zones) lists the values of `music_zone`, and the area each one names.
+* [Missions](#missions) lists the code, name, type, and zone of each mission.
+* [Missions and modes with notes](#missions-and-modes-with-notes) covers the hub, the prologue, the training areas, Mortis Trials, Expeditions, The Orthus Offensive, and Operations.
+* [Game modes and early mission names](#game-modes-and-early-mission-names) says how the mod knows the game mode and the circumstance, and the mission before its level loads.
+* [Moving between the hub, missions, and menus](#moving-between-the-hub-missions-and-menus) covers the states the game passes through on the way, and how long the mod waits.
+* [Reading the game's source](#reading-the-games-source) names the files that most of this comes from.
 
 ## The mission line
 
@@ -10,7 +20,9 @@ Every time the current mission changes, including on entering the hub, the log g
 [mission] name=<mission name> type=<mission type> | <key>=<value>, <key>=<value>, ...
 ```
 
-The name and the rest of the line come from the game's own mission template. The part after the bar lists every field of the template that holds plain text, a number, or true or false, sorted by name. The template's `wwise_state` field is what the game reports as `music_zone`. These lines are always logged, so every bug report says which mission it came from.
+The name and the rest of the line come from the game's own mission template. The part after the bar lists every field of the template that holds plain text, a number, or true or false, sorted by name. The template's `wwise_state` field is what the game reports as `music_zone`.
+
+These lines are always logged, so every bug report says which mission it came from.
 
 ## Zones
 
@@ -86,7 +98,7 @@ The code is `hub_ship`, and the zone is `hub`. The prologue has two versions of 
 
 The code is `tg_shooting_range`, the training area that the Meat Grinder runs in. Its template has `game_mode_name = "shooting_range"`, `mechanism_name = "onboarding"`, and no `wwise_state`. The game sets the zone to `shooting_range` there, but sends it straight to Wwise, so the `[raw]` lines show `None`.
 
-The mod tells the Meat Grinder apart from a mission by its code. Its Meat Grinder settings then decide what it resolves: `meat_grinder`, the situation One Situation picks, or the mission situations.
+The mod tells the Meat Grinder apart from a mission by its code. Its [Meat Grinder settings](settings.md#meat-grinder) then decide what it resolves: `meat_grinder`, the situation One Situation picks, or the mission situations.
 
 ### Basic Training and Advanced Training
 
@@ -133,23 +145,67 @@ Both end with `escape_event`, the same value an ordinary mission's escape sets.
 
 ## Game modes and early mission names
 
-Havoc plays the ordinary missions and has no music state of its own, so the mission line and the zone are the same as in an ordinary run. The game's mechanism data holds Havoc's own data in `havoc_data`, which is how the mod tells a Havoc run apart for the `havoc` override folders. A Havoc run's own conditions are part of that data too. The `circumstance` group does not read them, since it only takes the circumstance that the mission itself has.
+### Havoc
 
-The mechanism data also names the mission's circumstance, in `circumstance_name`. That is the game's internal name, such as `toxic_gas_01` for Pox Gas. The circumstance's template gives the name for the music in `wwise_state`, such as `ventilation_purge_01`, which is the value the `circumstance` group gets. The mod takes the name for the override folders from the template too. A template with no `wwise_state`, or with `None`, gives no name.
+Havoc plays the ordinary missions and reports the same music states, so the mission line and the zone are the same as in an ordinary run. The game's mechanism data holds Havoc's own data in `havoc_data`, which is how the mod tells a Havoc run apart for the `havoc` override folders.
 
-With Detailed Logging on, the log says `[mission] game mode: <mode>` when the mode changes: `havoc` once a Havoc run starts, `expeditions` in an Expedition, `mortis_trials` in Mortis Trials, and `ordinary` after any of them.
+A Havoc run's own conditions are part of that data too. The `circumstance` group does not read them, since it only takes the circumstance that the mission itself has.
 
-The level names its mission only seconds before the briefing ends. The game's mechanism data names it earlier, once the client has joined the mission server, before the level loads. On the way into a mission, the mod reads the mission, its circumstance, and its game mode from there, so override folders apply on the preparation screen and in the briefing too. With Detailed Logging on, the log then says, for example, `[mission] heading to fm_cargo, game mode: ordinary, circumstance: darkness_01`.
+### The circumstance's name
 
-Once the level names its mission, the mod reads the circumstance and the game mode once more, and keeps them until the mission is over, the score screen included. The game sets the `circumstance` group back to `None` before the score screen, and clears the mechanism data when the player leaves a mission, while its level is still up.
+The mechanism data also names the mission's circumstance, in `circumstance_name`. That is the game's internal name, such as `toxic_gas_01` for Pox Gas.
+
+The circumstance's template gives the name for the music in `wwise_state`, such as `ventilation_purge_01`, which is the value the `circumstance` group gets. The mod takes the name for the [override folders](override-folders.md#circumstances) from the template too. A template with no `wwise_state`, or with `None`, gives no name.
+
+### Before the level loads
+
+The mod reads the mission, its circumstance, and its game mode twice, so override folders apply [on the preparation screen and in the briefing](override-folders.md#on-the-way-into-a-mission) too:
+
+| When | Where the mod reads them |
+|---|---|
+| Once the client has joined the mission server, before the level loads | From the game's mechanism data. |
+| Once the level names its mission, seconds before the briefing ends | The mission from the level, and the circumstance and the game mode once more. |
+
+The mod then keeps the circumstance and the game mode until the mission is over, the score screen included. The game lets go of them earlier: it sets the `circumstance` group back to `None` before the score screen, and clears the mechanism data when the player leaves a mission, while its level is still up.
+
+### What the log says
+
+These lines show up with Detailed Logging on:
+
+| Log line | When it shows |
+|---|---|
+| `[mission] heading to fm_cargo, game mode: ordinary, circumstance: darkness_01` | On the way into a mission, once the mechanism data names it. |
+| `[mission] game mode: havoc` | When the mode changes. |
+
+The mode is `havoc` once a Havoc run starts, `expeditions` in an Expedition, `mortis_trials` in Mortis Trials, and `ordinary` after any of them.
 
 ## Moving between the hub, missions, and menus
 
-* Leaving the hub for a mission clears the hub zone a moment before it switches the game state to `loading`. The game then reports a loading screen for 1 to 2 seconds before the preparation screen. So a change to a loading screen waits 3 seconds, and the hub song carries straight on into the preparation screen's song. The step from the preparation screen into the briefing takes the usual half a second.
-* The prologue reports `mission` for about two seconds after its loading screen, before its intro starts. So the first situation after a loading screen waits 3 seconds before its song starts, and an intro or cutscene that begins in that time takes its place. The hub, the preparation screen, and the mission's intro take the usual half a second, since nothing replaces them a moment after they arrive. The intro lasts about 5 seconds, so the long wait would leave its song almost no time.
+On the way from one place to another, the game passes through states that last only a moment:
+
+* Leaving the hub for a mission clears the hub zone a moment before it switches the game state to `loading`. The game then reports a loading screen for 1 to 2 seconds before the preparation screen.
+* The prologue reports `mission` for about two seconds after its loading screen, before its intro starts.
 * After a victory or defeat, the game state goes back to `mission` for a few seconds before the score screen. The mod keeps the `victory` or `defeat` music through it.
 * Leaving the hub for character select clears the zone and unloads the hub at once. The game state stays on `mission` for a few seconds before it switches to `main_menu`. The mod plays no music in between.
-* Some missions never report a zone, such as Rolling Steel and Basic Training. There, the mod treats the `mission` game state with a mission loaded as being in a mission. With Detailed Logging on, the log then says `[zoneless] music_zone=None with music_game_state=mission, treating as a mission`.
+
+### Waits around a loading screen
+
+The first two of these are why the mod waits longer around a loading screen before it switches the music:
+
+| Change | Wait |
+|---|---|
+| To a loading screen | 3 seconds |
+| From the preparation screen into the briefing | The usual 0.6 seconds |
+| From a loading screen to the hub, the preparation screen, or the mission's intro | The usual 0.6 seconds |
+| From a loading screen to any other situation | 3 seconds |
+
+* The wait before a loading screen lets the hub song carry straight on into the preparation screen's song.
+* The wait after a loading screen lets an intro or cutscene that begins in that time take the situation's place.
+* The hub, the preparation screen, and the mission's intro need no long wait, since nothing replaces them a moment after they arrive. The intro lasts about 5 seconds, so the long wait would leave its song almost no time.
+
+### Missions with no zone
+
+Some missions never report a zone, such as Rolling Steel and Basic Training. There, the mod treats the `mission` game state with a mission loaded as being in a mission. With Detailed Logging on, the log then says `[zoneless] music_zone=None with music_game_state=mission, treating as a mission`.
 
 ## Reading the game's source
 
