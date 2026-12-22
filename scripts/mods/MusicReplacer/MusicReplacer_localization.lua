@@ -1,6 +1,7 @@
 local InputUtils = require("scripts/managers/input/input_utils")
 
--- Key values in the tooltips, in the color the game itself uses for highlighted terms.
+-- The choices, the values, and the names of other settings in the tooltips, in the color the game itself uses for highlighted terms.
+-- Situations and groups stay plain, except where a situation is itself a choice.
 local function highlight(text)
 	return InputUtils.apply_color_to_input_text(text, Color.terminal_text_warning_light(255, true))
 end
@@ -46,7 +47,7 @@ local strings = {
 		en = "Restore",
 	},
 	restore_removed_songs_tooltip = {
-		en = "Puts every song that Remove from Rotation took out back into its folder's rotation, and a message says how many came back.",
+		en = "Puts every song that " .. highlight("Remove from Rotation") .. " took out back into its folder's rotation, and a message says how many came back.",
 	},
 
 	playback = {
@@ -57,14 +58,14 @@ local strings = {
 	},
 	shuffle_tooltip = {
 		en = "Plays each folder's songs in a random order, each once before any song repeats.\n\n" ..
-			"Turned off, each folder plays in the order File Explorer sorts it by name, and continues after the song it played last.",
+			highlight("Off") .. " plays each folder in the order File Explorer sorts it by name, and continues after the song it played last.",
 	},
 	repeat_song = {
 		en = "Repeat Song",
 	},
 	repeat_song_tooltip = {
 		en = "Loops the song playing now with no gap, and every song after it. " ..
-			"Next Song and a new situation still change the song, and the new one loops too.\n\n" ..
+			highlight("Next Song") .. " and a new situation still change the song, and the new one loops too.\n\n" ..
 			"A folder's only song always loops.",
 	},
 	let_songs_finish = {
@@ -75,7 +76,7 @@ local strings = {
 			"the song playing now plays to its end first. A looping song plays to the end of the pass it is in.\n\n" ..
 			"A switch to a more urgent situation, to the game's music, to silence, or to a situation with no songs still happens at once, " ..
 			"and so does the end of Spectating, once you control your character again. " ..
-			"Next Song moves on right away.",
+			highlight("Next Song") .. " moves on right away.",
 	},
 	resume_songs = {
 		en = "Resume Songs",
@@ -130,7 +131,8 @@ local strings = {
 	pause_song_keybind_tooltip = {
 		en = "Pauses the song playing now, and the next press resumes it where it stopped. " ..
 			"The game's music stays silent while it is paused.\n\n" ..
-			"Next Song, Previous Song, Restart Song, and removing the song with Remove from Rotation also end the pause. " ..
+			highlight("Next Song") .. ", " .. highlight("Previous Song") .. ", " .. highlight("Restart Song") .. ", " ..
+			"and removing the song with " .. highlight("Remove from Rotation") .. " also end the pause. " ..
 			"A new situation ends it too, and the paused song continues later like any song that was playing.",
 	},
 	remove_song_keybind = {
@@ -146,16 +148,16 @@ local strings = {
 		en = "Toggle Shuffle",
 	},
 	shuffle_keybind_tooltip = {
-		en = "Turns Shuffle on or off, and the message says which.\n\n" ..
-			"While the situation playing now has its own " .. highlight("Shuffle") .. " set to On or Off, " ..
+		en = "Turns " .. highlight("Shuffle") .. " on or off, and the message says which.\n\n" ..
+			"While the situation playing now has its own " .. highlight("Shuffle") .. " set to " .. highlight("On") .. " or " .. highlight("Off") .. ", " ..
 			"it changes that one instead, and the message names the situation.",
 	},
 	repeat_song_keybind = {
 		en = "Toggle Repeat Song",
 	},
 	repeat_song_keybind_tooltip = {
-		en = "Turns Repeat Song on or off, and the message says which.\n\n" ..
-			"While the situation playing now has its own " .. highlight("Repeat Song") .. " set to On or Off, " ..
+		en = "Turns " .. highlight("Repeat Song") .. " on or off, and the message says which.\n\n" ..
+			"While the situation playing now has its own " .. highlight("Repeat Song") .. " set to " .. highlight("On") .. " or " .. highlight("Off") .. ", " ..
 			"it changes that one instead, and the message names the situation.",
 	},
 	lower_volume_keybind = {
@@ -175,7 +177,7 @@ local strings = {
 	},
 	key_fade_seconds_tooltip = {
 		en = "How long the music crossfades when one of these keys changes the song, pauses it, or resumes it. " ..
-			"Fade Length still sets the fades when the situation changes and when a song ends by itself.\n\n" ..
+			highlight("Fade Length") .. " still sets the fades when the situation changes and when a song ends by itself.\n\n" ..
 			"Set to " .. highlight("0") .. " to switch at once.",
 	},
 
@@ -202,45 +204,45 @@ local strings = {
 	},
 	custom_music_volume_tooltip = {
 		en = "How loud your songs play, on top of the game's master and music volume.\n\n" ..
-			"At " .. highlight("100%%") .. " they play as loud as the files themselves. The game's music is not affected.",
+			highlight("100%%") .. " plays them as loud as the files themselves. The game's music is not affected.",
 	},
 	vanilla_music_volume = {
 		en = "Vanilla Music Volume",
 	},
 	vanilla_music_volume_tooltip = {
 		en = "How loud the game's own music plays, as a share of the game's music volume, whenever it plays: " ..
-			"in a situation set to Vanilla, for a Vanilla marker, or with an empty folder.\n\n" ..
-			"At " .. highlight("100%%") .. " the game's music plays as loud as the game's music volume sets it. Your songs are not affected.",
+			"in a situation set to " .. highlight("Vanilla") .. ", for a Vanilla marker, or with an empty folder.\n\n" ..
+			highlight("100%%") .. " plays it as loud as the game's music volume sets it. Your songs are not affected.",
 	},
 	lowered_volume = {
 		en = "Lowered Volume",
 	},
 	lowered_volume_tooltip = {
-		en = "How loud your songs play while a menu is open with Lower for Menus on, while someone speaks with Lower for Dialogue on, " ..
-			"and while another player speaks with Lower for Voice Chat on.\n\n" ..
-			"It is a share of the Custom Music Volume. " .. highlight("100%%") .. " keeps the music at full volume.",
+		en = "How loud your songs play while a menu is open with " .. highlight("Lower for Menus") .. " on, while someone speaks with " .. highlight("Lower for Dialogue") .. " on, " ..
+			"and while another player speaks with " .. highlight("Lower for Voice Chat") .. " on.\n\n" ..
+			"It is a share of the " .. highlight("Custom Music Volume") .. ". " .. highlight("100%%") .. " keeps the music at full volume.",
 	},
 	lower_for_menus = {
 		en = "Lower for Menus",
 	},
 	lower_for_menus_tooltip = {
-		en = "Lowers your songs to the Lowered Volume while a menu is open, such as the Esc menu, the Operative Menu, the Mission Terminal, or a vendor.\n\n" ..
+		en = "Lowers your songs to the " .. highlight("Lowered Volume") .. " while a menu is open, such as the Esc menu, the Operative Menu, the Mission Terminal, or a vendor.\n\n" ..
 			"Songs from the Menu situation's own folders play at full volume in menus.",
 	},
 	lower_for_dialogue = {
 		en = "Lower for Dialogue",
 	},
 	lower_for_dialogue_tooltip = {
-		en = "Lowers your songs to the Lowered Volume while someone speaks. " ..
+		en = "Lowers your songs to the " .. highlight("Lowered Volume") .. " while someone speaks. " ..
 			"That covers the mission giver and other vox lines, the people of the Mourningstar, the NPCs in missions, " ..
-			"a boss's story lines, and cutscenes.\n\n" ..
+			"a boss's story lines, and the voices in cutscenes.\n\n" ..
 			"The operatives' lines, such as for an ability, a tag, or their talk between themselves, and the enemies' shouts leave the music as it is.",
 	},
 	lower_for_voice_chat = {
 		en = "Lower for Voice Chat",
 	},
 	lower_for_voice_chat_tooltip = {
-		en = "Lowers your songs to the Lowered Volume while another player speaks in the game's voice chat.\n\n" ..
+		en = "Lowers your songs to the " .. highlight("Lowered Volume") .. " while another player speaks in the game's voice chat.\n\n" ..
 			"Your own voice and players you have muted leave the music as it is.",
 	},
 	voice_chat_hold_seconds = {
@@ -261,7 +263,7 @@ local strings = {
 	shown_profile_tooltip = {
 		en = "The effect profile whose settings show below.\n\n" ..
 			highlight("Global") .. " plays for every situation, so turning on one of its effects puts it on all your songs. " ..
-			"A situation that should sound different picks another profile, or None, with its own " .. highlight("Effects") ..
+			"A situation that should sound different picks another profile, or " .. highlight("None") .. ", with its own " .. highlight("Effects") ..
 			" under Music per Situation.\n\n" ..
 			highlight("Profile 1") .. " to " .. highlight("Profile 3") .. " start as examples, a hall, a cave with an echo, and a faster speed, " ..
 			"and are yours to change. The game's own music always plays without effects.",
@@ -293,7 +295,7 @@ local strings = {
 		en = "Use Reverb",
 	},
 	use_reverb_tooltip = {
-		en = "Plays the songs of every situation whose Effects picks this profile through the reverb, which makes them sound as if they played in a place such as a large hall.",
+		en = "Plays the songs of every situation whose " .. highlight("Effects") .. " picks this profile through the reverb, which makes them sound as if they played in a place such as a large hall.",
 	},
 	reverb_room = {
 		en = "Reverb Room",
@@ -312,8 +314,8 @@ local strings = {
 		en = "Reverb Strength",
 	},
 	reverb_strength_tooltip = {
-		en = "Makes the reverb louder or quieter than the room itself has it, in decibels, while the plain song stays as loud as Reverb Mix sets.\n\n" ..
-			highlight("0") .. " plays the room as it is. Large rooms, such as Large Hall, have a soft reverb of their own.",
+		en = "Makes the reverb louder or quieter than the room itself has it, in decibels, while the plain song stays as loud as " .. highlight("Reverb Mix") .. " sets.\n\n" ..
+			highlight("0") .. " plays the room as it is. Large rooms, such as " .. highlight("Large Hall") .. ", have a soft reverb of their own.",
 	},
 	reverb_decay = {
 		en = "Reverb Decay",
@@ -341,7 +343,7 @@ local strings = {
 		en = "Use EQ",
 	},
 	use_eq_tooltip = {
-		en = "Plays the songs of every situation whose Effects picks this profile through the EQ, which raises or lowers their bass, middle, and treble.",
+		en = "Plays the songs of every situation whose " .. highlight("Effects") .. " picks this profile through the EQ, which raises or lowers their bass, middle, and treble.",
 	},
 	-- The EQ's four bands, each named by the part of the music it raises or lowers.
 	eq_bass = {
@@ -372,7 +374,7 @@ local strings = {
 		en = "Use Echo",
 	},
 	use_echo_tooltip = {
-		en = "Plays the songs of every situation whose Effects picks this profile through the echo, which repeats them a moment later, each repeat quieter than the last.",
+		en = "Plays the songs of every situation whose " .. highlight("Effects") .. " picks this profile through the echo, which repeats them a moment later, each repeat quieter than the last.",
 	},
 	echo_mix = {
 		en = "Echo Mix",
@@ -398,7 +400,7 @@ local strings = {
 		en = "Use Playback Speed",
 	},
 	use_speed_tooltip = {
-		en = "Plays the songs of every situation whose Effects picks this profile at Playback Speed below.",
+		en = "Plays the songs of every situation whose " .. highlight("Effects") .. " picks this profile at " .. highlight("Playback Speed") .. " below.",
 	},
 	playback_speed = {
 		en = "Playback Speed",
@@ -454,30 +456,30 @@ local strings = {
 		en = "For Key Presses",
 	},
 	key_press_messages_tooltip = {
-		en = "Shows a message in Message Color when you press a Playback Controls key, " ..
-			"or a Restore or Reset Profile button, such as the song that plays next.\n\n" ..
+		en = "Shows a message in " .. highlight("Message Color") .. " when you press a Playback Controls key, " ..
+			"or a Restore or " .. highlight("Reset Profile") .. " button, such as the song that plays next.\n\n" ..
 			highlight("Off") .. " shows none for them, and the keys still work.",
 	},
 	song_change_messages = {
 		en = "For Song Changes",
 	},
 	song_change_messages_tooltip = {
-		en = "Shows a message in Message Color when one of your songs starts by itself, such as when a situation starts its music. " ..
-			"With For Key Presses off, it also names the song a key starts.\n\n" ..
+		en = "Shows a message in " .. highlight("Message Color") .. " when one of your songs starts by itself, such as when a situation starts its music. " ..
+			"With " .. highlight("For Key Presses") .. " off, it also names the song a key starts.\n\n" ..
 			highlight("Off") .. " shows none for them, and the songs still play.",
 	},
 	notice_messages = {
 		en = "For Notices",
 	},
 	notice_messages_tooltip = {
-		en = "Shows a message in Notice Color when there is something you need to know, such as how many songs the mod found.\n\n" ..
+		en = "Shows a message in " .. highlight("Notice Color") .. " when there is something you need to know, such as how many songs the mod found.\n\n" ..
 			highlight("Off") .. " shows none for them, and each is still written to diagnostic.log.",
 	},
 	error_messages = {
 		en = "For Errors",
 	},
 	error_messages_tooltip = {
-		en = "Shows a message in Error Color when something goes wrong, such as Windows audio playback failing to start.\n\n" ..
+		en = "Shows a message in " .. highlight("Error Color") .. " when something goes wrong, such as Windows audio playback failing to start.\n\n" ..
 			highlight("Off") .. " shows none for them, and each is still written to diagnostic.log.",
 	},
 	message_seconds = {
@@ -485,7 +487,7 @@ local strings = {
 	},
 	message_seconds_tooltip = {
 		en = "How long a message stays at full opacity before it fades out.\n\n" ..
-			"With Message Fade Out, it also sets how long a second press of Remove from Rotation counts, even with For Key Presses off.",
+			"With " .. highlight("Message Fade Out") .. ", it also sets how long a second press of " .. highlight("Remove from Rotation") .. " counts, even with " .. highlight("For Key Presses") .. " off.",
 	},
 	message_fade_out_seconds = {
 		en = "Message Fade Out",
@@ -524,8 +526,8 @@ local strings = {
 	},
 	message_look_tooltip = {
 		en = "How the on-screen messages look.\n\n" ..
-			highlight("Default") .. " draws them in their default size, colors, and corner.\n" ..
-			highlight("Custom") .. " shows the settings to change that. Your changes stay saved while Default is chosen.",
+			highlight("Default") .. " keeps their default size, colors, and corner. " ..
+			highlight("Custom") .. " shows the settings to change them, and your changes stay saved while " .. highlight("Default") .. " is chosen.",
 	},
 	look_default = {
 		en = "Default",
@@ -588,19 +590,19 @@ local strings = {
 		en = "Message Color",
 	},
 	message_color_tooltip = {
-		en = "The color of the messages that For Key Presses and For Song Changes show. Its opacity sets how see-through they are.",
+		en = "The color of the messages that " .. highlight("For Key Presses") .. " and " .. highlight("For Song Changes") .. " show. Its opacity sets how see-through they are.",
 	},
 	notice_color = {
 		en = "Notice Color",
 	},
 	notice_color_tooltip = {
-		en = "The color of the messages that For Notices shows. Its opacity sets how see-through they are.",
+		en = "The color of the messages that " .. highlight("For Notices") .. " shows. Its opacity sets how see-through they are.",
 	},
 	error_color = {
 		en = "Error Color",
 	},
 	error_color_tooltip = {
-		en = "The color of the messages that For Errors shows. Its opacity sets how see-through they are.",
+		en = "The color of the messages that " .. highlight("For Errors") .. " shows. Its opacity sets how see-through they are.",
 	},
 	pixels_unit = {
 		en = "px",
@@ -636,14 +638,14 @@ local strings = {
 	},
 	message_offset_x_tooltip = {
 		en = "Moves the on-screen messages sideways, away from their corner toward the middle of the screen, in pixels.\n\n" ..
-			"At " .. highlight("0") .. ", their backdrop touches the corner's side.",
+			highlight("0") .. " puts their backdrop right at the corner's side.",
 	},
 	message_offset_y = {
 		en = "Message Offset Y",
 	},
 	message_offset_y_tooltip = {
 		en = "Moves the on-screen messages up or down, away from their corner toward the middle of the screen, in pixels.\n\n" ..
-			"At " .. highlight("0") .. ", their backdrop touches the corner's top or bottom edge.",
+			highlight("0") .. " puts their backdrop right at the corner's top or bottom edge.",
 	},
 	-- Where a song from an override folder plays, in the key messages below.
 	-- The first %s is the situation's name, such as "Boss", and the second is the override folder's name, such as "chaos_spawn".
@@ -762,13 +764,13 @@ local strings = {
 	},
 	situation_volume_tooltip = {
 		en = "How loud this situation's songs play, as a share of " .. highlight("Custom Music Volume") .. ".\n\n" ..
-			highlight("100%%") .. " plays them at the full Custom Music Volume.",
+			highlight("100%%") .. " plays them at the full " .. highlight("Custom Music Volume") .. ".",
 	},
 	situation_own_fade = {
 		en = "Own Fade Length",
 	},
 	situation_own_fade_tooltip = {
-		en = "Gives this situation a Fade Length of its own, set below, in place of " .. highlight("Fade Length") .. " in the Playback group.\n\n" ..
+		en = "Gives this situation a " .. highlight("Fade Length") .. " of its own, set below, in place of " .. highlight("Fade Length") .. " in the Playback group.\n\n" ..
 			highlight("Off") .. " follows that setting.",
 	},
 	situation_fade_seconds = {
@@ -815,7 +817,7 @@ local strings = {
 		en = "Restore Removed Songs",
 	},
 	situation_restore_removed_tooltip = {
-		en = "Puts the songs that Remove from Rotation took out of this situation's folder and its override folders back into their rotation, " ..
+		en = "Puts the songs that " .. highlight("Remove from Rotation") .. " took out of this situation's folder and its override folders back into their rotation, " ..
 			"and a message says how many came back.",
 	},
 	source_custom = {
@@ -858,7 +860,7 @@ local strings = {
 		en = "Loading",
 	},
 	source_loading_tooltip = {
-		en = source_tooltip("on every loading screen, such as the ones after starting the game, into a mission and out of one, and to Meat Grinder"),
+		en = source_tooltip("on every loading screen, such as the ones after starting the game, into a mission and out of one, and to the Meat Grinder"),
 	},
 	source_mission_preparation = {
 		en = "Mission Preparation",
@@ -903,7 +905,7 @@ local strings = {
 	source_boss_near_tooltip = {
 		en = source_tooltip("while a boss is near you, before its fight starts", nil,
 			"Horde, Combat, or Explore plays until the fight starts",
-			"whatever " .. highlight("Boss") .. " is set to, " .. highlight("Skip") .. " included, " ..
+			"whatever Boss is set to, " .. highlight("Skip") .. " included, " ..
 				"and Boss's songs go on playing once the fight starts"),
 	},
 	source_boss = {
@@ -917,7 +919,7 @@ local strings = {
 		en = "Event",
 	},
 	source_event_tooltip = {
-		en = source_tooltip("while a mission event plays its music, and through a whole Operation", nil,
+		en = source_tooltip("while the game reports a mission event, and through a whole Operation", nil,
 			"whatever is less urgent, such as Combat or Explore, plays through events"),
 	},
 	source_last_stand = {
@@ -998,7 +1000,7 @@ local strings = {
 	},
 	source_meat_grinder_tooltip = {
 		en = "What plays in the Meat Grinder training area.\n\n" ..
-			highlight("Silence") .. " plays nothing, as in the game. " ..
+			highlight("Silence") .. " plays nothing. " ..
 			highlight("Meat Grinder Folder") .. " plays your songs from its folder all through the visit, whatever the dummies do. " ..
 			highlight("One Situation") .. " plays the situation you choose, to try out its songs. " ..
 			highlight("Like a Mission") .. " follows the game as a mission does, with Explore, Combat, and Boss.\n\n" ..
@@ -1018,9 +1020,9 @@ local strings = {
 		en = "Meat Grinder Situation",
 	},
 	meat_grinder_situation_tooltip = {
-		en = "The situation that " .. highlight("One Situation") .. " plays in Meat Grinder, as if it were happening.\n\n" ..
+		en = "The situation that " .. highlight("One Situation") .. " plays in the Meat Grinder, as if it were happening.\n\n" ..
 			"It plays by its choice in Music per Situation. With " .. highlight("Boss") .. ", a boss dummy plays the override folder named after its boss type, " ..
-			"a folder inside Boss's folder such as " .. highlight("boss\\chaos_spawn") .. ".",
+			"a folder inside Boss's folder such as boss\\chaos_spawn.",
 	},
 
 	combat_music = {
@@ -1030,7 +1032,7 @@ local strings = {
 		en = "Counts For",
 	},
 	combat_counts_for_tooltip = {
-		en = "Whose fight " .. highlight("Combat") .. " follows.\n\n" ..
+		en = "Whose fight Combat follows.\n\n" ..
 			highlight("Your Team") .. " counts the enemies within " .. highlight("Combat Distance") .. " that are after any of you. " ..
 			highlight("Only You") .. " counts only those that are after you, so a teammate's fight beside you leaves your music as it is.",
 	},
@@ -1044,14 +1046,14 @@ local strings = {
 		en = "Hits Start Combat",
 	},
 	combat_hits_tooltip = {
-		en = "Whether a hit by an enemy starts " .. highlight("Combat") .. ", even with fewer enemies near than " .. highlight("Combat Enemies") .. ".\n\n" ..
+		en = "Whether a hit by an enemy starts Combat, even with fewer enemies near than " .. highlight("Combat Enemies") .. ".\n\n" ..
 			highlight("Melee") .. " counts blows, grabs, pounces, and shoves. " ..
 			highlight("Ranged") .. " counts shots, explosions, and nets. " ..
-			"Damage of neither kind, such as burning, counts with Melee and with Ranged alike. A blocked hit counts. " ..
+			"Damage of neither kind, such as burning, counts with " .. highlight("Melee") .. " and with " .. highlight("Ranged") .. " alike. A blocked hit counts. " ..
 			"Damage from the level, such as a mission's gas or an exploding barrel, never counts.\n\n" ..
 			"With " .. highlight("Counts For") .. " set to " .. highlight("Your Team") .. ", a hit on a teammate counts when the enemy that dealt it is within " ..
 			highlight("Combat Distance") .. ". " ..
-			highlight("Combat") .. " then plays for " .. highlight("Combat Music Hold") .. ", so at 0 seconds a hit starts none.",
+			"Combat then plays for " .. highlight("Combat Music Hold") .. ", so at " .. highlight("0 seconds") .. " a hit starts none.",
 	},
 	combat_hits_off = {
 		en = "Off",
@@ -1069,30 +1071,30 @@ local strings = {
 		en = "Dodges Start Combat",
 	},
 	combat_dodges_tooltip = {
-		en = "Whether dodging an enemy's attack starts " .. highlight("Combat") .. ", even with fewer enemies near than " .. highlight("Combat Enemies") .. ". " ..
+		en = "Whether dodging an enemy's attack starts Combat, even with fewer enemies near than " .. highlight("Combat Enemies") .. ". " ..
 			"A dodge counts once the attack misses, melee and ranged alike.\n\n" ..
 			"With " .. highlight("Counts For") .. " set to " .. highlight("Your Team") .. ", a teammate's dodge counts when the teammate is within " ..
 			highlight("Combat Distance") .. ". " ..
-			highlight("Combat") .. " then plays for " .. highlight("Combat Music Hold") .. ", so at 0 seconds a dodge starts none.",
+			"Combat then plays for " .. highlight("Combat Music Hold") .. ", so at " .. highlight("0 seconds") .. " a dodge starts none.",
 	},
 	combat_suppression = {
 		en = "Suppression Starts Combat",
 	},
 	combat_suppression_tooltip = {
-		en = "Whether being suppressed by enemy fire starts " .. highlight("Combat") .. ", even with fewer enemies near than " .. highlight("Combat Enemies") .. ". " ..
+		en = "Whether being suppressed by enemy fire starts Combat, even with fewer enemies near than " .. highlight("Combat Enemies") .. ". " ..
 			"You are suppressed once enough shots land near you that your aim sways, and each shot from then on counts. " ..
 			"A few stray shots passing by do not.\n\n" ..
 			"With " .. highlight("Counts For") .. " set to " .. highlight("Your Team") .. ", a teammate's suppression counts when the teammate is within " ..
 			highlight("Combat Distance") .. ". " ..
-			highlight("Combat") .. " then plays for " .. highlight("Combat Music Hold") .. ", so at 0 seconds suppression starts none.",
+			"Combat then plays for " .. highlight("Combat Music Hold") .. ", so at " .. highlight("0 seconds") .. " suppression starts none.",
 	},
 	combat_disables = {
 		en = "Disables Start Combat",
 	},
 	combat_disables_tooltip = {
-		en = "Whether being disabled by an enemy starts " .. highlight("Combat") .. ", even with fewer enemies near than " .. highlight("Combat Enemies") .. ", " ..
+		en = "Whether being disabled by an enemy starts Combat, even with fewer enemies near than " .. highlight("Combat Enemies") .. ", " ..
 			"as when a Trapper nets you, a Hound pounces on you, or a Mutant grabs you. " ..
-			highlight("Combat") .. " plays for as long as the enemy holds you, and " .. highlight("Combat Music Hold") .. " starts once you are free.\n\n" ..
+			"Combat plays for as long as the enemy holds you, and " .. highlight("Combat Music Hold") .. " starts once you are free.\n\n" ..
 			"With " .. highlight("Counts For") .. " set to " .. highlight("Your Team") .. ", a teammate held within " .. highlight("Combat Distance") .. " counts too.",
 	},
 	combat_enemies = {
@@ -1100,7 +1102,7 @@ local strings = {
 	},
 	combat_enemies_tooltip = {
 		en = "How many enemies after your team have to be within " .. highlight("Combat Distance") .. " for " ..
-			highlight("Combat") .. " to start. An enemy is after your team once it has picked one of you as its target. " ..
+			"Combat to start. An enemy is after your team once it has picked one of you as its target. " ..
 			"Once started, Combat plays until no enemy within " .. highlight("Combat Distance") .. " is after your team.\n\n" ..
 			"The default, " .. highlight("3") .. ", leaves out the one or two stray enemies that often linger near you with nothing going on.",
 	},
@@ -1127,8 +1129,8 @@ local strings = {
 		en = "Horde Detection",
 	},
 	horde_follows_tooltip = {
-		en = "How the mod tells when " .. highlight("Horde") .. " plays, and at which intensity.\n\n" ..
-			highlight("Like the Game") .. " plays Horde while the game reports a horde, as the game's own horde music does. " ..
+		en = "How the mod tells when Horde plays, and at which intensity.\n\n" ..
+			highlight("Like the Game") .. " plays Horde while the game reports a horde. " ..
 			"The game reports it at high intensity with 10 or more enemies in the level after your team, and at low intensity with 5 to 9. " ..
 			"It drops that report for a moment mid-horde, which " .. highlight("Horde Music Hold") .. " covers.\n\n" ..
 			highlight("Enemies Near") .. " plays Horde while enough enemies of a horde near you are after your team, " ..
@@ -1145,7 +1147,7 @@ local strings = {
 		en = "Counts For",
 	},
 	horde_counts_for_tooltip = {
-		en = "Whose horde " .. highlight("Horde") .. " follows.\n\n" ..
+		en = "Whose horde Horde follows.\n\n" ..
 			highlight("Your Team") .. " counts the horde's enemies within " .. highlight("Horde Distance") .. " that are after any of you. " ..
 			highlight("Only You") .. " counts only those that are after you, so a horde on a teammate beside you leaves your music as it is.",
 	},
@@ -1154,32 +1156,32 @@ local strings = {
 	},
 	horde_hound_packs_tooltip = {
 		en = "Whether a pack of Hounds counts as a horde, as the ones some circumstances send, such as Hunting Grounds. " ..
-			"The game plays no horde music for them.\n\n" ..
-			"A pack counts on its own, so its Hounds do not add up with a horde's enemies toward " .. highlight("Horde Enemies") .. ".",
+			"A pack counts on its own, so its Hounds do not add up with a horde's enemies toward " .. highlight("Horde Enemies") .. ".\n\n" ..
+			highlight("Off") .. " follows the game, which reports no horde for a pack.",
 	},
 	horde_patrols = {
 		en = "Patrols Count",
 	},
 	horde_patrols_tooltip = {
 		en = "Whether a patrol of elites counts as a horde. " ..
-			"The game plays no horde music for them.\n\n" ..
-			"A patrol counts on its own, so its enemies do not add up with a horde's toward " .. highlight("Horde Enemies") .. ".",
+			"A patrol counts on its own, so its enemies do not add up with a horde's toward " .. highlight("Horde Enemies") .. ".\n\n" ..
+			highlight("Off") .. " follows the game, which reports no horde for a patrol.",
 	},
 	horde_enemies = {
 		en = "Horde Enemies",
 	},
 	horde_enemies_tooltip = {
 		en = "How many enemies of a horde after your team have to be within " .. highlight("Horde Distance") .. " for " ..
-			highlight("Horde") .. " to start. The mod knows a horde's enemies by the sound the game starts for each of its groups. " ..
+			"Horde to start. The mod knows a horde's enemies by the sound the game starts for each of its groups. " ..
 			"Once started, Horde plays until none of them within " .. highlight("Horde Distance") .. " are after your team.\n\n" ..
-			"The default, " .. highlight("5") .. ", is the number of enemies the game's own horde music starts at.",
+			"The default, " .. highlight("5") .. ", is the number of enemies after your team that the game needs to report a horde.",
 	},
 	horde_high_enemies = {
 		en = "High Intensity Enemies",
 	},
 	horde_high_enemies_tooltip = {
 		en = "How many enemies of a horde after your team have to be within " .. highlight("Horde Distance") .. " for " ..
-			highlight("Horde") .. " to play at high intensity, for " .. highlight("Effects at High Intensity") .. " and the " ..
+			"Horde to play at high intensity, for " .. highlight("Effects at High Intensity") .. " and the " ..
 			"high_intensity folder. With fewer, it plays at low intensity.\n\n" ..
 			"The default, " .. highlight("10") .. ", is the number of enemies the game reports a horde at high intensity from.",
 	},
@@ -1249,41 +1251,41 @@ local strings = {
 		en = "Boss Distance",
 	},
 	boss_near_meters_tooltip = {
-		en = "How close a boss has to be for " .. highlight("Boss Near") .. " to play. " ..
+		en = "How close a boss has to be for Boss Near to play. " ..
 			"It lets go once the boss is 40 m farther away than that, so moving back and forth at the edge keeps the music steady.\n\n" ..
-			"The default, " .. highlight("80 m") .. ", is the distance the game's own boss music uses. " ..
+			"The default, " .. highlight("80 m") .. ", is the distance within which the game reports a boss. " ..
 			"Daemonhosts use " .. highlight("Daemonhost Distance") .. " instead.",
 	},
 	captain_boss_music = {
 		en = "Boss Music for Captains",
 	},
 	captain_boss_music_tooltip = {
-		en = "Counts captains as bosses, for " .. highlight("Boss Near") .. " while one is near " ..
-			"and " .. highlight("Boss") .. " from its HP bar until it is gone. " ..
-			"A captain that comes as part of a mission event, such as the Karnak Twins, plays " .. highlight("Event") .. " instead.\n\n" ..
-			highlight("Off") .. " follows the game, which plays no boss music for captains.",
+		en = "Counts captains as bosses, for Boss Near while one is near " ..
+			"and Boss from its HP bar until it is gone. " ..
+			"A captain that comes as part of a mission event, such as the Karnak Twins, plays Event instead.\n\n" ..
+			highlight("Off") .. " follows the game, which reports no boss for a captain.",
 	},
 	weakened_boss_music = {
 		en = "Boss Music for Weakened Monstrosities",
 	},
 	weakened_boss_music_tooltip = {
-		en = "Counts weakened monstrosities as bosses, for " .. highlight("Boss Near") .. " and " .. highlight("Boss") .. ". " ..
+		en = "Counts weakened monstrosities as bosses, for Boss Near and Boss. " ..
 			"A weakened monstrosity is one the game spawns with less than its full health.\n\n" ..
-			highlight("Off") .. " follows the game, which plays no boss music for weakened monstrosities.",
+			highlight("Off") .. " follows the game, which reports no boss for a weakened monstrosity.",
 	},
 	daemonhost_boss_music = {
 		en = "Boss Music for Daemonhosts",
 	},
 	daemonhost_boss_music_tooltip = {
-		en = "Counts daemonhosts as bosses, for " .. highlight("Boss Near") .. " while one is within " ..
-			highlight("Daemonhost Distance") .. " and " .. highlight("Boss") .. " from its HP bar, which shows once it is angered, until it is gone.\n\n" ..
-			highlight("Off") .. " follows the game, which plays no boss music for daemonhosts.",
+		en = "Counts daemonhosts as bosses, for Boss Near while one is within " ..
+			highlight("Daemonhost Distance") .. " and Boss from its HP bar until it is gone.\n\n" ..
+			highlight("Off") .. " follows the game, which reports no boss for a daemonhost.",
 	},
 	daemonhost_near_meters = {
 		en = "Daemonhost Distance",
 	},
 	daemonhost_near_meters_tooltip = {
-		en = "How close a daemonhost has to be for " .. highlight("Boss Near") .. " to play. " ..
+		en = "How close a daemonhost has to be for Boss Near to play. " ..
 			"It lets go once the daemonhost is 40 m farther away than that.\n\n" ..
 			"The default, " .. highlight("20 m") .. ", is shorter than " .. highlight("Boss Distance") ..
 			", since some levels keep you near a sleeping daemonhost for a long time.",
@@ -1296,33 +1298,29 @@ local strings = {
 		en = "Event Music for Mid Events",
 	},
 	mid_event_music_tooltip = {
-		en = "Plays " .. highlight("Event") .. " through the events partway through a mission, such as holding a position or hacking a terminal.\n\n" ..
-			highlight("Off") .. " plays whatever else is going on, such as " .. highlight("Horde") .. ", " ..
-			highlight("Combat") .. ", or " .. highlight("Explore") .. ".",
+		en = "Plays Event through the events partway through a mission, such as holding a position or hacking a terminal.\n\n" ..
+			highlight("Off") .. " plays whatever else is going on, such as Horde, Combat, or Explore.",
 	},
 	end_event_music = {
 		en = "Event Music for End Events",
 	},
 	end_event_music_tooltip = {
-		en = "Plays " .. highlight("Event") .. " through the event a mission ends with, before any escape.\n\n" ..
-			highlight("Off") .. " plays whatever else is going on, such as " .. highlight("Horde") .. ", " ..
-			highlight("Combat") .. ", or " .. highlight("Explore") .. ".",
+		en = "Plays Event through the event a mission ends with, before any escape.\n\n" ..
+			highlight("Off") .. " plays whatever else is going on, such as Horde, Combat, or Explore.",
 	},
 	escape_event_music = {
 		en = "Event Music for Escapes",
 	},
 	escape_event_music_tooltip = {
-		en = "Plays " .. highlight("Event") .. " while the team runs for the exit after a mission's end event.\n\n" ..
-			highlight("Off") .. " plays whatever else is going on, such as " .. highlight("Horde") .. ", " ..
-			highlight("Combat") .. ", or " .. highlight("Explore") .. ".",
+		en = "Plays Event while the team runs for the exit after a mission's end event.\n\n" ..
+			highlight("Off") .. " plays whatever else is going on, such as Horde, Combat, or Explore.",
 	},
 	operation_event_music = {
 		en = "Event Music for Operations",
 	},
 	operation_event_music_tooltip = {
-		en = "Plays " .. highlight("Event") .. " through a whole Operation, as the game plays its own music in stages from start to end.\n\n" ..
-			highlight("Off") .. " plays no " .. highlight("Event") .. " anywhere in an Operation, so " .. highlight("Horde") .. ", " ..
-			highlight("Combat") .. ", " .. highlight("Explore") .. ", and the rest play as in a mission with no events.",
+		en = "Plays Event through a whole Operation, its stages and its escape included.\n\n" ..
+			highlight("Off") .. " plays no Event anywhere in an Operation, so Horde, Combat, Explore, and the rest play as in a mission with no events.",
 	},
 	event_effects_high = {
 		en = "Effects at High Intensity",
@@ -1367,16 +1365,16 @@ local strings = {
 		en = "Event Hordes Keep Event",
 	},
 	event_hordes_keep_event_tooltip = {
-		en = "Keeps " .. highlight("Event") .. " playing after the game stops reporting an event, " ..
+		en = "Keeps Event playing after the game stops reporting an event, " ..
 			"while the event's hordes within " .. highlight("Event Horde Distance") .. " are still after your team. " ..
 			highlight("Event Music Hold") .. " starts once none are left within it.\n\n" ..
-			highlight("Off") .. " follows the game, which stops its event music between the objectives of an event that has several in a row.",
+			highlight("Off") .. " follows the game, which stops reporting an event between its objectives when it has several in a row.",
 	},
 	event_horde_counts_for = {
 		en = "Counts For",
 	},
 	event_horde_counts_for_tooltip = {
-		en = "Whose fight with an event's hordes keeps " .. highlight("Event") .. " playing.\n\n" ..
+		en = "Whose fight with an event's hordes keeps Event playing.\n\n" ..
 			highlight("Your Team") .. " counts the enemies of the event's hordes within " .. highlight("Event Horde Distance") ..
 			" that are after any of you. " ..
 			highlight("Only You") .. " counts only those that are after you, so a teammate's fight with them leaves your music as it is.",
@@ -1385,7 +1383,7 @@ local strings = {
 		en = "Event Horde Distance",
 	},
 	event_horde_distance_meters_tooltip = {
-		en = "How close enemies of the event's hordes after your team have to be to keep " .. highlight("Event") .. " playing.",
+		en = "How close enemies of the event's hordes after your team have to be to keep Event playing.",
 	},
 	event_hold_seconds = {
 		en = "Event Music Hold",
@@ -1403,7 +1401,7 @@ local strings = {
 		en = "Detailed Logging",
 	},
 	diagnostic_mode_tooltip = {
-		en = "Writes much more to " .. highlight("diagnostic.log") .. ". The extra lines show every change in the game's music, " ..
+		en = "Writes much more to diagnostic.log. The extra lines show every change in the game's music, " ..
 			"each time the mod silences it, the game's sound events, the bosses in the level, the fights and hordes near you, the dialogue, " ..
 			"when another player speaks in voice chat, and when you spectate and whom the camera shows.\n\n" ..
 			"The important events are always logged, which is enough for most bug reports. " ..
@@ -1415,7 +1413,7 @@ local strings = {
 	debug_overlay_tooltip = {
 		en = "Shows, in the top left corner of the screen, which situation the mod sees, the song playing, and how loud it plays. " ..
 			"It shows on every screen, loading screens included.\n\n" ..
-			"Useful for checking which music a moment counts as.",
+			"It is useful for checking which music a moment counts as.",
 	},
 	debug_overlay_situation = {
 		en = "Show Situation",
@@ -1429,7 +1427,7 @@ local strings = {
 	},
 	debug_overlay_song_tooltip = {
 		en = "Shows the song's name and time, the level meter, the fades, " ..
-			"and how many songs Even Out Loudness has measured.",
+			"and how many songs " .. highlight("Even Out Loudness") .. " has measured.",
 	},
 	debug_overlay_mission = {
 		en = "Show Mission",
@@ -1455,7 +1453,7 @@ local strings = {
 		en = "Toggle Debug Overlay",
 	},
 	debug_overlay_keybind_tooltip = {
-		en = "Shows or hides the debug overlay, the same as turning Debug Overlay on or off.",
+		en = "Shows or hides the debug overlay, the same as turning " .. highlight("Debug Overlay") .. " on or off.",
 	},
 }
 
