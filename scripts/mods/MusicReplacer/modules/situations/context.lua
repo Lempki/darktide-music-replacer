@@ -1444,13 +1444,6 @@ function Context.init(mod, detail_logger, logger)
 	log_detail = detail_logger or log_detail
 	log = logger or log
 
-	-- The game's combat group decides once per launch, on its first mission, whether it runs an Expedition.
-	-- Every later mission of the other kind then reports the wrong combat states until the game restarts.
-	-- Clearing the decision as each mission ends makes the next mission decide again.
-	mod:hook_safe(WwiseStateGroupCombat, "on_gameplay_shutdown", function(self)
-		self._is_expedition_init = nil
-	end)
-
 	mod:hook(WwiseStateGroupCombat, "_default_wwise_state", function(func, self)
 		local state = func(self)
 		track_combat_under_boss(mod, state == "boss" and check_without_boss(func, self) or nil)

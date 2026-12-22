@@ -291,7 +291,6 @@ function FakeEngine.new(options)
 	-- The game's combat state group class, with the methods the mod hooks.
 	-- _default_wwise_state follows the game's order, boss before horde before combat, from the music parameters it is given.
 	package.loaded[WWISE_STATE_GROUP_COMBAT] = {
-		on_gameplay_shutdown = function() end,
 		_default_wwise_state = function(self)
 			local parameters = self._music_parameter_extension
 			if parameters:boss_near() then
