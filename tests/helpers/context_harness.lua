@@ -56,13 +56,15 @@ function Harness:wait(seconds)
 end
 
 -- Sets the mission name and lets an update read it, or removes the mission manager when the name is nil.
--- As in the game, the hub_ship template is the hub, and an op_ mission is an Operation.
+-- As in the game, the hub_ship template is the hub, an op_ mission is an Operation, and an exp_ mission is an Expedition.
 function Harness:mission(name)
 	local fields = nil
 	if name == "hub_ship" then
 		fields = { is_hub = true }
 	elseif name and name:find("^op_") then
 		fields = { mission_type = "operations" }
+	elseif name and name:find("^exp_") then
+		fields = { game_mode_name = "expedition" }
 	end
 
 	self.engine:set_mission(name, fields)

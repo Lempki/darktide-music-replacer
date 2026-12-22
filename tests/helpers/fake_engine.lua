@@ -411,7 +411,8 @@ end
 
 -- Sets the mission the game's mechanism data names, as the client learns it on the way into a mission, with its template.
 -- `fields`, if given, are added to the template, as in set_mission().
-function FakeEngine:set_mechanism_mission(name, fields)
+-- `havoc_data`, if given, is the text the data holds for a Havoc run.
+function FakeEngine:set_mechanism_mission(name, fields, havoc_data)
 	local template = { name = name }
 	for key, value in pairs(fields or {}) do
 		template[key] = value
@@ -419,7 +420,7 @@ function FakeEngine:set_mechanism_mission(name, fields)
 
 	self.mission_templates[name] = template
 	Managers.mechanism = {
-		mechanism_data = function() return { mission_name = name } end,
+		mechanism_data = function() return { mission_name = name, havoc_data = havoc_data } end,
 	}
 end
 

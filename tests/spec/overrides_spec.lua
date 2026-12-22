@@ -6,6 +6,10 @@ local Harness = require("tests.helpers.context_harness")
 
 local ROOT = "./../mods/MusicReplacer/audio"
 
+-- What the game's mechanism data holds for a Havoc run, in the order the game writes it.
+-- It is the mission, rank, theme, faction, conditions, modifiers, challenge, and resistance.
+local HAVOC_DATA = "fm_cargo;20;default;renegade;mutator_havoc_tougher_skin;1.1;4;4"
+
 -- Returns a harness that has just entered `mission_name` in zone_3.
 local function in_mission(mission_name, settings)
 	local harness = Harness.new(settings)
@@ -190,7 +194,7 @@ describe("context.lua override names", function()
 
 		harness:wait(7)
 		assert_equal(harness:current(), "explore")
-		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "expedition_combat"), { "exp_wastes" })
+		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "expedition_combat"), { "exp_wastes", "expeditions" })
 	end)
 
 	it("offers expeditions during an Expedition, by its game mode", function()
@@ -279,28 +283,123 @@ describe("context.lua override names", function()
 		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "mission_preparation"), { "psykhanium", "mortis_trials" })
 	end)
 
-	it("offers havoc while the game has Havoc data, which is how the game itself tells a Havoc run apart", function()
+	it("offers havoc from the preparation screen on while the game has Havoc data, with no change as the level loads", function()
 		local harness = Harness.new()
 		harness:cold_start_to_hub()
 		harness:leave_hub()
-		rawset(Managers.state, "difficulty", { get_parsed_havoc_data = function() return { rank = 20 } end })
+		harness.engine:set_mechanism_mission("fm_cargo", {}, HAVOC_DATA)
+		harness:state("music_game_state", "loadout")
+		harness:tick(0)
+		assert_equal(harness:current(), "mission_preparation")
+		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "mission_preparation"), { "fm_cargo", "havoc" })
+
+		harness:state("music_game_state", "loading")
+		harness:state("music_game_state", "mission_briefing")
+		harness:tick(0)
+		assert_equal(harness:current(), "mission_briefing")
+		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "mission_briefing"), { "fm_cargo", "havoc" })
+
+		harness:mission("fm_cargo")
+		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "mission_briefing"), { "fm_cargo", "havoc" })
+
+		harness:state("music_zone", "zone_3")
+		harness:state("music_game_state", "mission_intro")
+		harness:state("music_game_state", "mission")
+		harness:tick(0)
+		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "horde"), { "fm_cargo", "havoc" })
+	end)
+
+	it("offers no havoc for an empty Havoc text, on the way into the mission or in it", function()
+		local harness = Harness.new()
+		harness:cold_start_to_hub()
+		harness:leave_hub()
+		harness.engine:set_mechanism_mission("fm_cargo", {}, "")
+		harness:state("music_game_state", "loadout")
+		harness:tick(0)
+		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "mission_preparation"), { "fm_cargo" })
+
+		harness:enter_mission("fm_cargo", "zone_3")
+		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "horde"), { "fm_cargo" })
+	end)
+
+	it("offers no game mode, without an error, while the game has no mechanism data or fails to give it", function()
+		local mechanisms = {
+			{ name = "no manager", manager = nil },
+			{ name = "no function", manager = {} },
+			{ name = "no data", manager = { mechanism_data = function() return nil end } },
+			{ name = "other fields", manager = { mechanism_data = function() return { map = "fm_cargo", havoc = HAVOC_DATA } end } },
+			{ name = "an error", manager = { mechanism_data = function() error("no mechanism") end } },
+		}
+
+		for _, mechanism in ipairs(mechanisms) do
+			local harness = Harness.new()
+			harness:cold_start_to_hub()
+			harness:leave_hub()
+			rawset(Managers, "mechanism", mechanism.manager)
+			harness:state("music_game_state", "loadout")
+			harness:tick(0)
+			assert_equal(table.concat(harness.Context.override_keys(harness.engine.mod, "mission_preparation"), " "), "", mechanism.name)
+
+			harness:enter_mission("fm_cargo", "zone_3")
+			assert_equal(table.concat(harness.Context.override_keys(harness.engine.mod, "horde"), " "), "fm_cargo", mechanism.name)
+		end
+	end)
+
+	it("offers no havoc once the player leaves the preparation screen, or in an ordinary run of the same mission after it", function()
+		local harness = Harness.new()
+		harness:cold_start_to_hub()
+		harness:leave_hub()
+		harness.engine:set_mechanism_mission("fm_cargo", {}, HAVOC_DATA)
+		harness:state("music_game_state", "loadout")
+		harness:tick(0)
+		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "mission_preparation"), { "fm_cargo", "havoc" })
+
+		harness.engine:set_mechanism_mission("hub_ship", { is_hub = true })
+		harness:tick(0)
+		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "mission_preparation"), {})
+
+		harness.engine:set_mechanism_mission("fm_cargo", {}, HAVOC_DATA)
+		harness:enter_mission("fm_cargo", "zone_3")
+		harness:end_with_victory("zone_3")
+		harness.engine:set_mechanism_mission("hub_ship", { is_hub = true })
+		harness:arrive_in_hub()
+		harness:leave_hub()
+		harness.engine:set_mechanism_mission("fm_cargo", {})
+		harness:state("music_game_state", "loadout")
+		harness:tick(0)
+		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "mission_preparation"), { "fm_cargo" })
+
+		harness:enter_mission("fm_cargo", "zone_3")
+		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "horde"), { "fm_cargo" })
+	end)
+
+	-- Leaving a mission clears the mechanism data a moment before the level is gone.
+	it("keeps havoc until the level is gone when the player leaves a mission", function()
+		local harness = Harness.new()
+		harness:cold_start_to_hub()
+		harness:leave_hub()
+		harness.engine:set_mechanism_mission("fm_cargo", {}, HAVOC_DATA)
 		harness:enter_mission("fm_cargo", "zone_3")
 
+		rawset(Managers, "mechanism", { mechanism_data = function() return {} end })
+		harness:tick(0)
 		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "horde"), { "fm_cargo", "havoc" })
+
+		harness:mission(nil)
+		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "horde"), {})
 	end)
 
 	it("keeps the mission's code and game mode on the score screen, after the game stops reporting them", function()
 		local harness = Harness.new()
 		harness:cold_start_to_hub()
 		harness:leave_hub()
-		rawset(Managers.state, "difficulty", { get_parsed_havoc_data = function() return { rank = 20 } end })
+		harness.engine:set_mechanism_mission("fm_cargo", {}, HAVOC_DATA)
 		harness:enter_mission("fm_cargo", "zone_3")
 
 		harness:state("music_game_state", "victory")
 		harness:state("music_game_state", "mission")
 		harness:state("music_zone", "None")
 		harness:state("music_game_state", "game_score_win")
-		rawset(Managers.state, "difficulty", nil)
 		harness:mission(nil)
 		harness:tick(0)
 
@@ -316,7 +415,7 @@ describe("context.lua override names", function()
 		local harness = Harness.new()
 		harness:cold_start_to_hub()
 		harness:leave_hub()
-		rawset(Managers.state, "difficulty", { get_parsed_havoc_data = function() return { rank = 20 } end })
+		harness.engine:set_mechanism_mission("fm_cargo", {}, HAVOC_DATA)
 		harness:enter_mission("fm_cargo", "zone_3")
 
 		harness:state("circumstance", "darkness_01")

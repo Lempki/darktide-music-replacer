@@ -133,11 +133,11 @@ Both end with `escape_event`, the same value an ordinary mission's escape sets.
 
 ## Game modes and early mission names
 
-Havoc plays the ordinary missions and has no music state of its own, so the mission line and the zone are the same as in an ordinary run. The game keeps Havoc's own data in its difficulty manager, which is how the mod tells a Havoc run apart for the `havoc` override folders. A Havoc run's circumstances are part of that data too. The `circumstance` group does not read them, since it only takes the circumstance that the mission itself has.
+Havoc plays the ordinary missions and has no music state of its own, so the mission line and the zone are the same as in an ordinary run. The game's mechanism data holds Havoc's own data in `havoc_data`, which is how the mod tells a Havoc run apart for the `havoc` override folders. A Havoc run's circumstances are part of that data too. The `circumstance` group does not read them, since it only takes the circumstance that the mission itself has.
 
 With Detailed Logging on, the log says `[mission] game mode: <mode>` when the mode changes: `havoc` once a Havoc run starts, `expeditions` in an Expedition, `mortis_trials` in Mortis Trials, and `ordinary` after any of them.
 
-The level names its mission only seconds before the briefing ends. The game's mechanism data names it earlier, once the client has joined the mission server, before the level loads. On the way into a mission, the mod reads the mission and its game mode from there, so override folders apply on the preparation screen and in the briefing too. With Detailed Logging on, the log then says, for example, `[mission] heading to exp_wastes, game mode: expeditions`. The mod only knows a Havoc run once the mission has loaded, since the difficulty manager it reads comes with the level.
+The level names its mission only seconds before the briefing ends. The game's mechanism data names it earlier, once the client has joined the mission server, before the level loads. On the way into a mission, the mod reads the mission and its game mode from there, so override folders apply on the preparation screen and in the briefing too. With Detailed Logging on, the log then says, for example, `[mission] heading to exp_wastes, game mode: expeditions`.
 
 ## Moving between the hub, missions, and menus
 

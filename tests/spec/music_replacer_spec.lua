@@ -1396,6 +1396,34 @@ describe("MusicReplacer.lua loading", function()
 		assert_equal(harness.engine:wwise_state("music_game_state"), "None")
 	end)
 
+	it("plays the havoc folder from the start of the preparation screen and the briefing, with no other song as the level loads", function()
+		local harness = in_hub_with({
+			hub = FILES.hub,
+			mission_preparation = FILES.mission_preparation,
+			["mission_preparation/havoc"] = { { name = "havoc_p.mp3", duration = 300 } },
+			mission_briefing = FILES.mission_briefing,
+			["mission_briefing/havoc"] = { { name = "havoc_m.mp3", duration = 300 } },
+		})
+		harness:leave_hub()
+		harness.engine:set_mechanism_mission("lm_cooling", {}, "lm_cooling;20;default;renegade;mutator_havoc_tougher_skin;1.1;4;4")
+		local plays = #harness.client.plays
+
+		harness:state("music_game_state", "loadout")
+		harness:settle()
+		assert_equal(harness:playing(), "mission_preparation/havoc/havoc_p.mp3")
+
+		harness:state("music_game_state", "loading")
+		harness:state("music_game_state", "mission_briefing")
+		harness:settle()
+		assert_equal(harness:playing(), "mission_briefing/havoc/havoc_m.mp3")
+
+		harness:state("music_zone", "zone_3")
+		harness:mission("lm_cooling")
+		harness:wait(3)
+		assert_equal(harness:playing(), "mission_briefing/havoc/havoc_m.mp3")
+		assert_equal(#harness.client.plays, plays + 2)
+	end)
+
 	it("continues the preparation song where it stopped after every menu over it, the first included", function()
 		for _, loading_seconds in ipairs({ 2, 5 }) do
 			local harness = in_hub_with({

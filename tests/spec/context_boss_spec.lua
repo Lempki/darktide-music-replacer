@@ -122,8 +122,6 @@ describe("context.lua boss fights", function()
 		harness:cold_start_to_hub()
 		harness:leave_hub()
 		harness:enter_mission("exp_wastes", "expeditions")
-		harness.engine:set_mission("exp_wastes", { game_mode_name = "expedition" })
-		harness:tick(0)
 		harness:state("music_combat", "no_combat")
 
 		harness:boss_start(harness:new_boss("chaos_spawn"))

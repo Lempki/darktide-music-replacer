@@ -525,26 +525,36 @@ local function template_mode(template)
 	return nil
 end
 
--- The template's game mode, or "havoc" during a Havoc run, else nil.
--- Havoc changes no music state, so it is told apart by its data in the difficulty manager, which arrives with the level.
+-- The game's data on the mission the player is in or on the way to, or an empty table when there is none.
+-- The client gets it from the mission server before the level loads, since the game loads the level by it.
+local function read_mechanism_data()
+	local mechanism = Managers and Managers.mechanism
+	if not mechanism or not mechanism.mechanism_data then
+		return {}
+	end
+
+	local ok, data = pcall(mechanism.mechanism_data, mechanism)
+	return ok and type(data) == "table" and data or {}
+end
+
+-- The game mode of the mission whose template this is, "havoc" during a Havoc run, else nil.
+-- Havoc changes no music state and uses the ordinary templates, so it is told apart by its data in the mechanism data.
 local function read_mode(template)
 	local mode = template_mode(template)
 	if mode then
 		return mode
 	end
 
-	local difficulty = Managers.state.difficulty
-	if difficulty and difficulty.get_parsed_havoc_data then
-		local ok, havoc_data = pcall(difficulty.get_parsed_havoc_data, difficulty)
-		if ok and havoc_data then
-			return "havoc"
-		end
+	-- An empty text is no Havoc run, as in the game's own check when it marks a Havoc run for its crash reports.
+	local havoc_data = read_mechanism_data().havoc_data
+	if havoc_data and havoc_data ~= "" then
+		return "havoc"
 	end
 
 	return nil
 end
 
--- Returns the current mission's name, whether its template is the hub, whether it is an Operation, its game mode, and its template.
+-- Returns the current mission's name, whether its template is the hub, whether it is an Operation, and its template.
 -- Returns nil, false, false, nil before a level has loaded.
 local function read_mission()
 	local game_state = Managers and Managers.state
@@ -563,20 +573,13 @@ local function read_mission()
 	local template_ok, template = pcall(mission_manager.mission, mission_manager)
 	template = template_ok and type(template) == "table" and template or nil
 
-	return name, template ~= nil and template.is_hub == true, template ~= nil and template.mission_type == "operations", read_mode(template), template
+	return name, template ~= nil and template.is_hub == true, template ~= nil and template.mission_type == "operations", template
 end
 
 -- The mission a trip into a mission leads to, and its template, from the game's mechanism data, else nil.
--- The client gets it from the mission server before the level loads, since the game loads the level by it.
 -- In the hub, the data names the hub, which leads nowhere.
 local function read_upcoming_mission()
-	local mechanism = Managers and Managers.mechanism
-	if not mechanism or not mechanism.mechanism_data then
-		return nil, nil
-	end
-
-	local ok, data = pcall(mechanism.mechanism_data, mechanism)
-	local name = ok and type(data) == "table" and data.mission_name or nil
+	local name = read_mechanism_data().mission_name
 	if not name then
 		return nil, nil
 	end
@@ -1508,18 +1511,22 @@ end
 -- Call from the main mod file's mod.update.
 -- Managers.event does not exist at mod-load time, so the boss callbacks are registered on the first tick where it does.
 function Context.update(mod, dt)
-	local current_mission_name, current_mission_is_hub, current_mission_is_operation, current_mode, template = read_mission()
+	local current_mission_name, current_mission_is_hub, current_mission_is_operation, template = read_mission()
 
-	-- The game stops reporting the mission's game mode once the score screen opens, and Victory and Defeat play on until the loading screen.
+	-- The game stops reporting the mission once the score screen opens, and Victory and Defeat play on until the loading screen.
 	-- No other mission can start before then, so the mission stays as it was, for the override folders of Victory and Defeat.
 	if mission_outcome and mission_name then
 		current_mission_name, current_mission_is_hub = mission_name, mission_is_hub
-		current_mission_is_operation, current_mode = mission_is_operation, mission_mode
+		current_mission_is_operation = mission_is_operation
 	end
 
-	if current_mode ~= mission_mode then
-		log_detail(string.format("[mission] game mode: %s", tostring(current_mode or "ordinary")))
-		mission_mode = current_mode
+	-- The game mode is read once per mission, since leaving a mission clears the mechanism data while its level is still up.
+	if current_mission_name ~= mission_name then
+		local current_mode = current_mission_name and read_mode(template) or nil
+		if current_mode ~= mission_mode then
+			log_detail(string.format("[mission] game mode: %s", tostring(current_mode or "ordinary")))
+			mission_mode = current_mode
+		end
 	end
 
 	if matchmaking_pass_seconds > 0 then
@@ -1536,9 +1543,10 @@ function Context.update(mod, dt)
 		next_mission, next_template = read_upcoming_mission()
 	end
 
-	if next_mission ~= upcoming_mission then
+	local next_mode = next_mission and read_mode(next_template) or nil
+	if next_mission ~= upcoming_mission or next_mode ~= upcoming_mode then
 		upcoming_mission = next_mission
-		upcoming_mode = template_mode(next_template)
+		upcoming_mode = next_mode
 
 		if next_mission then
 			log_detail(string.format("[mission] heading to %s, game mode: %s", next_mission, tostring(upcoming_mode or "ordinary")))

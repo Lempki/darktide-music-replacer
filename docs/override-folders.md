@@ -83,7 +83,7 @@ A moment the game names by its screen, such as matchmaking, character creation, 
 
 ### On the way into a mission
 
-The mission's code and its game mode apply on the preparation screen and in the briefing. So `mission_briefing\mortis_trials\` plays during the Mortis Trials briefing. Havoc applies only once the mission has loaded, so a `havoc` folder does not apply on the preparation screen or during most of the briefing.
+The mission's code and its game mode apply on the preparation screen and in the briefing. So `mission_preparation\havoc\` plays on Havoc's preparation screen, and `mission_briefing\mortis_trials\` during the Mortis Trials briefing.
 
 ### Trying out a folder
 
