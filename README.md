@@ -134,16 +134,31 @@ Menu plays over every situation, in or out of a mission, while a menu is open. O
 | `expedition_extraction` | While an Expedition's extraction runs, until the mission is won or lost. |
 | `meat_grinder` | In the Meat Grinder training area, with Meat Grinder Folder chosen, as [its section](#meat-grinder) explains. |
 
-More about some of them:
+### More about the situations
 
-* **Menu.** With `menu` and its override folders empty, the situation underneath plays on, lowered as [Lower for Menus](docs/settings.md#lower-for-menus) sets. With Resume Songs on, the song of the situation underneath continues where it stopped once the menu closes.
-* **Boss Near.** With `boss_near` empty, Boss Near also does what Boss is set to, such as Skip or Silence.
-* **Boss.** A Chaos Spawn, a Beast of Nurgle, or a Plague Ogryn shows its HP bar once it is first hurt, and an Ogryn Houndmaster once it notices you. Rodin Karnak in Spillway has neither Boss Near nor Boss, since the game reports no boss while he is alive, and his fight plays `event`.
-* **Event.** In Operations, such as Rolling Steel and No Man's Land, `event` plays for the whole mission. The game reports events through most of the prologue, Tancred Bastion, so the prologue mostly plays `event` too.
-* **Spectating.** Set to Custom, Vanilla, or Silence, it plays from the moment the camera leaves your body until you control your character again, in Mortis Trials and Expeditions too. Then the mission's music takes over at once, even with Let Songs Finish on. [While you are dead](docs/settings.md#while-you-are-dead) explains whom the camera shows.
-* **Cutscene.** Custom and Silence stop only the cutscene's music, and its voices and sounds stay. The mission's intro, victory, and defeat have situations of their own.
-* **Mortis Trials.** The two Mortis Trials folders replace the mission folders from `explore` to `event`. Bosses, hordes, and fights do not interrupt a wave, since nearly every wave brings bosses. Spectating still takes over. The game reports no last stand there, so `last_stand` never plays.
-* **Expeditions.** Quiet moments play `explore`. An Expedition keeps to its own situations, so neither boss folder plays there. The game reports no last stand there either. Of the other situations, only Spectating takes over from the extraction.
+* With `menu` and its override folders empty, the situation underneath plays on, lowered as [Lower for Menus](docs/settings.md#lower-for-menus) sets.
+* With Resume Songs on, the song of the situation under a menu continues where it stopped once the menu closes.
+* With `boss_near` empty, Boss Near also does what Boss is set to, such as Skip or Silence.
+* A Chaos Spawn, a Beast of Nurgle, or a Plague Ogryn shows its HP bar once it is first hurt, and an Ogryn Houndmaster once it notices you.
+* The fight with Rodin Karnak in Spillway plays `event`, and neither Boss Near nor Boss, since the game reports no boss while he is alive.
+* Unless it is set to Skip, Spectating plays from the moment the camera leaves your body until you control your character again. Then the mission's music takes over at once, even with Let Songs Finish on. [While you are dead](docs/settings.md#while-you-are-dead) explains whom the camera shows.
+* For Cutscene, Custom and Silence stop only the cutscene's music, and its voices and sounds stay. The mission's intro, victory, and defeat have situations of their own.
+
+### Operations, Mortis Trials, and Expeditions
+
+| Where | What plays |
+|---|---|
+| Operations, such as Rolling Steel and No Man's Land | `event`, for the whole mission. |
+| The prologue, Tancred Bastion | Mostly `event`, since the game reports events through most of it. |
+| Mortis Trials | `mortis_trials_wave` and `mortis_trials_break`, in place of the folders from `explore` to `event`. |
+| Expeditions | The three Expedition folders, and `explore` in quiet moments. |
+
+* Bosses, hordes, and fights do not interrupt a Mortis Trials wave, since nearly every wave brings bosses.
+* Neither boss folder plays in an Expedition.
+* The game reports no last stand in Mortis Trials or Expeditions, so `last_stand` never plays there.
+* Spectating takes over in both. It is the only mission situation that takes over from an Expedition's extraction.
+
+### When the music switches
 
 The music switches about half a second after the situation changes, so a moment that flickers does not restart the song. Around a loading screen, it waits 3 seconds instead:
 

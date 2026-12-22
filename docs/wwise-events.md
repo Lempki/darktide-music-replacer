@@ -353,7 +353,7 @@ The mod remembers the music events of the current level's cutscenes, up to the l
 
 ### While a change waits
 
-A new context's song waits until the change has settled, as [the README](../README.md#where-your-music-plays) explains. The mod silences the one group that carries the context as soon as the context changes, and the rest once the song starts:
+A new context's song waits until the change has settled, as [the README](../README.md#when-the-music-switches) explains. The mod silences the one group that carries the context as soon as the context changes, and the rest once the song starts:
 
 * The game's music for that context is silent through the wait too.
 * Whatever else the game plays goes on until the song starts, as when a menu opens in the hub.
