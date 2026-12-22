@@ -75,13 +75,13 @@ function Harness:set_setting(setting_id, value)
 	self.Context.refresh(self.engine.mod)
 end
 
--- The breeds whose data in the game turns their HP bar off.
-local NO_HP_BAR_BREEDS = { renegade_wizard = true, chaos_mutator_daemonhost = true }
+-- The breeds the game tags as lords.
+local LORD_BREEDS = { renegade_wizard = true }
 
 -- Returns a new fake boss unit for boss_start() and boss_end(), weakened when `options.weakened` is true.
 function Harness:new_boss(breed_name, options)
 	local weakened = options ~= nil and options.weakened == true
-	local breed = { name = breed_name, boss_health_bar_disabled = NO_HP_BAR_BREEDS[breed_name] }
+	local breed = { name = breed_name, tags = { lord = LORD_BREEDS[breed_name] } }
 	return { extension = { _breed = breed, is_weakened = function() return weakened end } }
 end
 
@@ -100,9 +100,13 @@ end
 
 -- Hands context.lua one read of the bosses alive, as bosses.lua does a few times a second.
 -- Each boss is { unit, breed, distance }, and weakened when given.
+-- A lord breed has the kind "lord", as bosses.lua reports it.
 function Harness:bosses(bosses)
 	for _, boss in ipairs(bosses) do
 		boss.weakened = boss.weakened == true
+		if boss.kind == nil and LORD_BREEDS[boss.breed] then
+			boss.kind = "lord"
+		end
 	end
 	self.Context.on_bosses(self.engine.mod, bosses)
 end

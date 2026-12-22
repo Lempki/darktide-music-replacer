@@ -138,7 +138,7 @@ More about some of them:
 
 * **Menu.** With `menu` and its override folders empty, the situation underneath plays on, lowered as [Lower for Menus](docs/settings.md#lower-for-menus) sets. With Resume Songs on, the song of the situation underneath continues where it stopped once the menu closes.
 * **Boss Near.** With `boss_near` empty, Boss Near also does what Boss is set to, such as Skip or Silence.
-* **Boss.** A Chaos Spawn, a Beast of Nurgle, or a Plague Ogryn shows its HP bar once it is first hurt, and an Ogryn Houndmaster once it notices you. A boss that shows no HP bar, such as Rodin Karnak in Spillway, has no Boss, and his fight plays `event`.
+* **Boss.** A Chaos Spawn, a Beast of Nurgle, or a Plague Ogryn shows its HP bar once it is first hurt, and an Ogryn Houndmaster once it notices you. Rodin Karnak in Spillway has neither Boss Near nor Boss, since the game reports no boss while he is alive, and his fight plays `event`.
 * **Event.** In Operations, such as Rolling Steel and No Man's Land, `event` plays for the whole mission. The game reports events through most of the prologue, Tancred Bastion, so the prologue mostly plays `event` too.
 * **Spectating.** Set to Custom, Vanilla, or Silence, it plays from the moment the camera leaves your body until you control your character again, in Mortis Trials and Expeditions too. Then the mission's music takes over at once, even with Let Songs Finish on. [Combat Music](docs/settings.md#combat-music) explains whom the camera shows.
 * **Cutscene.** Custom and Silence stop only the cutscene's music, and its voices and sounds stay. The mission's intro, victory, and defeat have situations of their own.

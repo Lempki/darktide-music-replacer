@@ -58,9 +58,9 @@ local HORDE_INTENSITIES = { horde_high = "high", horde_low = "low" }
 local state_moment = nil -- The moment music_game_state names now, or named less than MOMENT_GRACE_SECONDS ago, else nil.
 local state_moment_grace = 0 -- Seconds left of state_moment once the game state has moved on, else 0.
 local mission_outcome = nil -- "victory" or "defeat" from that game state until the next level starts, else nil.
-local open_bosses = {} -- Boss unit -> { breed, order, weakened, no_hp_bar } for every open encounter window.
+local open_bosses = {} -- Boss unit -> { breed, order, weakened, is_lord } for every open encounter window.
 local boss_open_order = 0 -- Counts up with every newly opened window, so the earliest one can be found.
-local near_bosses = {} -- Boss unit -> { breed, order, weakened } for every boss near enough, until it is far enough away again.
+local near_bosses = {} -- Boss unit -> { breed, order, weakened, is_lord } for every boss near enough, until it is far enough away again.
 -- Boss unit -> true once its encounter window has closed.
 -- The game sends the end event as the boss dies, a moment before the boss leaves the list of the living, so it must not come near again.
 local finished_bosses = {}
@@ -268,11 +268,12 @@ local function opted_in(mod, boss)
 	return setting_id ~= nil and mod:get(setting_id) == true
 end
 
--- A captain or daemonhost with its setting off plays no boss music, so its window does not count.
--- Nor does a weakened monstrosity's with its setting off, since the game plays no boss music for one either.
--- Nor does that of a boss that shows no HP bar, such as Rodin Karnak in Spillway, whose fight is part of an event.
+-- The game reports no boss near while an enemy it tags as a lord is alive, such as Rodin Karnak in Spillway, whose fight is an event.
+-- So a lord counts for neither Boss Near nor Boss.
+-- A captain or daemonhost with its setting off plays no boss music, so it does not count either.
+-- Nor does a weakened monstrosity with its setting off, since the game plays no boss music for one either.
 local function counts_as_boss(mod, boss)
-	if boss.no_hp_bar or (boss.weakened and not mod:get("weakened_boss_music")) then
+	if boss.is_lord or (boss.weakened and not mod:get("weakened_boss_music")) then
 		return false
 	end
 	return not OPT_IN_BOSS_SETTINGS[boss.breed] or opted_in(mod, boss)
@@ -1463,9 +1464,9 @@ function Context.init(mod, detail_logger, logger)
 		return boss_extension ~= nil and boss_extension.is_weakened ~= nil and boss_extension:is_weakened() == true
 	end
 
-	local function shows_no_hp_bar(boss_extension)
+	local function is_lord(boss_extension)
 		local breed = boss_extension and boss_extension._breed
-		return breed ~= nil and breed.boss_health_bar_disabled == true
+		return breed ~= nil and breed.tags ~= nil and breed.tags.lord == true
 	end
 
 	-- Managers.event:register needs the callback as a string method name, looked up on the registered object.
@@ -1485,7 +1486,7 @@ function Context.init(mod, detail_logger, logger)
 
 		if unit then
 			boss_open_order = boss_open_order + 1
-			open_bosses[unit] = { breed = breed_name, order = boss_open_order, weakened = weakened, no_hp_bar = shows_no_hp_bar(boss_extension) }
+			open_bosses[unit] = { breed = breed_name, order = boss_open_order, weakened = weakened, is_lord = is_lord(boss_extension) }
 		end
 
 		recompute(mod)
@@ -1630,12 +1631,17 @@ function Context.on_bosses(mod, bosses)
 		if boss.distance and not finished_bosses[boss.unit] then
 			if not near_boss and boss.distance <= near_meters then
 				boss_near_order = boss_near_order + 1
-				near_bosses[boss.unit] = { breed = boss.breed, order = boss_near_order, weakened = boss.weakened }
+				local entry = { breed = boss.breed, order = boss_near_order, weakened = boss.weakened, is_lord = boss.kind == "lord" }
+				near_bosses[boss.unit] = entry
 				changed = true
 				-- A boss whose setting is off is still followed, so turning the setting on mid-fight takes effect at once.
-				local plays_no_music = not counts_as_boss(mod, near_bosses[boss.unit])
-				log_detail(string.format("[boss] %s near, %.0f m away%s",
-					boss.breed, boss.distance, plays_no_music and ", which plays no boss music by its setting" or ""))
+				local left_out = ""
+				if entry.is_lord then
+					left_out = ", a lord, for which the game reports no boss while it lives"
+				elseif not counts_as_boss(mod, entry) then
+					left_out = ", which plays no boss music by its setting"
+				end
+				log_detail(string.format("[boss] %s near, %.0f m away%s", boss.breed, boss.distance, left_out))
 			elseif near_boss and boss.distance > let_go_meters then
 				near_bosses[boss.unit] = nil
 				changed = true

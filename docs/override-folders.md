@@ -33,8 +33,8 @@ These folders can also hold the game's name for a moment inside them:
 | Folder | Names | When they play |
 |---|---|---|
 | `event` | The kind of event, which [Event kinds](#event-kinds) lists. | During that kind of event. |
-| `boss_near` | The same names as `boss`, and with Boss Music for Daemonhosts on, also `chaos_mutator_daemonhost`, which shows no HP bar. With the folder empty, it looks for the same names inside `boss`, such as `boss\chaos_spawn\`. | While that boss is near. With several, the one that came near first, until it is gone or far enough away. |
-| `boss` | `chaos_spawn`, `chaos_beast_of_nurgle`, `chaos_plague_ogryn`, `chaos_ogryn_houndmaster`. With Boss Music for Captains on, also `renegade_captain`, `cultist_captain`, `renegade_twin_captain`, `renegade_twin_captain_two`. With Boss Music for Daemonhosts on, also `chaos_daemonhost` and `chaos_daemonhost_torment`. | While that boss is in the fight. With several, the one that came first, until it dies or despawns, so bosses that come back to back do not change the music each time. |
+| `boss_near` | The same names as `boss`. With the folder empty, it looks for the same names inside `boss`, such as `boss\chaos_spawn\`. | While that boss is near. With several, the one that came near first, until it is gone or far enough away. |
+| `boss` | `chaos_spawn`, `chaos_beast_of_nurgle`, `chaos_plague_ogryn`, `chaos_ogryn_houndmaster`. With Boss Music for Captains on, also `renegade_captain`, `cultist_captain`, `renegade_twin_captain`, `renegade_twin_captain_two`. With Boss Music for Daemonhosts on, also `chaos_daemonhost`, `chaos_daemonhost_torment`, `chaos_mutator_daemonhost`. | While that boss is in the fight. With several, the one that came first, until it dies or despawns, so bosses that come back to back do not change the music each time. |
 | `hub` | `mission_ready` | While your party is matchmaking, from choosing a mission until it starts. |
 | `character_select` | `character_creation` | While you create a character. |
 | `victory`, `defeat` | `game_score_win`, `game_score_lose` | Once the score screen opens. The parent folder then plays only the closing shot of the mission. |

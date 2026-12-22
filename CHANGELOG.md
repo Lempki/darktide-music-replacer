@@ -18,6 +18,8 @@ What changes for players in each release of Music Replacer. The format follows [
 * A cutscene that plays as a video, such as a debriefing after a mission, no longer counts as an open menu. Cutscene plays through it as you set it, and Lower for Menus leaves its songs at full volume. Before, Menu took over when it had songs or was set to Vanilla or Silence.
 * Lower for Dialogue lowers your songs for the voices in cutscene videos too, such as the debriefings after a mission. Before, the lines there did not lower the music.
 * With Resume Songs on, the Mission Preparation song continues where it stopped after the first menu you open on the preparation screen too, such as the Esc menu. Before, closing the first menu there started a new song.
+* Boss Near no longer plays for Rodin Karnak in Spillway, since the game reports no boss while he is alive. Boss already left him out. Before, Boss Near played while he was within Boss Distance and no more urgent situation played, such as with Event set to Skip, or for a moment after his event ended.
+* With Boss Music for Daemonhosts on, Havoc's ritual daemonhost plays Boss from its HP bar until the game reports it gone, as the other daemonhosts do. Before, it had only Boss Near, while it was within Daemonhost Distance.
 
 ## [1.5.0] - 2026-12-13
 

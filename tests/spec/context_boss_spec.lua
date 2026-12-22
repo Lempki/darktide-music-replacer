@@ -98,8 +98,8 @@ describe("context.lua boss fights", function()
 		assert_equal(harness:current(), "boss")
 	end)
 
-	-- Rodin Karnak in Spillway opens an encounter window, though his breed turns his HP bar off.
-	it("leaves out a boss whose breed shows no HP bar", function()
+	-- Rodin Karnak in Spillway opens an encounter window, but the game reports no boss while a lord is alive.
+	it("leaves out a boss the game tags as a lord", function()
 		local harness = in_mission("zone_2_depths", { captain_boss_music = true, daemonhost_boss_music = true })
 
 		harness:boss_start(harness:new_boss("renegade_wizard"))
@@ -196,9 +196,8 @@ describe("context.lua daemonhosts", function()
 		assert_deep_equal(harness.changes, { "boss", "explore" })
 	end)
 
-	-- The mutators' daemonhost shows no HP bar, so it never counts.
-	it("counts every daemonhost breed that shows an HP bar with the setting on", function()
-		for _, breed in ipairs({ "chaos_daemonhost", "chaos_daemonhost_torment" }) do
+	it("counts every daemonhost breed with the setting on", function()
+		for _, breed in ipairs({ "chaos_daemonhost", "chaos_daemonhost_torment", "chaos_mutator_daemonhost" }) do
 			local harness = in_mission("zone_3", { daemonhost_boss_music = true })
 			local daemonhost = harness:new_boss(breed)
 
