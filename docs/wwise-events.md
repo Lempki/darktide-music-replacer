@@ -193,7 +193,7 @@ Whether a mission event is a mid event or an end event, as its objective says. T
 
 ### `event_intensity`
 
-How intense a mission's objectives are. The game raises it as an objective moves on, and lowers it over time. [settings.md](settings.md#event-music) says which objectives start high and which start low.
+How intense a mission's objectives are. The game raises it as an objective moves on, and lowers it over time. [settings.md](settings.md#event-intensity) says which objectives start high and which start low.
 
 | Value | When the game sets it |
 |---|---|

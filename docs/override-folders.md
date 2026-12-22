@@ -61,7 +61,7 @@ Some folders can also hold a name for a moment inside their situation:
 | `boss` | The boss, such as `chaos_spawn` | While that [boss](#bosses) is in the fight. |
 | `boss_near` | The boss, such as `chaos_spawn` | While that [boss](#bosses) is near. |
 | `event` | The kind of event, such as `escape_event` | During that [kind of event](#event-kinds). |
-| `event`, `mortis_trials_wave` | `high_intensity`, `low_intensity` | While the [event's intensity](settings.md#event-music) is high or low. |
+| `event`, `mortis_trials_wave` | `high_intensity`, `low_intensity` | While the [event's intensity](settings.md#event-intensity) is high or low. |
 | `horde` | `high_intensity`, `low_intensity` | While the [horde's intensity](settings.md#horde-detection) is high or low. |
 | `mortis_trials_wave` | `horde_mode_wave` | During a wave. |
 | `mortis_trials_wave` | `horde_mode_objective` | During an objective round. |
