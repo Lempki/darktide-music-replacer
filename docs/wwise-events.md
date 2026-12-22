@@ -1,6 +1,8 @@
 # Wwise music states and events
 
-This page explains how Darktide's music reaches the player through Wwise, how Music Replacer follows, silences, and lowers it, and how to find out where a sound comes from. It describes Darktide 1.14.3, and is a reference for reading `diagnostic.log`. In the log, each situation from the README is a context, named after its audio folder, such as `explore` or `mission_briefing`.
+This page explains how Darktide's music reaches the player through Wwise, how Music Replacer follows, silences, and lowers it, and how to find out where a sound comes from. It describes Darktide 1.14.3, and is a reference for reading `diagnostic.log`.
+
+In the log, each situation from the README is a context, named after its audio folder, such as `explore` or `mission_briefing`.
 
 * [Tracing a sound](#tracing-a-sound) finds out where a sound you hear comes from.
 * [Where the game's music comes from](#where-the-games-music-comes-from) names its two sources.
@@ -95,12 +97,16 @@ How the fight around you goes, as the game sees it.
 | `normal` | An enemy attacks or targets you, however far away it is. It flips back to `None` every few seconds in a fight. |
 | `horde_low` | A horde is within 80 m, and 5 to 9 enemies in the level are after the team. |
 | `horde_high` | A horde is within 80 m, and 10 or more enemies in the level are after the team. |
-| `boss` | A monstrosity that is not weakened has come within 80 m. The game then keeps it, in place of the other values, for as long as more monstrosities than daemonhosts are alive, wherever they are. While Rodin Karnak in Spillway is alive, the game does not set it. |
+| `boss` | A monstrosity that is not weakened has come within 80 m. |
 | `None` | None of the above applies. With a horde within 80 m and fewer than 5 enemies after the team, the value is `None` even while they attack you. |
+
+Once the value is `boss`, the game keeps it, in place of the other values, for as long as more monstrosities than daemonhosts are alive, wherever they are. While Rodin Karnak in Spillway is alive, the game does not set it.
 
 Only hordes of the game's types `ambush_horde` and `far_vector_horde` count for these values, so its trickle hordes do not.
 
-In an Expedition, the group has values of its own while the Expedition's heat is on, and the ordinary values while it is off. The game lists them under the name `music_expedition_combat`. The fight levels follow how alert the enemy is, which is the stage of the heat, not how hard the fight is. A fight here means that 3 or more enemies are after the team and that an enemy attacks or targets you.
+In an Expedition, the group has values of its own while the Expedition's heat is on, and the ordinary values while it is off. The game lists them under the name `music_expedition_combat`.
+
+The fight levels follow how alert the enemy is, which is the stage of the heat, not how hard the fight is. A fight here means that 3 or more enemies are after the team and that an enemy attacks or targets you.
 
 | Value | When the game sets it |
 |---|---|
@@ -205,11 +211,14 @@ How intense a mission's objectives are. The game raises it as an objective moves
 
 | Group | Values |
 |---|---|
-| `music_objective_progression` | How far the active mid or end event is: `one` below 33%, `two` below 66%, `three` below 100%, and `None` at 100% and outside a level. It is `one` in a level while no event runs. The `[raw]` lines show this group, and none of the others in this table. |
+| `music_objective_progression` | How far the active mid or end event is: `one` below 33%, `two` below 66%, `three` below 100%, and `None` at 100%. |
 | `minion_aggro_intensity` | How many enemies within 30 m are after the team: `None` for 4 or fewer, `low` for 5 to 7, `medium` for 8 to 15, and `high` for 16 or more. |
 | `player_state` | What happens to the player: `catapulted`, `consumed`, `dead`, `knocked_down`, `hanging` from a ledge, `auspex_scanner` while scanning or in a minigame, `mutant_charged`, `netted`, `pounced`, `vortex_grabbed`, `warp_grabbed`, `psyker_shield`\* inside a dome-shaped force field, `last_wound`, or `None`. |
 | `suppression_state` | How suppressed the player is: `low`, `high`, or `None`. |
-| `music_character_create` | The class of the character in character creation and in the appearance editor, by the game's name for it, such as `veteran`, and `none` once the screen closes. The game's settings do not list the group. |
+| `music_character_create` | The class of the character in character creation and in the appearance editor, by the game's name for it, such as `veteran`. |
+
+* `music_objective_progression` is `one` in a level while no event runs, and `None` outside a level. The `[raw]` lines show this group, and none of the others in this table.
+* `music_character_create` is `none` once the screen closes. The game's settings do not list the group.
 
 ## The game's music events
 
@@ -228,29 +237,44 @@ What each `music_game_state` value plays, by the dropdowns in Music per Situatio
 |---|---|
 | `title` | The Title Screen music. |
 | `main_menu`, `character_creation` | The Character Select music. |
-| `mission`, `mission_board`, `mission_ready` | The situations of the hub and of missions, picked by the other groups. They play in these states only. With no level loaded, `mission_board` and `mission_ready` play the Character Select music. |
+| `mission`, `mission_board`, `mission_ready` | The situations of the hub and of missions, picked by the other groups. |
 | `loadout`, `loadout_ready` | The Mission Preparation music. |
 | `mission_briefing` | The Mission Briefing music. |
 | `loading`, `mission_loading` | The Loading music, wherever the loading screen leads. |
 | `mission_intro` | The Mission Intro music. |
 | `victory`, `game_score_win` | The Victory music, until the loading screen or a cutscene. |
 | `defeat`, `game_score_lose` | The Defeat music, until the loading screen or a cutscene. |
-| `cinematic`, `cinematic_pot` | The Cutscene music, which is the game's music unless Cutscene is set to Custom or Silence. The cutscenes that report another state play the situation of that state. |
+| `cinematic`, `cinematic_pot` | The Cutscene music. |
 | `credits`, `game_start`, `mission_start`, `mission_outro`, `game_score` | The game's music, unless Menu takes over, since none of them has a situation of its own. |
+
+* The situations of the hub and of missions play only in `mission`, `mission_board`, and `mission_ready`. With no level loaded, `mission_board` and `mission_ready` play the Character Select music.
+* The Cutscene music is the game's music unless Cutscene is set to Custom or Silence. The cutscenes that report another state play the situation of that state.
 
 Combat and Horde do not simply follow `music_combat`:
 
 * Combat follows the enemies near you, as [Combat Music](settings.md#combat-music) describes.
-* Horde follows `horde_high` and `horde_low`, and the Horde Music Hold setting bridges the moments the game reports no horde. With Horde Detection set to Enemies Near, it follows the enemies of the hordes near you instead, as [Horde Detection](settings.md#horde-detection) describes.
+* Horde follows `horde_high` and `horde_low`, and the [Horde Music Hold](settings.md#horde-music-hold) bridges the moments the game reports no horde. With [Horde Detection](settings.md#horde-detection) set to Enemies Near, it follows the enemies of the hordes near you instead.
 * While the value is `boss`, the mod asks the game's own combat check again without its boss check, and hordes follow that answer.
 
-Boss Near and Boss follow the bosses themselves. Boss Near follows the distance of every enemy that the game tags as a monstrosity, captain, daemonhost, or lord. Boss follows each boss's encounter window, which the game opens as the boss's HP bar shows, and closes once the boss has died or despawned. The game reports no boss while an enemy it tags as a lord is alive, such as Rodin Karnak in Spillway, so the mod counts a lord for neither Boss Near nor Boss. [Boss Music](settings.md#boss-music) sets whether captains, daemonhosts, and weakened monstrosities count.
+Boss Near and Boss follow the bosses themselves:
 
-In an Expedition, `low_combat`, `med_combat`, and `high_combat` resolve to `expedition_combat`, `safe_room` to `expedition_safe_room`, `extraction` to `expedition_extraction`, and `no_combat` to `explore`. The Combat Music Hold setting covers `expedition_combat` too. Boss Near and Boss never play there.
+* Boss Near follows the distance of every enemy that the game tags as a monstrosity, captain, daemonhost, or lord.
+* Boss follows each boss's encounter window, which the game opens as the boss's HP bar shows, and closes once the boss has died or despawned.
 
-`music_objective` carries the last stand and the events. The Event Music Hold setting bridges the seconds that some events spend at `None` between their stages. `event_category` tells mid events from end events for the Event Music settings. `event_intensity` names override folders and picks Event's effects. The mod only logs `circumstance`. It takes the same name for the override folders from the game's mechanism data, which has it before the level loads, as [game-internals.md](game-internals.md#game-modes-and-early-mission-names) explains.
+The game reports no boss while an enemy it tags as a lord is alive, such as Rodin Karnak in Spillway, so the mod counts a lord for neither Boss Near nor Boss. [Which bosses count](settings.md#which-bosses-count) explains the settings for captains, daemonhosts, and weakened monstrosities.
 
-While a menu is open, the Menu situation takes over when it has songs or is set to Vanilla or Silence. Otherwise the situation underneath plays on, and with Lower for Menus on, the mod lowers its songs to the Lowered Volume setting. The mod counts the score screen and a cutscene video as no menu. It names Menu's override folders after the open views that declare the kind of menu.
+In an Expedition, `low_combat`, `med_combat`, and `high_combat` resolve to `expedition_combat`, `safe_room` to `expedition_safe_room`, `extraction` to `expedition_extraction`, and `no_combat` to `explore`. The [Combat Music Hold](settings.md#combat-music-hold) covers `expedition_combat` too. Boss Near and Boss never play there.
+
+The groups about the mission and its events do this:
+
+* `music_objective` carries the last stand and the events. The [Event Music Hold](settings.md#event-music-hold) bridges the seconds that some events spend at `None` between their stages.
+* `event_category` tells mid events from end events, for the settings that choose [which events play Event](settings.md#which-events-play-event).
+* `event_intensity` names override folders and picks Event's effects.
+* `circumstance` is only logged. The mod takes the same name for the override folders from the game's mechanism data, which has it before the level loads, as [game-internals.md](game-internals.md#game-modes-and-early-mission-names) explains.
+
+While a menu is open, the Menu situation takes over when it has songs or is set to Vanilla or Silence. Otherwise the situation underneath plays on, and with [Lower for Menus](settings.md#lower-for-menus) on, the mod lowers its songs to the Lowered Volume setting.
+
+The mod counts the score screen and a cutscene video as no menu. It names Menu's override folders after the open views that declare the kind of menu.
 
 A `music_combat` value outside the tables is unknown to the mod, so below Spectating, the last stand, Mortis Trials, the Expedition extraction, and events, the mod hands that moment to the game's music.
 
@@ -260,17 +284,27 @@ From `mission_ready` on, the mod names the upcoming mission for the override fol
 
 ## How the mod silences the game's music
 
-The mod only silences the game's music once it has a custom song for the current context, so a context with no songs keeps the game's music. Silence is the exception, as a context's setting or as a Silence marker's pick. It silences the game's music with no song at all, by forcing the same groups as a custom song for that context does. A context set to Vanilla never silences the game's music.
+What the mod silences depends on what the context is set to:
+
+| Set to | What the mod does |
+|---|---|
+| Custom | It silences the game's music only once it has a custom song for the context, so a context with no songs keeps the game's music. |
+| Silence | It silences the game's music with no song at all, by forcing the same groups as a custom song for that context does. |
+| Vanilla | It never silences the game's music. |
+
+A Silence marker's pick works as a context set to Silence does.
 
 Silencing a state group means that the mod sets it to `None` in Wwise, and again after each change by the game. `music_zone` is the exception, which the mod sets once, since it stays until the game's next zone. The game's own values do not change, so the mod goes on following them.
+
+### What is silenced
 
 While a custom song or Silence plays, the mod silences:
 
 * `music_combat` and `expeditions_intensity`, which it always sets together.
 * The group that carries the context, as the table below lists. While Menu plays, that is the group of the situation underneath.
-* `music_objective`, in every context that the README lists from the most urgent down. `event`, `last_stand`, and `mortis_trials_wave` are more urgent than most of the others, so another one plays during them only while you spectate, while they are set to Skip or have not taken over yet, or during an event whose kind is turned off in Event Music.
+* `music_objective`, in every context that the README lists from the most urgent down.
 * Every event whose name contains `events/music/play_exploration`, which it stops as the event starts. One that starts while the mod is not silencing the game's music plays as usual.
-* The music events of the current level's cutscenes, up to the last 8, and the intro's stinger, `play_mission_intro_stinger_generic`. They can run on after the cutscene ends, so the mod stops them as the song or Silence takes over. While Cutscene itself plays your songs or Silence, or waits to, each cutscene music event is stopped as it starts too, and the stinger the same way for Mission Intro. When a level ends, or the mod is turned off, the mod forgets these events, since the game stops them and their Wwise world goes away.
+* The music events of cutscenes and the intro's stinger, as [Cutscene music](#cutscene-music) explains.
 
 | Group | Contexts it carries |
 |---|---|
@@ -279,56 +313,116 @@ While a custom song or Silence plays, the mod silences:
 | `music_combat` | `combat`, `horde`, `boss_near`, `boss`, `expedition_combat`, `expedition_safe_room`, and `expedition_extraction`. |
 | `music_objective` | `event`, `last_stand`, and `mortis_trials_wave`. |
 
-A new context's song waits until the change has settled, as [the README](../README.md#where-your-music-plays) explains. The game's music for that context is silenced through the wait too. The mod silences the one group that carries the context as soon as the context changes. Whatever else the game plays goes on until the song starts, as when a menu opens in the hub. When the context changes back before the song starts, the group is restored at once. A folder that holds a Vanilla marker is the exception. Its pick is only drawn after the wait, so the game's music plays until then.
+`event`, `last_stand`, and `mortis_trials_wave` are more urgent than most of the other contexts. So another one plays during them, with `music_objective` silenced for it, only in these cases:
+
+* You spectate.
+* They are set to Skip, or have not taken over yet.
+* The event is of a kind that is turned off in Event Music.
+
+### Cutscene music
+
+The mod remembers the music events of the current level's cutscenes, up to the last 8, and the intro's stinger, `play_mission_intro_stinger_generic`. They can run on after the cutscene ends, so the mod stops them as the song or Silence takes over.
+
+While Cutscene itself plays your songs or Silence, or waits to, the mod also stops each cutscene music event as it starts. It does the same with the stinger for Mission Intro.
+
+When a level ends, or the mod is turned off, the mod forgets these events, since the game stops them and their Wwise world goes away.
+
+### While a change waits
+
+A new context's song waits until the change has settled, as [the README](../README.md#where-your-music-plays) explains.
+
+The game's music for that context is silenced through the wait too, since the mod silences the one group that carries the context as soon as the context changes. Whatever else the game plays goes on until the song starts, as when a menu opens in the hub.
+
+When the context changes back before the song starts, the group is restored at once.
+
+A folder that holds a Vanilla marker is the exception. Its pick is only drawn after the wait, so the game's music plays until then.
 
 ## How the mod sets its volume
 
 The game's Music slider sets the global Wwise parameter `options_music_slider`, from 0 to 100, as the slider moves and once at launch from the saved slider. At 0 the game's music is silent. Wwise takes a new value on its next update.
 
-While the mod is on, it holds the parameter at the slider's value times [Vanilla Music Volume](settings.md#vanilla-music-volume), also while your songs or silence play. The game's music fades out under a song that takes over, so its tail keeps that level instead of jumping up. The mod reads the slider from the game's settings, and plays your songs by that value, so the parameter changes only the game's music. Each update compares the parameter Wwise holds with the value it should have, so a value the game sets itself, as when the slider moves, is replaced on the mod's next update. Turning the mod off, or reloading it, sets the parameter back to the slider's value.
+While the mod is on, it holds the parameter at the slider's value times [Vanilla Music Volume](settings.md#vanilla-music-volume). The mod reads the slider from the game's settings, and plays your songs by that value, so the parameter changes only the game's music.
+
+The mod holds the parameter while your songs or silence play too. The game's music fades out under a song that takes over, so its tail keeps that level instead of jumping up.
+
+Each update compares the parameter Wwise holds with the value it should have, so a value the game sets itself, as when the slider moves, is replaced on the mod's next update. Turning the mod off, or reloading it, sets the parameter back to the slider's value.
 
 ## Log lines
 
-These lines show up in `diagnostic.log` with Detailed Logging on. The ones marked **Always logged** show up with it off too. [game-internals.md](game-internals.md) explains the other lines about missions and zones.
+These lines show up in `diagnostic.log` with Detailed Logging on. Where a table has an Always logged column, the lines marked Yes show up with it off too. [game-internals.md](game-internals.md) explains the other lines about missions and zones.
 
 No line names another player. In the lines about fights, hordes, and bosses, `you` is the player the camera follows, and distances are to that player. So while you spectate, it is the teammate you watch.
 
 ### States and silencing
 
-| Log line | What it means |
-|---|---|
-| `[raw] music_zone: None -> hub` | The game changed a group that the mod follows. These lines always show the game's values, so a silenced group does not show up in them. |
-| `[raw] music_game_state: mission, read again` | The mod read the group once more, after it loaded or was turned back on. |
-| `[context] explore -> combat` | **Always logged.** The situation changed. `boss` is followed by the boss's breed, such as `(breed=chaos_spawn)`. |
-| `[context] music_combat has a value the mod does not know, new_state, so the game's music plays` | **Always logged,** once for each value that the mod does not know. |
-| `[playback] hub: no file available, playing the game's music` | **Always logged.** What the context plays, once its wait is over. Other lines name the song, or say that the context is set to the game's music or to silence. |
-| `[mission] matchmaking ended without a mission` | `mission` has lasted 5 seconds after `mission_ready`. |
-| `[suppress] forcing music_combat normal -> None` | The group is silenced, and what the game plays by it is off. It follows the `[context]` line at once when the group carries the context, and shows when the song starts otherwise. It shows when the silencing starts while the group has a value other than `None`. Later changes by the game are silenced without a line of their own. |
-| `[suppress] stopped the game's music event: wwise/events/music/play_exploration_music` | The mod stopped one of the `play_exploration` events as it started. |
-| `[suppress] stopped the cutscene's music event: wwise/events/cinematics/play_cs03_music_116bpm` | The mod stopped a cutscene's music event, or the intro's stinger, which logs the same line. As a song or Silence takes over, it shows for each event the mod remembers, even one that had already ended. |
-| `[suppress] restoring music_zone to hub` | The group is back at the game's value, and what the game plays by it is back too. It shows when the custom song or Silence ends, when the next context does not silence that group, or when the context changes back before its song starts. Each restored group logs its own line. |
+| Log line | Always logged | What it means |
+|---|---|---|
+| `[raw] music_zone: None -> hub` | | The game changed a group that the mod follows. |
+| `[raw] music_game_state: mission, read again` | | The mod read the group once more, after it loaded or was turned back on. |
+| `[context] explore -> combat` | Yes | The situation changed. |
+| `[context] music_combat has a value the mod does not know, new_state, so the game's music plays` | Yes | The game set a value outside the tables of [`music_combat`](#music_combat). |
+| `[playback] hub: no file available, playing the game's music` | Yes | What the context plays, once its wait is over. |
+| `[mission] matchmaking ended without a mission` | | `mission` has lasted 5 seconds after `mission_ready`. |
+| `[suppress] forcing music_combat normal -> None` | | The group is silenced, and what the game plays by it is off. |
+| `[suppress] stopped the game's music event: wwise/events/music/play_exploration_music` | | The mod stopped one of the `play_exploration` events as it started. |
+| `[suppress] stopped the cutscene's music event: wwise/events/cinematics/play_cs03_music_116bpm` | | The mod stopped a cutscene's music event, or the intro's stinger. |
+| `[suppress] restoring music_zone to hub` | | The group is back at the game's value, and what the game plays by it is back too. |
+
+* The `[raw]` lines always show the game's values, so a silenced group does not show up in them.
+* When the new situation is `boss`, the `[context]` line ends in the boss's breed, such as `(breed=chaos_spawn)`.
+* The `[context]` line about a value the mod does not know shows once for each such value.
+* Other `[playback]` lines name the song, or say that the context is set to the game's music or to silence.
+* As a song or Silence takes over, the line about a cutscene's music event shows for each event the mod remembers, even one that had already ended.
+
+A `[suppress] forcing` line shows when the silencing starts while the group has a value other than `None`. It follows the `[context]` line at once when the group carries the context, and shows when the song starts otherwise. Later changes by the game are silenced without a line of their own.
+
+A `[suppress] restoring` line shows for each restored group, in these cases:
+
+* The custom song or Silence ends.
+* The next context does not silence that group.
+* The context changes back before its song starts.
 
 ### Holds and intensity
 
 | Log line | What it means |
 |---|---|
-| `[hold] combat quiet, holding combat for 8.0s more` | The state for that context went quiet, and its music hold setting keeps the context for the seconds shown. The holds are `event`, `horde`, `combat`, and `expedition_combat`. |
-| `[event] intensity high`, `[horde] intensity low` | The intensity that picks the effects and the `high_intensity` and `low_intensity` folders changed. A rise shows at once, and a drop after Intensity Hold. `nil` means the event or horde is over. With Horde Detection set to Enemies Near, the horde's line also counts the horde's enemies. |
+| `[hold] combat quiet, holding combat for 8.0s more` | The state for that context went quiet, and its music hold setting keeps the context for the seconds shown. |
+| `[event] intensity high`, `[horde] intensity low` | The event's or the horde's intensity changed. |
+
+* The holds are `event`, `horde`, `combat`, and `expedition_combat`.
+* The intensity picks the effects and the `high_intensity` and `low_intensity` folders, as [High and low intensity](settings.md#high-and-low-intensity) explains. Its line shows a rise at once, and a drop after Intensity Hold.
+* `[event] intensity nil` and `[horde] intensity nil` mean that the event or horde is over.
+* With Horde Detection set to Enemies Near, the horde's line also counts the horde's enemies.
 
 ### Fights and hordes
 
-| Log line | What it means |
-|---|---|
-| `[fight] started, 3 enemies within 30 m are after the team` | Combat can play, since at least as many enemies as Combat Enemies are after your team within Combat Distance. With Counts For set to Only You, the line ends in `after you`. `quiet` follows once none are left within that distance. |
-| `[fight] started by a melee hit on you by an enemy 2 m away` | A hit started Combat. A dodge reads `started by a dodge by you`, and suppression `started by suppression of you`. When a teammate dodged or was suppressed, the line says how far away the teammate is. |
-| `[fight] an enemy holds you, netted` | An enemy holds you or a teammate, and Disables Start Combat keeps Combat playing until `[fight] no enemy holds anyone anymore`. |
-| `[horde] started, 5 enemies of one horde within 30 m are after the team` | With Horde Detection set to Enemies Near, Horde can play. `quiet` follows once none of them are left within Horde Distance. |
-| `[event] hordes near, 4 enemies of the event's hordes within 30 m are after the team` | With Event Hordes Keep Event on, the event's hordes can keep Event playing. `hordes gone` follows once none are left within Event Horde Distance. |
-| `[raw] music_combat under boss: None -> normal` | What the game's combat check reports with its boss check left out, while `music_combat` is `boss`. Hordes follow it. It is `nil` before and after. |
-| `[hordes] warning horn, play_signal_horde_poxwalkers_2d` | **Always logged.** The game started a horde's horn, named by its sound. It is `warning` before a horde spawns, `arrival` as it spawns, and `event` for an event's horde. |
-| `[hordes] new group 12: horde, from play_horde_group_sfx_poxwalkers` | **Always logged.** The game started the sound of a group of enemies. Its kind is `horde`, `event_horde`, `patrol`, `hounds`, or `other` for a sound the mod does not know. |
-| `[hordes] a group's sound the mod does not know: <name>` | **Always logged,** once for each sound behind a group of the kind `other`. |
-| `[hordes] group 12 ended: horde` | **Always logged.** The last enemy of that group is gone. |
+| Log line | Always logged | What it means |
+|---|---|---|
+| `[fight] started, 3 enemies within 30 m are after the team` | | At least as many enemies as Combat Enemies are after your team within Combat Distance, so Combat can play. |
+| `[fight] started by a melee hit on you by an enemy 2 m away` | | A hit, a dodge, or suppression started Combat. |
+| `[fight] an enemy holds you, netted` | | An enemy holds you or a teammate, and Disables Start Combat keeps Combat playing. |
+| `[horde] started, 5 enemies of one horde within 30 m are after the team` | | With Horde Detection set to Enemies Near, Horde can play. |
+| `[event] hordes near, 4 enemies of the event's hordes within 30 m are after the team` | | With Event Hordes Keep Event on, the event's hordes can keep Event playing. |
+| `[raw] music_combat under boss: None -> normal` | | What the game's combat check reports with its boss check left out, while `music_combat` is `boss`. |
+| `[hordes] warning horn, play_signal_horde_poxwalkers_2d` | Yes | The game started a horde's horn, named by its sound. |
+| `[hordes] new group 12: horde, from play_horde_group_sfx_poxwalkers` | Yes | The game started the sound of a group of enemies. |
+| `[hordes] a group's sound the mod does not know: <name>` | Yes | The sound behind a group of the kind `other`. |
+| `[hordes] group 12 ended: horde` | Yes | The last enemy of that group is gone. |
+
+Four of these lines have another one that follows when it is over:
+
+| Log line | What follows | When it follows |
+|---|---|---|
+| `[fight] started, …` | `[fight] quiet, …` | Once none are left within Combat Distance. |
+| `[fight] an enemy holds …` | `[fight] no enemy holds anyone anymore` | Once the enemy no longer holds anyone. |
+| `[horde] started, …` | `[horde] quiet, …` | Once none of them are left within Horde Distance. |
+| `[event] hordes near, …` | `[event] hordes gone, …` | Once none are left within Event Horde Distance. |
+
+* With [Counts For](settings.md#counts-for) set to Only You, the lines that count enemies end in `after you`.
+* A dodge reads `started by a dodge by you`, and suppression `started by suppression of you`. When a teammate dodged or was suppressed, the line says how far away the teammate is.
+* Hordes follow the value of `music_combat under boss`, which is `nil` before and after `music_combat` is `boss`.
+* The horn is `warning` before a horde spawns, `arrival` as it spawns, and `event` for an event's horde.
+* A group's kind is `horde`, `event_horde`, `patrol`, `hounds`, or `other` for a sound the mod does not know. The line that names such a sound shows once for each.
 
 ### Bosses
 
@@ -336,27 +430,47 @@ The mod reads the bosses in the level 4 times a second. The log gives each boss 
 
 | Log line | What it means |
 |---|---|
-| `[boss] #1 chaos_spawn appeared: monster, 60 m away, targets nobody` | A boss that has no number yet, with its kind, how far it is, and whom it targets. The kind is the game's tag: `monster`, `captain`, `cultist_captain`, `witch` for a daemonhost, or `lord`. `weakened` follows the kind for a boss with less health than normal. |
-| `[boss] #1 chaos_spawn targets you, 20 m away, 12.5s after it appeared` | The boss picked a target, or lost one, which shows when it noticed the players. The target is `you`, `a teammate`, `a bot`, another enemy's breed, `nobody`, or `unknown` when the game sends none for it. |
+| `[boss] #1 chaos_spawn appeared: monster, 60 m away, targets nobody` | A boss that has no number yet, with its kind, how far it is, and whom it targets. |
+| `[boss] #1 chaos_spawn targets you, 20 m away, 12.5s after it appeared` | The boss picked a target, or lost one, which shows when it noticed the players. |
 | `[boss] #1 chaos_spawn gone after 80.2s, it had targeted someone` | The boss died or despawned, and whether it ever targeted anyone. |
-| `[boss] chaos_spawn near, 78 m away` | The boss came within Boss Distance, or Daemonhost Distance for a daemonhost, so Boss Near can play. `which plays no boss music by its setting` follows for a captain, daemonhost, or weakened monstrosity whose setting is off. |
+| `[boss] chaos_spawn near, 78 m away` | The boss came within Boss Distance, or Daemonhost Distance for a daemonhost, so Boss Near can play. |
 | `[boss] chaos_spawn let go, 121 m away` | That boss got more than 40 m farther away than its distance. |
-| `[raw] boss_encounter_start breed=chaos_spawn` | The boss's encounter window opened, and Boss starts if the boss counts. `weakened` follows for a weakened monstrosity. A breed that counts as a boss names the `boss` override folder. |
-| `[raw] boss_encounter_end breed=chaos_spawn` | The boss died or despawned, so its window is closed, its Boss ends, and it is no longer near. It shows for a boss whose window never opened too. After a death, it can come a few seconds after the `gone` line. |
+| `[raw] boss_encounter_start breed=chaos_spawn` | The boss's encounter window opened, and Boss starts if the boss counts. |
+| `[raw] boss_encounter_end breed=chaos_spawn` | The boss died or despawned, so its window is closed, its Boss ends, and it is no longer near. |
+
+* The kind is the game's tag: `monster`, `captain`, `cultist_captain`, `witch` for a daemonhost, or `lord`. `weakened` follows the kind for a boss with less health than normal.
+* The target is `you`, `a teammate`, `a bot`, another enemy's breed, `nobody`, or `unknown` when the game sends none for it.
+* On a `near` line, `which plays no boss music by its setting` follows for a captain, daemonhost, or weakened monstrosity whose setting is off.
+* On a `near` line for a lord, such as Rodin Karnak, `a lord, for which the game reports no boss while it lives` follows instead.
+* On a `boss_encounter_start` line, `weakened` follows for a weakened monstrosity. A breed that counts as a boss names the `boss` override folder.
+* The `boss_encounter_end` line shows for a boss whose window never opened too. After a death, it can come a few seconds after the `gone` line.
 
 ### Dialogue, voice chat, and spectating
 
 | Log line | What it means |
 |---|---|
-| `[dialogue] …` | A line of dialogue started, with its speaker, the line's ID, its category, its voice route, whether you can hear it, and whether Lower for Dialogue lowers the music for it. A cutscene video's lines have no category and no voice route, so both show as `nil`. After a pause, a line that lowers the music also says how long ago the last such line was. |
-| `[voice] …` | Another player started or stopped speaking in the game's voice chat, with how long they spoke or how long the pause before it was. Your own voice and players you have muted are left out. |
-| `[spectate] …` | You started or stopped spectating. You spectate from the moment the camera leaves your body after you die until you control your character again, or the level ends. That covers waiting to be rescued too. The lines say whom the camera shows, `you`, `a teammate`, or `a bot`. A switch to another player while you spectate is logged as `now watching …`, and the line at the end says how long you spectated. |
+| `[dialogue] <speaker> says <line>, category <category>, route <route>, heard, lowers the music` | A line of dialogue started, with its speaker, the line's ID, its category, and its voice route. |
+| `[voice] another player speaks, 4.2s after the last speech` | Another player started speaking in the game's voice chat, with how long the pause before it was. |
+| `[voice] no other player speaks now, after 3.1s of speech` | The other players stopped speaking, with how long they spoke. |
+| `[spectate] spectating started, watching a teammate` | You started spectating, with whom the camera shows. |
+| `[spectate] now watching a bot` | The camera switched to another player while you spectate. |
+| `[spectate] spectating ended, after 25.0s` | You stopped spectating, with how long you spectated. |
+
+* In a `[dialogue]` line, `heard` or `out of earshot` says whether you can hear it, and `lowers the music` or `leaves the music` whether Lower for Dialogue lowers the music for it.
+* A cutscene video's lines have no category and no voice route, so both show as `nil`.
+* After a pause, a line of dialogue that lowers the music also says how long ago the last such line was.
+* The `[voice]` lines leave out your own voice and players you have muted.
+* The `[spectate]` lines name whom the camera shows as `you`, `a teammate`, or `a bot`.
+
+You spectate from the moment the camera leaves your body after you die until you control your character again, or the level ends. That covers waiting to be rescued too.
 
 ### Volume
 
 | Log line | What it means |
 |---|---|
-| `[vanilla] the game's music plays at 50% of the Music slider` | The mod started to lower the game's music, or Vanilla Music Volume changed. The line waits until the setting has stayed the same for a second, so a drag logs the value it ends on, not every percent it passes. |
+| `[vanilla] the game's music plays at 50% of the Music slider` | The mod started to lower the game's music, or Vanilla Music Volume changed. |
+
+The line waits until the setting has stayed the same for a second, so a drag logs the value it ends on, not every percent it passes.
 
 ### Sound events
 
