@@ -231,6 +231,8 @@ Wwise events start sounds. These play as part of the game's music or alongside i
 
 ## How the mod resolves the states
 
+### Game states
+
 What each `music_game_state` value plays, by the dropdowns in Music per Situation:
 
 | `music_game_state` | What plays |
@@ -250,6 +252,8 @@ What each `music_game_state` value plays, by the dropdowns in Music per Situatio
 * The situations of the hub and of missions play only in `mission`, `mission_board`, and `mission_ready`. With no level loaded, `mission_board` and `mission_ready` play the Character Select music.
 * The Cutscene music is the game's music unless Cutscene is set to Custom or Silence. The cutscenes that report another state play the situation of that state.
 
+### Combat, hordes, and bosses
+
 Combat and Horde do not simply follow `music_combat`:
 
 * Combat follows the enemies near you, as [Combat Music](settings.md#combat-music) describes.
@@ -263,7 +267,18 @@ Boss Near and Boss follow the bosses themselves:
 
 The game reports no boss while an enemy it tags as a lord is alive, such as Rodin Karnak in Spillway, so the mod counts a lord for neither Boss Near nor Boss. [Which bosses count](settings.md#which-bosses-count) explains the settings for captains, daemonhosts, and weakened monstrosities.
 
-In an Expedition, `low_combat`, `med_combat`, and `high_combat` resolve to `expedition_combat`, `safe_room` to `expedition_safe_room`, `extraction` to `expedition_extraction`, and `no_combat` to `explore`. The [Combat Music Hold](settings.md#combat-music-hold) covers `expedition_combat` too. Boss Near and Boss never play there.
+### Expeditions
+
+| `music_combat` | What it resolves to |
+|---|---|
+| `low_combat`, `med_combat`, `high_combat` | `expedition_combat` |
+| `safe_room` | `expedition_safe_room` |
+| `extraction` | `expedition_extraction` |
+| `no_combat` | `explore` |
+
+The [Combat Music Hold](settings.md#combat-music-hold) covers `expedition_combat` too. Boss Near and Boss never play in an Expedition.
+
+### Events and the last stand
 
 The groups about the mission and its events do this:
 
@@ -272,15 +287,21 @@ The groups about the mission and its events do this:
 * `event_intensity` names override folders and picks Event's effects.
 * `circumstance` is only logged. The mod takes the same name for the override folders from the game's mechanism data, which has it before the level loads, as [game-internals.md](game-internals.md#game-modes-and-early-mission-names) explains.
 
+### Menus
+
 While a menu is open, the Menu situation takes over when it has songs or is set to Vanilla or Silence. Otherwise the situation underneath plays on, and with [Lower for Menus](settings.md#lower-for-menus) on, the mod lowers its songs to the Lowered Volume setting.
 
 The mod counts the score screen and a cutscene video as no menu. It names Menu's override folders after the open views that declare the kind of menu.
 
+### On the way into a mission
+
+* From `mission_ready` on, the mod names the upcoming mission for the override folders, as [game-internals.md](game-internals.md#game-modes-and-early-mission-names) explains.
+* When `mission` lasts 5 seconds after `mission_ready`, the matchmaking ended without a mission, and the mod stops naming one.
+* Joining a mission in progress plays the Loading music, then the Mission Briefing music, and then the mission's situations, with no Mission Preparation and no Mission Intro.
+
+### Unknown values
+
 A `music_combat` value outside the tables is unknown to the mod, so below Spectating, the last stand, Mortis Trials, the Expedition extraction, and events, the mod hands that moment to the game's music.
-
-Joining a mission in progress plays the Loading music, then the Mission Briefing music, and then the mission's situations, with no Mission Preparation and no Mission Intro.
-
-From `mission_ready` on, the mod names the upcoming mission for the override folders, as [game-internals.md](game-internals.md#game-modes-and-early-mission-names) explains. When `mission` lasts 5 seconds after `mission_ready`, the matchmaking ended without a mission, and the mod stops naming one.
 
 ## How the mod silences the game's music
 
@@ -321,21 +342,23 @@ While a custom song or Silence plays, the mod silences:
 
 ### Cutscene music
 
-The mod remembers the music events of the current level's cutscenes, up to the last 8, and the intro's stinger, `play_mission_intro_stinger_generic`. They can run on after the cutscene ends, so the mod stops them as the song or Silence takes over.
+The mod remembers the music events of the current level's cutscenes, up to the last 8, and the intro's stinger, `play_mission_intro_stinger_generic`:
 
-While Cutscene itself plays your songs or Silence, or waits to, the mod also stops each cutscene music event as it starts. It does the same with the stinger for Mission Intro.
-
-When a level ends, or the mod is turned off, the mod forgets these events, since the game stops them and their Wwise world goes away.
+| When | What the mod does |
+|---|---|
+| A song or Silence takes over | It stops the events it remembers, since they can run on after the cutscene ends. |
+| Cutscene itself plays your songs or Silence, or waits to | It also stops each cutscene music event as it starts. |
+| Mission Intro plays your songs or Silence, or waits to | It also stops the stinger as it starts. |
+| A level ends, or the mod is turned off | It forgets the events, since the game stops them and their Wwise world goes away. |
 
 ### While a change waits
 
-A new context's song waits until the change has settled, as [the README](../README.md#where-your-music-plays) explains.
+A new context's song waits until the change has settled, as [the README](../README.md#where-your-music-plays) explains. The mod silences the one group that carries the context as soon as the context changes, and the rest once the song starts:
 
-The game's music for that context is silenced through the wait too, since the mod silences the one group that carries the context as soon as the context changes. Whatever else the game plays goes on until the song starts, as when a menu opens in the hub.
-
-When the context changes back before the song starts, the group is restored at once.
-
-A folder that holds a Vanilla marker is the exception. Its pick is only drawn after the wait, so the game's music plays until then.
+* The game's music for that context is silent through the wait too.
+* Whatever else the game plays goes on until the song starts, as when a menu opens in the hub.
+* When the context changes back before the song starts, the group is restored at once.
+* A folder that holds a Vanilla marker is the exception. Its pick is only drawn after the wait, so the game's music plays until then.
 
 ## How the mod sets its volume
 
