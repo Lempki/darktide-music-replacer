@@ -156,7 +156,7 @@ The mission's code, its circumstance, and its game mode already apply on the pre
 
 ## Trying out a folder
 
-Turn on Debug Overlay in the mod options. Its Folder row shows the folder that plays, and its Looks for row shows the names that the moment looks for.
+Turn on Debug Overlay in the mod options. Its Folder row shows the folder that plays, and its [Looks for](debug-overlay.md#looks-for) row shows the names that the moment looks for.
 
 To try out a boss folder in the Meat Grinder, set Meat Grinder Music to One Situation and pick Boss. While a boss dummy is alive, the folder named after that boss plays, such as `boss\chaos_spawn\`.
 

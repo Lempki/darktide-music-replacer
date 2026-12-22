@@ -263,8 +263,9 @@ Fixes for common problems are in [docs/troubleshooting.md](docs/troubleshooting.
 ## More documentation
 
 * For players:
-  * [Settings](docs/settings.md): every setting, its default, and the debug overlay's lines.
+  * [Settings](docs/settings.md): every setting and its default.
   * [Override folders](docs/override-folders.md): songs for a moment inside a situation, such as a kind of boss or the score screen, for a mission, or for a game mode.
+  * [Debug overlay](docs/debug-overlay.md): what each row of the overlay on the screen means.
   * [Troubleshooting](docs/troubleshooting.md): fixes, reporting a problem, the files the mod writes, and a lost audio device.
 * For reading `diagnostic.log`:
   * [Wwise music states and events](docs/wwise-events.md): the game's music states, how the mod silences them, and tracing a sound.

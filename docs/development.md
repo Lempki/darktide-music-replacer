@@ -182,10 +182,11 @@ darktide-music-replacer/
 │           └── boss_probe.lua           # Logs each boss's arrival, targets, and departure, and changes nothing.
 ├── docs/
 │   ├── images/                          # The diagrams and the screenshot that the README and the docs show.
+│   ├── debug-overlay.md                 # What each row of the debug overlay means, for players.
 │   ├── development.md                   # This file.
 │   ├── game-internals.md                # How the game reports its missions and modes, and the mission lines in the log.
 │   ├── override-folders.md              # The optional override folders, for players.
-│   ├── settings.md                      # Every setting and its default, and the debug overlay's lines, for players.
+│   ├── settings.md                      # Every setting and its default, for players.
 │   ├── troubleshooting.md               # Common problems, reporting one, the files the mod writes, and a lost audio device.
 │   └── wwise-events.md                  # The game's music states and events, how the mod silences them, and tracing a sound.
 ├── tests/
