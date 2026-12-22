@@ -9,6 +9,7 @@ local MOD_NAME = "MusicReplacer"
 local WWISE_GAME_SYNC_MANAGER = "scripts/managers/wwise_game_sync/wwise_game_sync_manager"
 local WWISE_STATE_GROUP_COMBAT = "scripts/managers/wwise_game_sync/wwise_state_groups/wwise_state_group_combat"
 local MISSION_TEMPLATES = "scripts/settings/mission/mission_templates"
+local CIRCUMSTANCE_TEMPLATES = "scripts/settings/circumstance/circumstance_templates"
 
 -- Every Wwise state group starts at this value in the game.
 local DEFAULT_GROUP_STATE = "None"
@@ -325,6 +326,16 @@ function FakeEngine.new(options)
 	-- The game's mission templates by mission name, filled by set_mechanism_mission().
 	package.loaded[MISSION_TEMPLATES] = engine.mission_templates
 
+	-- Some of the game's circumstances, with the names they have in its music.
+	package.loaded[CIRCUMSTANCE_TEMPLATES] = {
+		default = { wwise_state = "None" },
+		darkness_01 = { wwise_state = "darkness_01" },
+		toxic_gas_01 = { wwise_state = "ventilation_purge_01" },
+		waves_of_specials_01 = { wwise_state = "None" },
+		flash_mission_01 = {},
+		hub_skulls = { wwise_state = "none" },
+	}
+
 	return engine
 end
 
@@ -412,7 +423,8 @@ end
 -- Sets the mission the game's mechanism data names, as the client learns it on the way into a mission, with its template.
 -- `fields`, if given, are added to the template, as in set_mission().
 -- `havoc_data`, if given, is the text the data holds for a Havoc run.
-function FakeEngine:set_mechanism_mission(name, fields, havoc_data)
+-- `circumstance_name`, if given, is the game's own name for the mission's circumstance, "default" for none.
+function FakeEngine:set_mechanism_mission(name, fields, havoc_data, circumstance_name)
 	local template = { name = name }
 	for key, value in pairs(fields or {}) do
 		template[key] = value
@@ -420,7 +432,9 @@ function FakeEngine:set_mechanism_mission(name, fields, havoc_data)
 
 	self.mission_templates[name] = template
 	Managers.mechanism = {
-		mechanism_data = function() return { mission_name = name, havoc_data = havoc_data } end,
+		mechanism_data = function()
+			return { mission_name = name, havoc_data = havoc_data, circumstance_name = circumstance_name or "default" }
+		end,
 	}
 end
 

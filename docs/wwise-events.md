@@ -248,7 +248,7 @@ Boss Near and Boss follow the bosses themselves. Boss Near follows the distance 
 
 In an Expedition, `low_combat`, `med_combat`, and `high_combat` resolve to `expedition_combat`, `safe_room` to `expedition_safe_room`, `extraction` to `expedition_extraction`, and `no_combat` to `explore`. The Combat Music Hold setting covers `expedition_combat` too. Boss Near and Boss never play there.
 
-`music_objective` carries the last stand and the events. The Event Music Hold setting bridges the seconds that some events spend at `None` between their stages. `event_category` tells mid events from end events for the Event Music settings. `event_intensity` and `circumstance` name override folders, and the event's intensity also picks Event's effects.
+`music_objective` carries the last stand and the events. The Event Music Hold setting bridges the seconds that some events spend at `None` between their stages. `event_category` tells mid events from end events for the Event Music settings. `event_intensity` names override folders and picks Event's effects. The mod only logs `circumstance`. It takes the same name for the override folders from the game's mechanism data, which has it before the level loads, as [game-internals.md](game-internals.md#game-modes-and-early-mission-names) explains.
 
 While a menu is open, the Menu situation takes over when it has songs or is set to Vanilla or Silence. Otherwise the situation underneath plays on, and with Lower for Menus on, the mod lowers its songs to the Lowered Volume setting. The mod counts the score screen and a cutscene video as no menu. It names Menu's override folders after the open views that declare the kind of menu.
 

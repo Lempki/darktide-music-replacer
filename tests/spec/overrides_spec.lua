@@ -374,16 +374,16 @@ describe("context.lua override names", function()
 	end)
 
 	-- Leaving a mission clears the mechanism data a moment before the level is gone.
-	it("keeps havoc until the level is gone when the player leaves a mission", function()
+	it("keeps the circumstance and havoc until the level is gone when the player leaves a mission", function()
 		local harness = Harness.new()
 		harness:cold_start_to_hub()
 		harness:leave_hub()
-		harness.engine:set_mechanism_mission("fm_cargo", {}, HAVOC_DATA)
+		harness.engine:set_mechanism_mission("fm_cargo", {}, HAVOC_DATA, "darkness_01")
 		harness:enter_mission("fm_cargo", "zone_3")
 
 		rawset(Managers, "mechanism", { mechanism_data = function() return {} end })
 		harness:tick(0)
-		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "horde"), { "fm_cargo", "havoc" })
+		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "horde"), { "fm_cargo", "darkness_01", "havoc" })
 
 		harness:mission(nil)
 		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "horde"), {})
@@ -411,18 +411,149 @@ describe("context.lua override names", function()
 		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "victory"), { "game_score_win" })
 	end)
 
-	it("offers the mission's circumstance after its code, and before the game mode", function()
+	it("offers the mission's circumstance after its code and before the game mode, from the preparation screen on", function()
 		local harness = Harness.new()
 		harness:cold_start_to_hub()
 		harness:leave_hub()
-		harness.engine:set_mechanism_mission("fm_cargo", {}, HAVOC_DATA)
-		harness:enter_mission("fm_cargo", "zone_3")
+		harness.engine:set_mechanism_mission("fm_cargo", {}, HAVOC_DATA, "darkness_01")
+		harness:state("music_game_state", "loadout")
+		harness:tick(0)
+		assert_equal(harness:current(), "mission_preparation")
+		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "mission_preparation"), { "fm_cargo", "darkness_01", "havoc" })
+
+		harness:state("music_game_state", "loading")
+		harness:state("music_game_state", "mission_briefing")
+		harness:tick(0)
+		assert_equal(harness:current(), "mission_briefing")
+		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "mission_briefing"), { "fm_cargo", "darkness_01", "havoc" })
+
+		harness:mission("fm_cargo")
+		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "mission_briefing"), { "fm_cargo", "darkness_01", "havoc" })
 
 		harness:state("circumstance", "darkness_01")
+		harness:state("music_zone", "zone_3")
+		harness:state("music_game_state", "mission_intro")
+		harness:state("music_game_state", "mission")
+		harness:tick(0)
 		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "explore"), { "fm_cargo", "darkness_01", "havoc" })
+	end)
 
-		harness:state("circumstance", "None")
-		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "explore"), { "fm_cargo", "havoc" })
+	it("offers the circumstance in the briefing of a mission joined in progress, which has no preparation screen", function()
+		local harness = Harness.new()
+		harness:cold_start_to_hub()
+		harness:state("music_zone", "None")
+		harness:state("music_game_state", "loading")
+		harness:mission(nil)
+		harness.engine:set_mechanism_mission("fm_cargo", {}, nil, "darkness_01")
+		harness:state("music_game_state", "mission_briefing")
+		harness:tick(0)
+
+		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "mission_briefing"), { "fm_cargo", "darkness_01" })
+	end)
+
+	it("names a circumstance only as the game's music does, on the way into the mission and in it", function()
+		local circumstances = {
+			{ name = "toxic_gas_01", expected = "fm_cargo ventilation_purge_01" },
+			{ name = "waves_of_specials_01", expected = "fm_cargo" },
+			{ name = "flash_mission_01", expected = "fm_cargo" },
+			{ name = "not_a_circumstance", expected = "fm_cargo" },
+		}
+
+		for _, circumstance in ipairs(circumstances) do
+			local harness = Harness.new()
+			harness:cold_start_to_hub()
+			harness:leave_hub()
+			harness.engine:set_mechanism_mission("fm_cargo", {}, nil, circumstance.name)
+			harness:state("music_game_state", "loadout")
+			harness:tick(0)
+			local preparation_keys = harness.Context.override_keys(harness.engine.mod, "mission_preparation")
+			assert_equal(table.concat(preparation_keys, " "), circumstance.expected, circumstance.name)
+
+			harness:enter_mission("fm_cargo", "zone_3")
+			assert_equal(table.concat(harness.Context.override_keys(harness.engine.mod, "explore"), " "), circumstance.expected, circumstance.name)
+		end
+	end)
+
+	it("offers no circumstance, without an error, when the game's circumstance templates are gone or changed", function()
+		local TEMPLATES_PATH = "scripts/settings/circumstance/circumstance_templates"
+		local changes = {
+			{ name = "no file", templates = nil },
+			{ name = "no table", templates = "templates" },
+			{ name = "no template table", templates = { darkness_01 = "darkness_01" } },
+			{ name = "another field", templates = { darkness_01 = { music_state = "darkness_01" } } },
+		}
+
+		for _, change in ipairs(changes) do
+			local harness = Harness.new()
+			package.loaded[TEMPLATES_PATH] = change.templates
+			harness:cold_start_to_hub()
+			harness:leave_hub()
+			harness.engine:set_mechanism_mission("fm_cargo", {}, nil, "darkness_01")
+			harness:state("music_game_state", "loadout")
+			harness:tick(0)
+			assert_equal(table.concat(harness.Context.override_keys(harness.engine.mod, "mission_preparation"), " "), "fm_cargo", change.name)
+
+			harness:enter_mission("fm_cargo", "zone_3")
+			assert_equal(table.concat(harness.Context.override_keys(harness.engine.mod, "explore"), " "), "fm_cargo", change.name)
+		end
+	end)
+
+	it("offers the circumstance no longer once the player leaves the preparation screen, or in a later mission without one", function()
+		local harness = Harness.new()
+		harness:cold_start_to_hub()
+		harness:leave_hub()
+		harness.engine:set_mechanism_mission("fm_cargo", {}, nil, "darkness_01")
+		harness:state("music_game_state", "loadout")
+		harness:tick(0)
+		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "mission_preparation"), { "fm_cargo", "darkness_01" })
+
+		harness.engine:set_mechanism_mission("hub_ship", { is_hub = true }, nil, "hub_skulls")
+		harness:tick(0)
+		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "mission_preparation"), {})
+
+		harness.engine:set_mechanism_mission("fm_cargo", {}, nil, "darkness_01")
+		harness:enter_mission("fm_cargo", "zone_3")
+		harness:end_with_victory("zone_3")
+		harness.engine:set_mechanism_mission("hub_ship", { is_hub = true }, nil, "hub_skulls")
+		harness:arrive_in_hub()
+		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "mission_preparation"), {})
+
+		harness:leave_hub()
+		harness.engine:set_mechanism_mission("fm_cargo", {})
+		harness:state("music_game_state", "loadout")
+		harness:tick(0)
+		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "mission_preparation"), { "fm_cargo" })
+
+		harness:enter_mission("fm_cargo", "zone_3")
+		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "explore"), { "fm_cargo" })
+	end)
+
+	it("keeps the circumstance on the score screen after a win and a loss, though the game's music state for it is over", function()
+		local endings = {
+			{ context = "victory", score_state = "game_score_win" },
+			{ context = "defeat", score_state = "game_score_lose" },
+		}
+
+		for _, ending in ipairs(endings) do
+			local harness = Harness.new()
+			harness:cold_start_to_hub()
+			harness:leave_hub()
+			harness.engine:set_mechanism_mission("fm_cargo", {}, nil, "darkness_01")
+			harness:enter_mission("fm_cargo", "zone_3")
+			harness:state("circumstance", "darkness_01")
+
+			harness:state("music_game_state", ending.context)
+			harness:state("music_game_state", "mission")
+			harness:state("music_zone", "None")
+			harness:state("circumstance", "None")
+			harness:state("music_game_state", ending.score_state)
+			harness:mission(nil)
+			harness:tick(0)
+
+			assert_equal(harness:current(), ending.context)
+			assert_deep_equal(harness.Context.override_keys(harness.engine.mod, ending.context),
+				{ ending.score_state, "fm_cargo", "darkness_01" })
+		end
 	end)
 
 	it("offers the event's intensity only while an event plays, since the game sets it all through a mission", function()
@@ -514,8 +645,11 @@ describe("context.lua override names", function()
 	end)
 
 	it("offers no circumstance or intensity to a context that belongs to no one mission", function()
-		local harness = in_mission()
-		harness:state("circumstance", "darkness_01")
+		local harness = Harness.new()
+		harness:cold_start_to_hub()
+		harness:leave_hub()
+		harness.engine:set_mechanism_mission("fm_cargo", {}, nil, "darkness_01")
+		harness:enter_mission("fm_cargo", "zone_3")
 		harness:state("event_intensity", "high")
 
 		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "loading"), {})

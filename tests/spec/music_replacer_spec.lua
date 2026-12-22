@@ -1424,6 +1424,55 @@ describe("MusicReplacer.lua loading", function()
 		assert_equal(#harness.client.plays, plays + 2)
 	end)
 
+	it("plays the circumstance's folder from the start of the preparation screen and the briefing, and on through the score screen", function()
+		local harness = in_hub_with({
+			hub = FILES.hub,
+			mission_preparation = FILES.mission_preparation,
+			["mission_preparation/darkness_01"] = { { name = "dark_p.mp3", duration = 300 } },
+			mission_briefing = FILES.mission_briefing,
+			["mission_briefing/darkness_01"] = { { name = "dark_m.mp3", duration = 300 } },
+			victory = { { name = "v.mp3", duration = 300 } },
+			["victory/darkness_01"] = { { name = "dark_v.mp3", duration = 300 } },
+		})
+		harness:leave_hub()
+		harness.engine:set_mechanism_mission("lm_cooling", {}, nil, "darkness_01")
+		local plays = #harness.client.plays
+
+		harness:state("music_game_state", "loadout")
+		harness:settle()
+		assert_equal(harness:playing(), "mission_preparation/darkness_01/dark_p.mp3")
+
+		harness:state("music_game_state", "loading")
+		harness:state("music_game_state", "mission_briefing")
+		harness:settle()
+		assert_equal(harness:playing(), "mission_briefing/darkness_01/dark_m.mp3")
+
+		harness:state("music_zone", "zone_3")
+		harness:state("circumstance", "darkness_01")
+		harness:mission("lm_cooling")
+		harness:wait(3)
+		assert_equal(harness:playing(), "mission_briefing/darkness_01/dark_m.mp3")
+		assert_equal(#harness.client.plays, plays + 2)
+
+		harness:state("music_game_state", "mission_intro")
+		harness:wait(5)
+		harness:state("music_game_state", "mission")
+		harness:wait(5)
+		harness:state("music_game_state", "victory")
+		harness:settle()
+		assert_equal(harness:playing(), "victory/darkness_01/dark_v.mp3")
+		local plays_in_victory = #harness.client.plays
+
+		harness:state("music_game_state", "mission")
+		harness:state("music_zone", "None")
+		harness:state("circumstance", "None")
+		harness:state("music_game_state", "game_score_win")
+		harness:mission(nil)
+		harness:wait(5)
+		assert_equal(harness:playing(), "victory/darkness_01/dark_v.mp3")
+		assert_equal(#harness.client.plays, plays_in_victory)
+	end)
+
 	it("continues the preparation song where it stopped after every menu over it, the first included", function()
 		for _, loading_seconds in ipairs({ 2, 5 }) do
 			local harness = in_hub_with({
@@ -2352,16 +2401,20 @@ describe("MusicReplacer.lua override folders", function()
 	end)
 
 	it("plays a combined override folder over each of its single conditions while all of them hold", function()
-		local harness = in_cooling({
+		local files = {
 			explore = { { name = "x.mp3", duration = 300 } },
 			["explore/lm_cooling"] = { { name = "cooling.mp3", duration = 300 } },
 			["explore/darkness_01"] = { { name = "dark.mp3", duration = 300 } },
 			["explore/lm_cooling+darkness_01"] = { { name = "dark_cooling.mp3", duration = 300 } },
-		})
-		assert_equal(harness:playing(), "explore/lm_cooling/cooling.mp3")
+		}
+		assert_equal(in_cooling(files):playing(), "explore/lm_cooling/cooling.mp3")
 
-		harness:state("circumstance", "darkness_01")
-		harness:wait(0.6)
+		local harness = MainHarness.new({ files = files })
+		harness:cold_start_to_hub()
+		harness:leave_hub()
+		harness.engine:set_mechanism_mission("lm_cooling", {}, nil, "darkness_01")
+		harness:enter_mission("lm_cooling", "zone_3")
+		harness:settle()
 
 		assert_equal(harness:playing(), "explore/lm_cooling+darkness_01/dark_cooling.mp3")
 	end)

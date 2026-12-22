@@ -133,11 +133,15 @@ Both end with `escape_event`, the same value an ordinary mission's escape sets.
 
 ## Game modes and early mission names
 
-Havoc plays the ordinary missions and has no music state of its own, so the mission line and the zone are the same as in an ordinary run. The game's mechanism data holds Havoc's own data in `havoc_data`, which is how the mod tells a Havoc run apart for the `havoc` override folders. A Havoc run's circumstances are part of that data too. The `circumstance` group does not read them, since it only takes the circumstance that the mission itself has.
+Havoc plays the ordinary missions and has no music state of its own, so the mission line and the zone are the same as in an ordinary run. The game's mechanism data holds Havoc's own data in `havoc_data`, which is how the mod tells a Havoc run apart for the `havoc` override folders. A Havoc run's own conditions are part of that data too. The `circumstance` group does not read them, since it only takes the circumstance that the mission itself has.
+
+The mechanism data also names the mission's circumstance, in `circumstance_name`. That is the game's internal name, such as `toxic_gas_01` for Pox Gas. The circumstance's template gives the name for the music in `wwise_state`, such as `ventilation_purge_01`, which is the value the `circumstance` group gets. The mod takes the name for the override folders from the template too. A template with no `wwise_state`, or with `None`, gives no name.
 
 With Detailed Logging on, the log says `[mission] game mode: <mode>` when the mode changes: `havoc` once a Havoc run starts, `expeditions` in an Expedition, `mortis_trials` in Mortis Trials, and `ordinary` after any of them.
 
-The level names its mission only seconds before the briefing ends. The game's mechanism data names it earlier, once the client has joined the mission server, before the level loads. On the way into a mission, the mod reads the mission and its game mode from there, so override folders apply on the preparation screen and in the briefing too. With Detailed Logging on, the log then says, for example, `[mission] heading to exp_wastes, game mode: expeditions`.
+The level names its mission only seconds before the briefing ends. The game's mechanism data names it earlier, once the client has joined the mission server, before the level loads. On the way into a mission, the mod reads the mission, its circumstance, and its game mode from there, so override folders apply on the preparation screen and in the briefing too. With Detailed Logging on, the log then says, for example, `[mission] heading to fm_cargo, game mode: ordinary, circumstance: darkness_01`.
+
+Once the level names its mission, the mod reads the circumstance and the game mode once more, and keeps them until the mission is over, the score screen included. The game sets the `circumstance` group back to `None` before the score screen, and clears the mechanism data when the player leaves a mission, while its level is still up.
 
 ## Moving between the hub, missions, and menus
 

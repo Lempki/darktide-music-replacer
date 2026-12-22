@@ -27,13 +27,14 @@ local mission_is_operation = false -- True while the loaded mission is an Operat
 local mission_mode = nil -- "havoc", "expeditions", or "mortis_trials" while one runs, else nil.
 local upcoming_mission = nil -- The mission a trip into a mission leads to, before its level names it, else nil.
 local upcoming_mode = nil -- That mission's game mode, else nil.
+local upcoming_circumstance = nil -- That mission's circumstance, else nil.
 local heading_to_mission = false -- True from the Mission Terminal's "mission_ready" until the trip into a mission ends.
 local matchmaking_pass_seconds = 0 -- Seconds left for "mission" after matchmaking to give way to the trip's loading screen, else 0.
 local event_kind = nil -- The music_objective value of the event playing now, kept through its hold, or nil.
 local event_category = nil -- The event_category group's "mid_event" or "end_event", from the game's active objectives, else nil.
 local event_is_end = false -- True once the game marked the event playing now as an end event, kept through its hold.
 local expedition_fight_level = nil -- The music_combat value of the Expedition fight playing now, kept through its hold, or nil.
-local circumstance = nil -- The mission's circumstance as the game's music hears it, such as "darkness_01", or nil for none.
+local circumstance = nil -- The current mission's circumstance by its name in the game's music, such as "darkness_01", or nil for none.
 local event_intensity = nil -- The event_intensity group's "high" or "low", which the game sets all through a level, else nil.
 
 -- The intensities the mod follows, by name, each "high" or "low" while its situations play, else nil.
@@ -140,7 +141,7 @@ local LET_GO_MARGIN_METERS = 40
 local LAST_MAN_STANDING = "last_man_standing"
 
 -- Music-related state groups that decide no context, logged so their transitions show up with Detailed Logging on.
--- The circumstance and the event's intensity also name override folders, through Context.override_keys().
+-- The event's intensity also names override folders, through Context.override_keys().
 local LOGGED_ONLY_STATE_GROUPS = {
 	music_objective_progression = true,
 	event_intensity = true,
@@ -537,6 +538,22 @@ local function read_mechanism_data()
 	return ok and type(data) == "table" and data or {}
 end
 
+-- The template called `name` in the game's settings file at `path`, or nil when there is none.
+-- The file is loaded here, under pcall, so a change in the game's files costs only what the template tells, never the mod's start.
+local function read_template(path, name)
+	local ok, templates = pcall(require, path)
+	local template = ok and type(templates) == "table" and name and templates[name]
+	return type(template) == "table" and template or nil
+end
+
+-- The circumstance of the mission the mechanism data names, by its name in the game's music, or nil when it has none there.
+-- The `circumstance` state group holds the same name, but only from when the level is up until the score screen opens.
+local function read_circumstance()
+	local template = read_template("scripts/settings/circumstance/circumstance_templates", read_mechanism_data().circumstance_name)
+	local state = template and template.wwise_state
+	return state ~= "None" and state or nil
+end
+
 -- The game mode of the mission whose template this is, "havoc" during a Havoc run, else nil.
 -- Havoc changes no music state and uses the ordinary templates, so it is told apart by its data in the mechanism data.
 local function read_mode(template)
@@ -580,15 +597,8 @@ end
 -- In the hub, the data names the hub, which leads nowhere.
 local function read_upcoming_mission()
 	local name = read_mechanism_data().mission_name
-	if not name then
-		return nil, nil
-	end
-
-	-- Loaded here, under pcall, so a change in the game's files costs only the early names, never the mod's start.
-	local templates_ok, templates = pcall(require, "scripts/settings/mission/mission_templates")
-	local template = templates_ok and type(templates) == "table" and templates[name] or nil
-
-	if type(template) ~= "table" or template.is_hub then
+	local template = read_template("scripts/settings/mission/mission_templates", name)
+	if not template or template.is_hub then
 		return nil, nil
 	end
 
@@ -1051,12 +1061,9 @@ local function track_transition(mod, group_name, current, new_state)
 			log_detail(describe_transition(group_name, current, new_state))
 		end
 
-		-- Neither decides a context, but both name override folders.
-		if group_name == "circumstance" then
-			circumstance = new_state ~= "None" and new_state or nil
-		elseif group_name == "event_intensity" then
+		if group_name == "event_intensity" then
 			event_intensity = new_state ~= "None" and new_state or nil
-			-- It decides no context, but resolving follows it into the event's held intensity.
+			-- It decides no context, but it names override folders, and resolving follows it into the event's held intensity.
 			recompute(mod)
 			return
 		elseif group_name == "event_category" then
@@ -1367,7 +1374,7 @@ function Context.override_keys(mod, context_name)
 		keys[#keys + 1] = upcoming_mission
 	end
 
-	keys[#keys + 1] = circumstance
+	keys[#keys + 1] = circumstance or upcoming_circumstance
 	keys[#keys + 1] = mission_mode or upcoming_mode
 
 	return keys
@@ -1520,9 +1527,13 @@ function Context.update(mod, dt)
 		current_mission_is_operation = mission_is_operation
 	end
 
-	-- The game mode is read once per mission, since leaving a mission clears the mechanism data while its level is still up.
+	-- The game mode and the circumstance are read once per mission.
+	-- Leaving a mission clears the mechanism data while its level is still up, so a later read would drop both too early.
 	if current_mission_name ~= mission_name then
-		local current_mode = current_mission_name and read_mode(template) or nil
+		local is_in_mission = current_mission_name ~= nil and not current_mission_is_hub
+		circumstance = is_in_mission and read_circumstance() or nil
+
+		local current_mode = is_in_mission and read_mode(template) or nil
 		if current_mode ~= mission_mode then
 			log_detail(string.format("[mission] game mode: %s", tostring(current_mode or "ordinary")))
 			mission_mode = current_mode
@@ -1544,12 +1555,15 @@ function Context.update(mod, dt)
 	end
 
 	local next_mode = next_mission and read_mode(next_template) or nil
-	if next_mission ~= upcoming_mission or next_mode ~= upcoming_mode then
+	local next_circumstance = next_mission and read_circumstance() or nil
+	if next_mission ~= upcoming_mission or next_mode ~= upcoming_mode or next_circumstance ~= upcoming_circumstance then
 		upcoming_mission = next_mission
 		upcoming_mode = next_mode
+		upcoming_circumstance = next_circumstance
 
 		if next_mission then
-			log_detail(string.format("[mission] heading to %s, game mode: %s", next_mission, tostring(upcoming_mode or "ordinary")))
+			log_detail(string.format("[mission] heading to %s, game mode: %s, circumstance: %s",
+				next_mission, upcoming_mode or "ordinary", upcoming_circumstance or "none"))
 		end
 	end
 

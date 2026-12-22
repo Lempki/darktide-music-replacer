@@ -23,7 +23,7 @@ The mod does not create these folders, so make the ones you want. Their names ar
 Every folder except `menu`, `title_screen`, `character_select`, `hub`, `loading`, and `cutscene` can hold these. Those six belong to no one mission, so the mod never looks for a mission's code or a game mode in them, even while the game already or still names a mission:
 
 * The mission's code, such as `spillway` or `km_enforcer_twins`. [Missions](#missions) lists every mission with its in-game name and folder name.
-* The mission's circumstance, by the name the game sets for it, which [Circumstances](#circumstances) lists. A circumstance applies once the mission has loaded.
+* The mission's circumstance, by the name the game sets for it, which [Circumstances](#circumstances) lists.
 * The event's intensity, `high_intensity` or `low_intensity`, in `event` and `mortis_trials_wave` only. [Event Music](settings.md#event-music) explains when an event is at high and at low intensity.
 * The horde's intensity, `high_intensity` or `low_intensity`, in `horde` only. [Horde Detection](settings.md#horde-detection) explains when a horde is at high and at low intensity.
 * The game mode: `havoc`, `expeditions`, or `mortis_trials`.
@@ -83,7 +83,7 @@ A moment the game names by its screen, such as matchmaking, character creation, 
 
 ### On the way into a mission
 
-The mission's code and its game mode apply on the preparation screen and in the briefing. So `mission_preparation\havoc\` plays on Havoc's preparation screen, and `mission_briefing\mortis_trials\` during the Mortis Trials briefing.
+The mission's code, its circumstance, and its game mode apply on the preparation screen and in the briefing. So `mission_preparation\havoc\` plays on Havoc's preparation screen, `mission_briefing\mortis_trials\` during the Mortis Trials briefing, and `mission_briefing\darkness_01\` during the briefing of a mission with Power Supply Interruption.
 
 ### Trying out a folder
 
@@ -117,7 +117,11 @@ A mission has one of these names at a time. When Hunting Grounds comes together 
 
 A live event's mission has the name of the condition it comes with. For example, Cartel's Favours is `ventilation_purge_01`, since its missions have Pox Gas. Some conditions in Expeditions have the name `darkness_01` or `dawn_01`.
 
-Every other circumstance has no name, such as Shock Troop Gauntlet or Engagement Zone on its own, so no folder applies to it. Havoc's own conditions have none either, since the game keeps them apart from the mission's circumstance. With Debug Overlay on, the Looks for row shows the name that applies.
+Some circumstances have no name, such as Shock Troop Gauntlet and Hi-Intensity Engagement Zone, so no folder applies to them.
+
+Havoc's own conditions give no folder name, even one that the table lists, such as Power Supply Interruption. The game keeps them apart from the mission's circumstance, and its music state reports only the mission's circumstance. The `havoc` folder applies in every Havoc run.
+
+With Debug Overlay on, the Looks for row shows the name that applies.
 
 ## Menus
 
