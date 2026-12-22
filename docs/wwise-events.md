@@ -465,7 +465,7 @@ The mod reads the bosses in the level 4 times a second. The log gives each boss 
 
 * The kind is the game's tag: `monster`, `captain`, `cultist_captain`, `witch` for a daemonhost, or `lord`. `weakened` follows the kind for a boss with less health than normal.
 * The target is `you`, `a teammate`, `a bot`, another enemy's breed, `nobody`, or `unknown` when the game sends none for it.
-* On a `near` line, `which plays no boss music by its setting` follows for a captain, daemonhost, or weakened monstrosity whose setting is off.
+* On a `near` line, `which does not count as a boss by its setting` follows for a captain, daemonhost, or weakened monstrosity whose setting is off.
 * On a `near` line for a lord, such as Rodin Karnak, `a lord, for which the game reports no boss while it lives` follows instead.
 * On a `boss_encounter_start` line, `weakened` follows for a weakened monstrosity. A breed that counts as a boss names the `boss` override folder.
 * The `boss_encounter_end` line shows for a boss whose window never opened too. After a death, it can come a few seconds after the `gone` line.

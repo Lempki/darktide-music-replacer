@@ -206,7 +206,8 @@ local function custom_volume()
 	return mod:get("custom_music_volume") / 100
 end
 
--- A situation's own Volume, as a share of the Custom Music Volume. Meat Grinder has none, so it plays at the full share.
+-- A situation's own Volume, as a share of the Custom Music Volume.
+-- The Meat Grinder has none, so it plays at the full share.
 local function situation_share(context_name)
 	local percent = context_name and mod:get("volume_" .. context_name)
 	return type(percent) == "number" and percent / 100 or 1
@@ -2042,7 +2043,8 @@ mod.on_setting_changed = function(setting_id)
 		save_changed_setting(setting_id)
 	end
 
-	-- Meat Grinder's own choice reaches the last branch below when it moves between Silence and its folder, which both resolve meat_grinder.
+	-- The Meat Grinder's own choice reaches the last branch below when it moves between Silence and its folder.
+	-- Both resolve meat_grinder, so the situation itself stays the same.
 	-- A situation that can be skipped changes what resolves when it moves to or from Skip.
 	local skippable_source = setting_id:match("^source_(.+)$")
 	if RESOLVING_SETTINGS[setting_id] or (skippable_source and Contexts.can_skip(skippable_source)) then

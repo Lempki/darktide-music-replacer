@@ -1,10 +1,10 @@
--- Pins how context.lua resolves Meat Grinder, which reports no zone and is recognized by its mission name.
+-- Pins how context.lua resolves the Meat Grinder, which reports no zone and is recognized by its mission name.
 -- Its own setting picks Silence, its own folder, one situation the player chooses, or the mission contexts.
 
 local Harness = require("tests.helpers.context_harness")
 
--- Returns a harness that has walked from the hub into Meat Grinder, with `settings` over the defaults.
--- The way to Meat Grinder skips the mission board, so its loading screen is a plain one.
+-- Returns a harness that has walked from the hub into the Meat Grinder, with `settings` over the defaults.
+-- The way to the Meat Grinder skips the mission board, so its loading screen is a plain one.
 local function in_meat_grinder(settings)
 	local harness = Harness.new(settings)
 	harness:cold_start_to_hub()
@@ -29,7 +29,7 @@ local function fight_dummies(harness)
 	return boss
 end
 
-describe("context.lua Meat Grinder", function()
+describe("context.lua the Meat Grinder", function()
 	it("resolves meat_grinder once the visit starts", function()
 		local harness = in_meat_grinder()
 
@@ -70,7 +70,7 @@ describe("context.lua Meat Grinder", function()
 	end)
 end)
 
-describe("context.lua Meat Grinder with One Situation", function()
+describe("context.lua the Meat Grinder with One Situation", function()
 	it("resolves the chosen situation through the dummies' fights", function()
 		local harness = in_meat_grinder({ source_meat_grinder = "situation", meat_grinder_situation = "event" })
 		harness:clear_changes()
@@ -101,7 +101,7 @@ describe("context.lua Meat Grinder with One Situation", function()
 		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "boss"), { "chaos_spawn", "tg_shooting_range" })
 	end)
 
-	-- Meat Grinder runs no wave, so its music_objective is "None", which names no moment.
+	-- The Meat Grinder runs no wave, so its music_objective is "None", which names no moment.
 	it("offers no moment for a Mortis Trials wave while no wave runs", function()
 		local harness = in_meat_grinder({ source_meat_grinder = "situation", meat_grinder_situation = "mortis_trials_wave" })
 		harness:state("music_objective", "None")
@@ -131,7 +131,7 @@ describe("context.lua Meat Grinder with One Situation", function()
 	end)
 end)
 
-describe("context.lua Meat Grinder like a mission", function()
+describe("context.lua the Meat Grinder like a mission", function()
 	it("resolves explore, then combat while the player hits the dummies", function()
 		local harness = in_meat_grinder({ source_meat_grinder = "mission" })
 		assert_equal(harness:current(), "explore")

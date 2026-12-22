@@ -160,7 +160,7 @@ describe("context.lua boss fights", function()
 end)
 
 describe("context.lua daemonhosts", function()
-	it("resolves no boss for an angered daemonhost by default, as the game plays no music for it", function()
+	it("resolves no boss for an angered daemonhost by default, as the game's own boss check leaves it out", function()
 		local harness = in_mission("zone_3")
 		local daemonhost = harness:new_boss("chaos_daemonhost")
 		harness:fight(true)
@@ -311,8 +311,8 @@ describe("context.lua combat under the game's boss state", function()
 end)
 
 describe("context.lua bosses outside missions", function()
-	-- Meat Grinder's boss dummies leave the boss music state set after leaving, until the next mission's intro ends.
-	it("resolves loading, not a boss, on the loading screen after Meat Grinder, with the boss music state stuck", function()
+	-- The Meat Grinder's boss dummies leave the boss music state set after leaving, until the next mission's intro ends.
+	it("resolves loading, not a boss, on the loading screen after the Meat Grinder, with the boss music state stuck", function()
 		local harness = Harness.new({ source_meat_grinder = "silence" })
 		local boss = harness:new_boss("chaos_ogryn_houndmaster")
 		harness:cold_start_to_hub()

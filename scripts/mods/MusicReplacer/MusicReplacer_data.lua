@@ -387,7 +387,7 @@ end
 
 -- One Situation dropdown, whose choice shows only that situation's settings, so the menu does not grow by a row per situation.
 -- Every situation's settings exist all along, hidden while another is chosen, so their saved values stay as they are.
--- Meat Grinder's situations to choose from come from the same list.
+-- The Meat Grinder's situations to choose from come from the same list.
 local situation_widgets = {}
 local situation_options = {}
 local meat_grinder_situations = {}
@@ -791,7 +791,7 @@ return {
 				setting_id = "music_per_situation",
 				type = "group",
 				sub_widgets = {
-					-- Meat Grinder is no situation to pick in the dropdown below, so it has a dropdown of its own, first.
+					-- The Meat Grinder is no situation to pick in the dropdown below, so it has a dropdown of its own, first.
 					-- Players who try out One Situation pick the situation here, and adjust that situation's settings right below.
 					{
 						-- Its id fits source_of() in MusicReplacer.lua, which reads "silence" and "custom" as for any context.
@@ -799,7 +799,7 @@ return {
 						title = "meat_grinder_music",
 						type = "dropdown",
 						tooltip = "source_meat_grinder_tooltip",
-						-- The game plays no music in Meat Grinder, so it starts silent like an unmodified game.
+						-- It starts silent, so no songs play there until the player chooses something else.
 						default_value = "silence",
 						options = {
 							{ text = "source_silence", value = "silence" },
@@ -942,7 +942,7 @@ return {
 								setting_id = "horde_enemies",
 								type = "numeric",
 								tooltip = "horde_enemies_tooltip",
-								-- The game's own horde music starts at 5 aggroed enemies.
+								-- The game reports a horde from 5 aggroed enemies.
 								default_value = 5,
 								range = { 1, 30 },
 								decimals_number = 0,
@@ -951,7 +951,7 @@ return {
 								setting_id = "horde_high_enemies",
 								type = "numeric",
 								tooltip = "horde_high_enemies_tooltip",
-								-- The game's own horde music turns high at 10 aggroed enemies.
+								-- The game reports a high horde from 10 aggroed enemies.
 								default_value = 10,
 								range = { 1, 60 },
 								decimals_number = 0,
@@ -988,7 +988,7 @@ return {
 						setting_id = "boss_near_meters",
 						type = "numeric",
 						tooltip = "boss_near_meters_tooltip",
-						-- The game's own boss music starts within 80 m.
+						-- The game reports a boss within 80 m.
 						default_value = 80,
 						range = { 20, 160 },
 						decimals_number = 0,

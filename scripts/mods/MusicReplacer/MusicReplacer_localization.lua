@@ -994,7 +994,7 @@ local strings = {
 	source_meat_grinder = {
 		en = "Meat Grinder",
 	},
-	-- It shares Music per Situation with the situations' own settings, so its title names Meat Grinder.
+	-- It shares Music per Situation with the situations' own settings, so its title names the Meat Grinder.
 	meat_grinder_music = {
 		en = "Meat Grinder Music",
 	},

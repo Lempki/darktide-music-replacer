@@ -119,7 +119,7 @@ local active_hold = nil -- The name of the hold the resolved context comes from,
 
 local MISSION_OUTCOME_CONTEXTS = { victory = "victory", defeat = "defeat" }
 
--- Breeds the game plays no boss music for, mapped to the setting that makes them count as bosses.
+-- Breeds the game's own boss check leaves out, mapped to the setting that makes them count as bosses.
 -- The game has several daemonhost breeds, for mutators and other modes, and all of them behave alike.
 -- Scripted captains appear during events, which win over bosses, so the captains' setting only matters for random ones.
 local OPT_IN_BOSS_SETTINGS = {
@@ -241,12 +241,12 @@ end
 -- Without it, the context's main folder would take over for that second.
 local MOMENT_GRACE_SECONDS = 2
 
--- The mission name of the training area where Meat Grinder runs.
+-- The mission name of the training area where the Meat Grinder runs.
 -- Its template has no wwise_state, so music_zone reads "None" there.
 local MEAT_GRINDER_MISSION = "tg_shooting_range"
 
--- The situations Meat Grinder's One Situation can play: every context but those with a settings group of their own, and Menu.
--- Menu plays over Meat Grinder as over any other situation, so it is no situation to play instead.
+-- The situations the Meat Grinder's One Situation can play: every context but those with a settings group of their own, and Menu.
+-- Menu plays over the Meat Grinder as over any other situation, so it is no situation to play instead.
 local MEAT_GRINDER_SITUATIONS = {}
 for _, context in ipairs(Contexts.list) do
 	MEAT_GRINDER_SITUATIONS[context.id] = not (context.own_settings or context.on_top) or nil
@@ -263,7 +263,7 @@ local MORTIS_TRIALS_ZONE = "horde_mode"
 -- Resolution
 -- ###########################################################################
 
--- True when `boss` is of a breed that plays boss music only with its setting on, and that setting is on.
+-- True when `boss` is of a breed that counts as a boss only with its setting on, and that setting is on.
 local function opted_in(mod, boss)
 	local setting_id = OPT_IN_BOSS_SETTINGS[boss.breed]
 	return setting_id ~= nil and mod:get(setting_id) == true
@@ -271,8 +271,8 @@ end
 
 -- The game reports no boss near while an enemy it tags as a lord is alive, such as Rodin Karnak in Spillway, whose fight is an event.
 -- So a lord counts for neither Boss Near nor Boss.
--- A captain or daemonhost with its setting off plays no boss music, so it does not count either.
--- Nor does a weakened monstrosity with its setting off, since the game plays no boss music for one either.
+-- A captain or daemonhost with its setting off does not count either.
+-- Nor does a weakened monstrosity with its setting off, which the game's own boss check leaves out too.
 local function counts_as_boss(mod, boss)
 	if boss.is_lord or (boss.weakened and not mod:get("weakened_boss_music")) then
 		return false
@@ -335,7 +335,7 @@ local function fight_state()
 	return music_combat
 end
 
--- With Horde Detection at the game's own horde music, both of its levels count as a horde.
+-- With Horde Detection following the game, both of the levels it reports count as a horde.
 -- The game reports a horde only while at least 5 enemies are aggroed, so it drops out for a second or two mid-horde, which the hold covers.
 -- At Enemies Near, the enemies near the player decide, as read_horde_near describes.
 local function is_horde_active(mod)
@@ -657,7 +657,7 @@ local function resolve(mod)
 		return nil
 	end
 
-	-- Meat Grinder is where players try out loadouts and songs, so its own setting decides what it resolves.
+	-- The Meat Grinder is where players try out loadouts and songs, so its own setting decides what it resolves.
 	if mission_name == MEAT_GRINDER_MISSION then
 		local mode = mod:get("source_meat_grinder")
 		if mode == "situation" then
@@ -683,7 +683,8 @@ local function resolve(mod)
 	end
 
 	-- No zone outside a zoneless mission means the player is between levels, as when leaving the hub clears its zone first.
-	-- This comes before the boss signals, since `music_combat` can stay at "boss" after a level ends, as after Meat Grinder's boss dummies.
+	-- This comes before the boss signals, since `music_combat` can stay at "boss" after a level ends.
+	-- The Meat Grinder's boss dummies leave it so.
 	if has_no_zone() and not is_zoneless_mission() then
 		return nil
 	end
@@ -717,7 +718,7 @@ local function resolve(mod)
 		return "expedition_extraction"
 	end
 
-	-- An event wins over bosses, as the game's own event music does.
+	-- An event wins over bosses, so a scripted boss fight stays on Event.
 	-- Operations script their music across the whole mission, in stages with short gaps between them, so each is one long event.
 	-- An event of a kind set not to play Event falls to the checks below, and its hold keeps no Event either.
 	local event_plays = event_kind_plays(mod)
@@ -742,7 +743,7 @@ local function resolve(mod)
 		return "boss"
 	end
 
-	-- A boss that is near outranks a horde, as the game's own boss music does.
+	-- A boss that is near outranks a horde, as in the game's own combat check.
 	if takes_over(mod, "boss_near", is_boss_near(mod)) then
 		return "boss_near"
 	end
@@ -930,7 +931,7 @@ local function moment_kind(mod, context_name)
 		local boss = first_near_boss(mod)
 		return boss and boss.breed
 	elseif context_name == "mortis_trials_wave" then
-		-- Meat Grinder's One Situation plays a wave while none runs, when the group is "None".
+		-- The Meat Grinder's One Situation plays a wave while none runs, when the group is "None".
 		return music_objective ~= "None" and music_objective or nil
 	elseif context_name == "expedition_combat" then
 		return expedition_fight_level
@@ -1481,7 +1482,7 @@ function Context.init(mod, detail_logger, logger)
 	-- Several bosses can be open at once, so each unit has a window of its own.
 	-- A window stays open until its own end event, which can come a few seconds after the boss has died.
 	-- A repeated start for an open unit keeps its window as it is, and is not logged.
-	-- Meat Grinder's boss dummies repeat their start over and over.
+	-- The Meat Grinder's boss dummies repeat their start over and over.
 	function mod:on_boss_start(unit, boss_extension)
 		if unit and open_bosses[unit] then
 			return
@@ -1658,7 +1659,7 @@ function Context.on_bosses(mod, bosses)
 				if entry.is_lord then
 					left_out = ", a lord, for which the game reports no boss while it lives"
 				elseif not counts_as_boss(mod, entry) then
-					left_out = ", which plays no boss music by its setting"
+					left_out = ", which does not count as a boss by its setting"
 				end
 				log_detail(string.format("[boss] %s near, %.0f m away%s", boss.breed, boss.distance, left_out))
 			elseif near_boss and boss.distance > let_go_meters then

@@ -160,7 +160,7 @@ describe("suppression.lua combat", function()
 		assert_equal(engine:wwise_state("expeditions_intensity"), "med_combat")
 	end)
 
-	it("forces combat for Meat Grinder set to silence too", function()
+	it("forces combat for the Meat Grinder set to silence too", function()
 		local engine, Suppression = load_suppression()
 		engine:set_state("music_combat", "boss")
 

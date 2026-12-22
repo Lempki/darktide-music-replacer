@@ -179,7 +179,7 @@ describe("context.lua boss_near", function()
 		end
 		assert_deep_equal(boss_lines, {
 			"[boss] renegade_wizard near, 30 m away, a lord, for which the game reports no boss while it lives",
-			"[boss] chaos_mutator_daemonhost near, 10 m away, which plays no boss music by its setting",
+			"[boss] chaos_mutator_daemonhost near, 10 m away, which does not count as a boss by its setting",
 		})
 	end)
 

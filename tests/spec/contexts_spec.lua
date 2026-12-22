@@ -40,7 +40,7 @@ describe("contexts.lua", function()
 		assert_equal(Contexts.get(nil), nil)
 	end)
 
-	it("shows every situation but Meat Grinder under one Situation dropdown, and offers each but Menu to Meat Grinder's One Situation", function()
+	it("shows every situation but the Meat Grinder under one Situation dropdown, and offers each but Menu to the Meat Grinder's One Situation", function()
 		local engine = FakeEngine.new()
 		local Contexts = engine:load("modules/situations/contexts")
 		local data = engine:load("MusicReplacer_data")

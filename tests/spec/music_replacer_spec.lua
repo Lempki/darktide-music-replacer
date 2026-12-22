@@ -297,7 +297,7 @@ describe("MusicReplacer.lua music per situation", function()
 		assert_equal(harness.engine:wwise_state("music_zone"), "None")
 	end)
 
-	-- Walks from the hub into Meat Grinder, with `settings` over the defaults and `files` in the library.
+	-- Walks from the hub into the Meat Grinder, with `settings` over the defaults and `files` in the library.
 	local function in_meat_grinder(settings, files)
 		local harness = MainHarness.new({ settings = settings, files = files })
 		harness:cold_start_to_hub()
@@ -358,7 +358,7 @@ describe("MusicReplacer.lua music per situation", function()
 		assert_equal(harness:playing(), "explore/x.mp3")
 	end)
 
-	it("plays Meat Grinder once when Like a Mission gives way to Silence", function()
+	it("plays the Meat Grinder once when Like a Mission gives way to Silence", function()
 		local harness = in_meat_grinder({ source_meat_grinder = "mission" }, MEAT_GRINDER_FILES)
 
 		harness:set_setting("source_meat_grinder", "silence")
@@ -961,7 +961,7 @@ describe("MusicReplacer.lua spectating", function()
 		end
 	end
 
-	-- The game has no music of its own for spectating, so whatever it plays goes on until the song takes over.
+	-- No state group carries Spectating, so whatever the game plays goes on until the song takes over.
 	it("leaves the game's event music playing until Spectating's song starts", function()
 		local harness = MainHarness.new({
 			files = { spectating = { { name = "s.mp3", duration = 200 } } },
@@ -2594,13 +2594,13 @@ describe("MusicReplacer.lua override folders", function()
 		assert_equal(harness:playing(), "boss_near/near.mp3")
 	end)
 
-	it("logs a daemonhost that comes near with its setting off as one that plays no boss music", function()
+	it("logs a daemonhost that comes near with its setting off as one that does not count as a boss", function()
 		local harness = in_cooling({ explore = { { name = "x.mp3", duration = 300 } } })
 
 		harness:bosses({ { unit = "daemonhost", breed = "chaos_daemonhost", distance = 10 } })
 		harness:settle()
 
-		assert_equal(harness:logged("[boss] chaos_daemonhost near, 10 m away, which plays no boss music by its setting"), true)
+		assert_equal(harness:logged("[boss] chaos_daemonhost near, 10 m away, which does not count as a boss by its setting"), true)
 		assert_equal(harness:playing(), "explore/x.mp3")
 	end)
 
@@ -4704,7 +4704,7 @@ describe("MusicReplacer.lua a situation's Restore Removed Songs button", functio
 		assert_equal(harness:playing(), "hub/only.mp3")
 	end)
 
-	it("has a button for every situation but Meat Grinder", function()
+	it("has a button for every situation but the Meat Grinder", function()
 		local harness = in_hub()
 
 		assert_equal(type(harness.mod.restore_removed_boss_near), "function")

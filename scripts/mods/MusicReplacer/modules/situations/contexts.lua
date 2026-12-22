@@ -57,7 +57,7 @@ Contexts.list = {
 	{ id = "expedition_combat", silences = "music_combat", priority = 2, resume = "always" },
 	{ id = "expedition_safe_room", silences = "music_combat", priority = 1, resume = "always" },
 	{ id = "expedition_extraction", silences = "music_combat", priority = 6 },
-	-- Meat Grinder is where players try out loadouts and songs, so its choice has a dropdown of its own.
+	-- The Meat Grinder is where players try out loadouts and songs, so its choice has a dropdown of its own.
 	{ id = "meat_grinder", own_settings = true },
 }
 
