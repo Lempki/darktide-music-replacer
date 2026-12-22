@@ -2,6 +2,16 @@
 
 How to build, test, and work on Music Replacer. How the game's music works is covered in [wwise-events.md](wwise-events.md), and how the game reports its missions and modes in [game-internals.md](game-internals.md).
 
+* [Building and testing](#building-and-testing) has the commands, and what they need.
+* [Deploying](#deploying) copies a build straight into the game.
+* [Logs](#logs) says where the logs are.
+* [Conventions and CI](#conventions-and-ci) covers the hooks, the checks on GitHub, and the changelog.
+* [Contributing](#contributing) covers pull requests and translations.
+* [Why the mod uses Windows' own audio](#why-the-mod-uses-windows-own-audio) compares it with the way early versions played music.
+* [How playback works](#how-playback-works) covers decoding, fades, lost audio devices, and measuring loudness.
+* [Project structure](#project-structure) lists every file, with what it does.
+* [Roadmap](#roadmap) says where planned work is listed.
+
 ## Building and testing
 
 ```powershell
@@ -19,7 +29,11 @@ Static analysis needs [luacheck](https://github.com/lunarmodules/luacheck) on `P
 
 ## Deploying
 
-`-Deploy` is the fast iteration path. It copies the staged files over the installed ones, including `MusicReplacer.mod` and the stamped `info.json`, and only adds missing folders to `audio\`, never touching their files. So a change can be tested by restarting the game rather than reinstalling through Vortex. It never deletes a file, so remove a module that was deleted from the source by hand. The ZIP stays the real artifact, and a Vortex purge discards anything deployed this way.
+`-Deploy` is the fast iteration path, since a change can be tested by restarting the game rather than reinstalling through Vortex. The ZIP stays the real artifact, and a Vortex purge discards anything deployed this way.
+
+* It copies the staged files over the installed ones, including `MusicReplacer.mod` and the stamped `info.json`.
+* It only adds missing folders to `audio\`, and never touches their files.
+* It never deletes a file, so remove a module that was deleted from the source by hand.
 
 The build stamps the packaged `info.json` with the commit and build time, and the mod logs it at startup. A `-dirty` suffix means the packaged files had uncommitted changes.
 
@@ -32,7 +46,17 @@ The build stamps the packaged `info.json` with the commit and build time, and th
 
 ## Conventions and CI
 
-The repository follows the shared conventions in [dev-standards](https://github.com/Lempki/dev-standards). Its hooks keep the managed blocks in `.editorconfig`, `.gitattributes`, and `.gitignore` in sync, and check comments and Markdown against the prose rules. They recognize this as a Lua repository by its `.luacheckrc`, so it needs no settings file. Install the hooks once per clone with `uvx pre-commit install`. CI runs dev-standards' Lua workflow on every push to `main` and every pull request: the hooks, luacheck, and the specs under LuaJIT. A job of its own runs `tools\build.ps1` on Windows PowerShell, so a package whose layout would install wrongly fails CI.
+The repository follows the shared conventions in [dev-standards](https://github.com/Lempki/dev-standards). Install its hooks once per clone with `uvx pre-commit install`. They do two things:
+
+* They keep the managed blocks in `.editorconfig`, `.gitattributes`, and `.gitignore` in sync.
+* They check comments and Markdown against the prose rules.
+
+The hooks recognize this as a Lua repository by its `.luacheckrc`, so it needs no settings file.
+
+CI runs on every push to `main` and every pull request:
+
+* dev-standards' Lua workflow runs the hooks, luacheck, and the specs under LuaJIT.
+* A job of its own runs `tools\build.ps1` on Windows PowerShell, so a package whose layout would install wrongly fails CI.
 
 A change that players notice adds a line under Unreleased in [CHANGELOG.md](../CHANGELOG.md), in its commit. A release renames Unreleased to its version and date, and a short form of it goes to the mod's Nexus changelog.
 
@@ -42,7 +66,9 @@ Pull requests and [issues](https://github.com/Lempki/darktide-music-replacer/iss
 
 ### Translations
 
-The mod options and the on-screen messages take their text from `scripts/mods/MusicReplacer/MusicReplacer_localization.lua`. The debug overlay's own texts stay in English, since the overlay is a diagnostic tool read in bug reports, and so do the details of each error, which go to `diagnostic.log`. Each string is a table with one entry per language, keyed by the game's language ID, such as `en` for English and `de` for German. DMF shows a string in the game's language, and falls back to `en` when that language has none.
+The mod options and the on-screen messages take their text from `scripts/mods/MusicReplacer/MusicReplacer_localization.lua`. Each string is a table with one entry per language, keyed by the game's language ID, such as `en` for English and `de` for German. DMF shows a string in the game's language, and falls back to `en` when that language has none.
+
+Two kinds of text stay in English: the debug overlay's own texts, since the overlay is a diagnostic tool read in bug reports, and the details of each error, which go to `diagnostic.log`.
 
 * To add a language, add an entry next to `en` in every string, for example `de = "..."`.
 * The situation dropdowns build their English tooltips with `source_tooltip()`. A translation writes each tooltip as its own full text instead, since the sentence order differs between languages.
@@ -53,31 +79,38 @@ The mod options and the on-screen messages take their text from `scripts/mods/Mu
 
 Early versions of the mod played the music through ffplay, FFmpeg's player program. The [Audio Plugin](https://www.nexusmods.com/warhammer40kdarktide/mods/196) and [Darktide Local Server](https://www.nexusmods.com/warhammer40kdarktide/mods/211) mods started it as a process of its own. That route had limits the mod could not work around:
 
-* Each song ran in its own ffplay process, which took its volume when it started. Lowering a volume slider could follow at once through that process's Windows audio session. Raising it past the starting volume meant restarting the song, with a brief cut.
+* Each song ran in its own ffplay process, which took its volume when it started.
+* Lowering a volume slider could follow at once through that process's Windows audio session. Raising it past the starting volume meant restarting the song, with a brief cut.
 * Without volume control at run time, there could be no true crossfades and no lowering of the music in menus.
 * Every request went through the local server, which added a slight delay.
 * The process outlived the game, so a hard crash could leave a song playing until it ended.
 * The Audio Plugin fixed the folder layout at one level deep, so a folder could not hold override folders.
 * Players needed two more mods.
 
-Playing through Media Foundation and XAudio2 inside the game's own process removes every one of these limits. The mod needs no other mod beyond the mod loader and DMF, and it ships no program or DLL, its own or anyone else's. Windows keeps the decoders up to date itself. The cost is Ogg and Opus, which Windows decodes only for Store apps, so the mod does not list them.
+Playing through Media Foundation and XAudio2 inside the game's own process removes every one of these limits. The mod needs no other mod beyond the mod loader and DMF, and it ships no program or DLL, its own or anyone else's. Windows keeps the decoders up to date itself.
+
+The cost is Ogg and Opus, which Windows decodes only for Store apps, so the mod does not list them.
 
 ## How playback works
 
-Music Replacer decodes the files with Media Foundation, Windows' own media framework, and plays them with XAudio2 2.9, the audio engine Windows provides for games. It calls both from Lua through LuaJIT's ffi, which the mod loader exposes as `Mods.lua.ffi`. Media Foundation starts in its lite mode, which leaves its network support uninitialized, since the mod only opens local files.
+Music Replacer decodes the files with Media Foundation, Windows' own media framework, and plays them with XAudio2 2.9, the audio engine Windows provides for games.
+
+It calls both from Lua through LuaJIT's ffi, which the mod loader exposes as `Mods.lua.ffi`. Media Foundation starts in its lite mode, which leaves its network support uninitialized, since the mod only opens local files.
 
 ### Decoding and streaming
 
 * `media_decoder.lua` asks Media Foundation for 16-bit PCM and reads it synchronously on the game's thread, a chunk at a time, so no Windows thread ever calls back into Lua.
-* `player.lua` gives each stream a fixed pool of 16 slots of 0.25 seconds each, on the Windows heap and outside the game's Lua memory. That keeps 4 seconds queued, so the music plays on through a stalled frame or a busy loading screen. The pool is allocated once per stream, about 0.7 MB for 44.1 kHz stereo, and grows with the rate and the channels.
+* `player.lua` gives each stream a fixed pool of 16 slots of 0.25 seconds each, on the Windows heap and outside the game's Lua memory. That keeps 4 seconds queued, so the music plays on through a stalled frame or a busy loading screen.
+* The pool is allocated once per stream, about 0.7 MB for 44.1 kHz stereo, and grows with the rate and the channels.
 * A stream queues 2 slots before it starts, and each update refills at most 2, so no single frame pays for a whole refill.
 * A looping stream reads on from the file's start in the same buffer, so the loop adds no gap. Silence in the file itself, such as an MP3's encoder padding, still plays.
 * XAudio2 voice state is polled every update rather than reported through callbacks, since LuaJIT cannot safely take calls from XAudio2's thread.
-* Each decoded buffer's peaks are measured in 50 ms blocks as it is queued, for the debug overlay's level meter. The meter reads the block at the voice's play position, times the stream's volume, so it shows the music as you hear it.
+* Each decoded buffer's peaks are measured in 50 ms blocks as it is queued, for the debug overlay's [level meter](debug-overlay.md#level).
+* The meter reads the block at the voice's play position, times the stream's volume, so it shows the music as you hear it.
 
 ### Fades and parked songs
 
-* A context change is a crossfade on an equal-power curve, as long as the Fade Length setting, 2 seconds by default. A song that does not loop fades out over its last stretch of that length. One shorter than two fades fades in over its first half and out over its second. A switch to silence fades out over that length too, and a switch to the game's music over half a second. A playback key's switch, pause, and resume take the Key Fade Length instead, and a key that starts the song playing now over jumps to its start in a tenth of a second.
+* A context change is a crossfade on an equal-power curve, and so is a playback key's switch. The settings page says how long each fade takes, under [Fade Length](settings.md#fade-length) and [Key Fade Length](settings.md#key-fade-length).
 * A song that fades out is paused and parked rather than freed. If the mod resumes it, the same stream fades back in from exactly where it stopped, with nothing reopened or sought.
 * Each parked song keeps its buffer pool and its file open. It is freed after 60 seconds, and beyond 4 parked songs the oldest is freed first.
 * The master and music sliders, Custom Music Volume, and the fade to and from the Lowered Volume set every stream's gain directly, so no volume change restarts a song.
@@ -87,27 +120,43 @@ Music Replacer decodes the files with Media Foundation, Windows' own media frame
 * The mastering voice is created with no device ID, so XAudio2 uses Windows' virtual audio client and follows a change of the default audio device by itself.
 * A voice that has audio queued but plays nothing for 2 seconds counts as a lost device, since XAudio2 does not report that stall itself.
 * When the device is lost in a way XAudio2 cannot follow, the mod rebuilds the engine and resumes the song where it was.
-* A voice refused with an error from XAudio2 itself or from the Windows audio client also counts as a failed engine, so the engine is rebuilt and the song tried once more, even during a crossfade. A song refused again after that counts as a file that cannot be played.
+* A voice refused with an error from XAudio2 itself or from the Windows audio client also counts as a failed engine. The engine is rebuilt and the song tried once more, even during a crossfade. A song refused again after that counts as a file that cannot be played.
 * After 3 rebuilds in a row without 30 seconds of good playback in between, the next failure gives up, and the game's music plays. Rescan Audio Folders, or turning the mod off and on, lets it try again.
-* While Windows has no audio output at all, creating the engine fails. The game's music plays, and the mod tries again every 5 seconds without counting it as a failure, so a headset that stays unplugged never makes it give up.
+
+While Windows has no audio output at all, creating the engine fails. The game's music plays, and the mod tries again every 5 seconds without counting it as a failure, so a headset that stays unplugged never makes it give up.
 
 ### Evening out loudness
 
 * `loudness_meter.lua` measures each song's integrated loudness in LUFS following ITU-R BS.1770 and EBU R128: 400 ms blocks every 100 ms, an absolute gate at -70 LUFS, and a relative gate 10 LU below.
 * Every song plays at the level that brings it to -14 LUFS, the level most streaming services play music at.
 * A quiet song is only raised until its loudest sample reaches full scale, so it never clips, and by at most 12 dB, since raising a very quiet recording further mostly raises its hiss.
-* `loudness.lua` decodes each whole song for this, in 50 ms chunks, for at most about a millisecond per update. It measures the song playing now first, then the rest of the folder it plays from, then the rest of the situation's songs, then everything else. It only measures while Even Out Loudness is on.
-* A song copied into several folders keeps its file name, size, and write time, so it is measured once and every copy takes over the result.
-* A copy under another name, or with a new write time, has no result of its own yet. So before decoding a song, `loudness.lua` compares it byte for byte with every measured song of exactly its size, in 64 KB chunks within the same time limit. An identical file takes over that song's result. Reading two files costs far less than decoding one, and only identical files share a result.
-* The log says how long measuring took once every song is measured.
-* The debug overlay shows how many songs of the current batch are measured while songs are left to measure.
-* The results go to `loudness.txt` in the `audio` folder, keyed by each file's size and write time, so a song is measured once and again only after its file changes. It is written every 10 songs, once measuring is done, and on unload.
 * A song keeps the level it started with, so one measured while it plays changes level at its next start.
+
+### Measuring in the background
+
+`loudness.lua` measures only while Even Out Loudness is on. It decodes each whole song, in 50 ms chunks, for at most about a millisecond per update, in this order:
+
+1. The song playing now.
+2. The rest of the folder it plays from.
+3. The rest of the situation's songs.
+4. Everything else.
+
+The debug overlay shows how many songs of the current batch are measured while songs are left to measure. The log says how long measuring took once every song is measured.
+
+The results go to `loudness.txt` in the `audio` folder, keyed by each file's size and write time, so a song is measured once and again only after its file changes. The file is written every 10 songs, once measuring is done, and on unload.
+
+A copy of a measured song takes over its result:
+
+* A song copied into several folders keeps its file name, size, and write time, so it is measured once and every copy takes over the result.
+* A copy under another name, or with a new write time, has no result of its own yet. So before decoding a song, `loudness.lua` compares it byte for byte with every measured song of exactly its size, in 64 KB chunks within the same time limit.
+
+Reading two files costs far less than decoding one, and only identical files share a result.
 
 ### File checks
 
 * `library.lua` measures every file's duration in the background, one file per update. A file Media Foundation cannot open is left out of the picks until its file changes, or until Rescan Audio Folders.
-* A track that ends within 3 seconds of starting, and before half its length, did not really play. After 3 in a row from one folder, that folder stops retrying until the folders are listed again. An override folder then gives way to the next folder, and a context's own folder to the game's music.
+* A track that ends within 3 seconds of starting, and before half its length, did not really play. After 3 in a row from one folder, that folder stops retrying until the folders are listed again.
+* An override folder that stops retrying gives way to the next folder, and a context's own folder to the game's music.
 
 ## Project structure
 
