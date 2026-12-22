@@ -116,6 +116,23 @@ local function set_game_state(should_suppress)
 	set_reforced_group("music_game_state", should_suppress)
 end
 
+-- The value of music_game_state on Havoc's reward screen in the hub, whose music the hub's zone does not carry.
+local REWARD_SCREEN_STATE = "loadout"
+
+-- True when the engaged or the prepared context is carried by `group_name`, as the catalog's `silences` names it.
+local function is_carried_by(group_name)
+	local engaged = Contexts.get(engaged_context)
+	local prepared = Contexts.get(prepared_context)
+	return (engaged ~= nil and engaged.silences == group_name) or (prepared ~= nil and prepared.silences == group_name)
+end
+
+-- Sets the game state lever to what the engaged and the prepared context need.
+-- The reward screen opens and closes with no change of context, so this follows music_game_state too.
+local function follow_game_state()
+	local is_on_reward_screen = is_carried_by("music_zone") and real_states.music_game_state == REWARD_SCREEN_STATE
+	set_game_state(is_carried_by("music_game_state") or is_on_reward_screen)
+end
+
 -- Forces music_objective to "None" so the game's own last stand or event music stops.
 -- It is engaged for every ranked mission context, since this group decides the last stand, event and Mortis Trials wave.
 -- Any other ranked context plays over this group's music only while those are skipped or have not taken over yet.
@@ -228,6 +245,10 @@ function Suppression.on_state_change(group_name, new_state)
 	else
 		forced_groups[group_name] = false -- The game just set a real state, which replaces any forced value.
 	end
+
+	if group_name == "music_game_state" then
+		follow_game_state()
+	end
 end
 
 -- Stops any cutscene music still playing, since a custom song takes over now or is about to.
@@ -247,19 +268,15 @@ end
 -- A context that one more state group carries, as the catalog's `silences` names, has that group forced too.
 -- A prepared context needs only that group, so whatever else the game plays goes on until the context takes over.
 local function set_levers()
-	local context = Contexts.get(engaged_context)
-	local silences = context and context.silences
-	local next_context = Contexts.get(prepared_context)
-	local next_silences = next_context and next_context.silences
-
-	set_combat(is_engaged or next_silences == "music_combat")
+	set_combat(is_engaged or is_carried_by("music_combat"))
 	set_events(is_engaged)
-	set_zone(silences == "music_zone" or next_silences == "music_zone")
-	set_game_state(silences == "music_game_state" or next_silences == "music_game_state")
+	set_zone(is_carried_by("music_zone"))
+	follow_game_state()
 	-- Every music_objective value resolves a ranked context that outranks the rest.
 	-- So while another ranked context plays, that music belongs to a skipped one.
+	local context = Contexts.get(engaged_context)
 	local is_ranked = context ~= nil and context.priority ~= nil
-	set_objective(silences == "music_objective" or is_ranked or next_silences == "music_objective")
+	set_objective(is_ranked or is_carried_by("music_objective"))
 end
 
 -- Turns on the levers for a context that has a custom track available, or that is set to silence.

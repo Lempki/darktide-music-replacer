@@ -643,8 +643,10 @@ local function resolve(mod)
 		return music_game_state == "mission_briefing" and "mission_briefing" or "loading"
 	end
 
+	-- Havoc's reward screen in the hub reports the preparation screen's state too, but the player is still at the terminal.
+	-- Leaving the hub clears its zone before the preparation screen opens, so the zone tells the two apart.
 	if PREPARATION_GAME_STATES[music_game_state] then
-		return "mission_preparation"
+		return music_zone == "hub" and "hub" or "mission_preparation"
 	end
 
 	if music_game_state == "mission_intro" then
@@ -1010,8 +1012,10 @@ local function track_transition(mod, group_name, current, new_state)
 		-- A loading screen that ends in "mission" has reached its level, such as when joining a mission in progress.
 		-- Catching up inside a level ends the trip too, since its arrival can pass while the mod is off.
 		-- The Mission Terminal comes before every "mission_ready", so a ready that was taken back does not linger.
+		-- In the hub, "loadout" is Havoc's reward screen, which starts no trip.
 		local arrived = new_state == "mission" and (current == "loading" or current == "mission")
-		if new_state == "mission_ready" or new_state == "loadout" or new_state == "mission_briefing" then
+		local is_preparing = new_state == "loadout" and music_zone ~= "hub"
+		if new_state == "mission_ready" or is_preparing or new_state == "mission_briefing" then
 			heading_to_mission = true
 		elseif new_state == "mission_board" or ARRIVAL_GAME_STATES[new_state] or arrived then
 			heading_to_mission = false

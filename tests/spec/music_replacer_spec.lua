@@ -1396,6 +1396,49 @@ describe("MusicReplacer.lua loading", function()
 		assert_equal(harness.engine:wwise_state("music_game_state"), "None")
 	end)
 
+	it("plays the hub song on through Havoc's reward screen, with the game's music silenced there", function()
+		local harness = in_hub_with(FILES)
+		local plays = #harness.client.plays
+
+		harness:state("options", "vendor_menu")
+		harness:state("music_game_state", "loadout")
+		harness:settle()
+
+		assert_equal(#harness.client.plays, plays)
+		assert_equal(harness:playing(), "hub/h.mp3")
+		assert_equal(harness.engine:wwise_state("music_game_state"), "None")
+	end)
+
+	it("plays the Menu song on through Havoc's reward screen, with the game's music silenced there", function()
+		local harness = in_hub_with({
+			hub = FILES.hub,
+			mission_preparation = FILES.mission_preparation,
+			menu = { { name = "menu.mp3", duration = 300 } },
+		})
+		harness:state("options", "vendor_menu")
+		harness:settle()
+		local plays = #harness.client.plays
+
+		harness:state("music_game_state", "loadout")
+		harness:settle()
+
+		assert_equal(#harness.client.plays, plays)
+		assert_equal(harness:playing(), "menu/menu.mp3")
+		assert_equal(harness.engine:wwise_state("music_game_state"), "None")
+	end)
+
+	it("leaves Havoc's reward screen to the game while Hub is set to Vanilla", function()
+		local harness = MainHarness.new({ files = FILES, settings = { source_hub = "game" } })
+		harness:cold_start_to_hub()
+		harness:settle()
+
+		harness:state("music_game_state", "loadout")
+		harness:settle()
+
+		assert_equal(harness:playing(), nil)
+		assert_equal(harness.engine:wwise_state("music_game_state"), "loadout")
+	end)
+
 	it("plays the havoc folder from the start of the preparation screen and the briefing, with no other song as the level loads", function()
 		local harness = in_hub_with({
 			hub = FILES.hub,

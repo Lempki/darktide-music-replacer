@@ -254,6 +254,17 @@ describe("context.lua override names", function()
 		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "mission_briefing"), { "exp_wastes", "expeditions" })
 	end)
 
+	it("offers no upcoming mission on Havoc's reward screen in the hub, which starts no trip", function()
+		local harness = Harness.new()
+		harness:cold_start_to_hub()
+		harness.engine:set_mechanism_mission("fm_cargo")
+
+		harness:state("music_game_state", "loadout")
+		harness:tick(0)
+
+		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "mission_preparation"), {})
+	end)
+
 	-- After a mission, the mechanism data still names it until the hub loads.
 	it("offers no upcoming mission on a loading screen out of a mission", function()
 		local harness = Harness.new()

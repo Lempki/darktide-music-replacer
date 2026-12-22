@@ -23,6 +23,7 @@ What changes for players in each release of Music Replacer. The format follows [
 * With Resume Songs on, the Mission Preparation song continues where it stopped after the first menu you open on the preparation screen too, such as the Esc menu. Before, closing the first menu there started a new song.
 * Boss Near no longer plays for Rodin Karnak in Spillway, since the game reports no boss while he is alive. Boss already left him out. Before, Boss Near played while he was within Boss Distance and no more urgent situation played, such as with Event set to Skip, or for a moment after his event ended.
 * With Boss Music for Daemonhosts on, Havoc's ritual daemonhost plays Boss from its HP bar until the game reports it gone, as the other daemonhosts do. Before, it had only Boss Near, while it was within Daemonhost Distance.
+* Hub plays on through the reward screen at Dukane's Havoc Terminal, which shows a change of your Havoc rank or charges, or your weekly rewards. Before, the Mission Preparation song played there, since the game reports the preparation screen.
 
 ## [1.5.0] - 2026-12-13
 

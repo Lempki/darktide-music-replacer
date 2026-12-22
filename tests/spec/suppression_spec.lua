@@ -54,6 +54,43 @@ describe("suppression.lua hub", function()
 		assert_equal(engine:wwise_state("music_zone"), "None")
 	end)
 
+	it("forces the game state to None on Havoc's reward screen while engaged, and restores it once the screen closes", function()
+		local engine, Suppression = load_suppression()
+		engine:set_state("music_zone", "hub")
+		engine:set_state("music_game_state", "mission")
+		Suppression.engage("hub")
+		assert_equal(engine:wwise_state("music_game_state"), "mission")
+
+		engine:set_state("music_game_state", "loadout")
+		assert_equal(engine:wwise_state("music_game_state"), "None")
+		assert_equal(engine:wwise_state("music_zone"), "None")
+
+		engine:set_state("music_game_state", "mission")
+		assert_equal(engine:wwise_state("music_game_state"), "mission")
+		assert_equal(engine:wwise_state("music_zone"), "None")
+	end)
+
+	it("forces the game state to None when it engages with Havoc's reward screen already open, and restores it on release", function()
+		local engine, Suppression = load_suppression()
+		engine:set_state("music_zone", "hub")
+		engine:set_state("music_game_state", "loadout")
+
+		Suppression.engage("hub")
+		assert_equal(engine:wwise_state("music_game_state"), "None")
+
+		Suppression.release()
+		assert_equal(engine:wwise_state("music_game_state"), "loadout")
+	end)
+
+	it("leaves the game state alone on Havoc's reward screen while released", function()
+		local engine = load_suppression()
+		engine:set_state("music_zone", "hub")
+
+		engine:set_state("music_game_state", "loadout")
+
+		assert_equal(engine:wwise_state("music_game_state"), "loadout")
+	end)
+
 	it("does not force the zone for a mission context", function()
 		local engine, Suppression = load_suppression()
 		engine:set_state("music_zone", "zone_3")

@@ -54,7 +54,7 @@ Where the player is.
 | `mission` | The hub and missions, while none of the other values applies, and Spillway's wizard intro. |
 | `mission_board` | The Mission Terminal and the Expeditions Menu. |
 | `mission_ready` | Matchmaking, from choosing a mission until it starts. It replaces every other value. |
-| `loadout` | The mission preparation screen, and the screen that presents a Havoc reward. |
+| `loadout` | The mission preparation screen, and the reward screen at Dukane's Havoc Terminal. |
 | `mission_briefing` | The mission briefing. |
 | `mission_intro` | The cutscene that opens a mission, and the prologue's opening cutscene. |
 | `cinematic` | A story cutscene, or a cutscene video such as a debriefing. |
@@ -240,7 +240,7 @@ What each `music_game_state` value plays, by the dropdowns in Music per Situatio
 | `title` | The Title Screen music. |
 | `main_menu`, `character_creation` | The Character Select music. |
 | `mission`, `mission_board`, `mission_ready` | The situations of the hub and of missions, picked by the other groups. |
-| `loadout`, `loadout_ready` | The Mission Preparation music. |
+| `loadout`, `loadout_ready` | The Mission Preparation music, but the Hub music in the hub. |
 | `mission_briefing` | The Mission Briefing music. |
 | `loading`, `mission_loading` | The Loading music, wherever the loading screen leads. |
 | `mission_intro` | The Mission Intro music. |
@@ -249,7 +249,8 @@ What each `music_game_state` value plays, by the dropdowns in Music per Situatio
 | `cinematic`, `cinematic_pot` | The Cutscene music. |
 | `credits`, `game_start`, `mission_start`, `mission_outro`, `game_score` | The game's music, unless Menu takes over, since none of them has a situation of its own. |
 
-* The situations of the hub and of missions play only in `mission`, `mission_board`, and `mission_ready`. With no level loaded, `mission_board` and `mission_ready` play the Character Select music.
+* The situations of missions play only in `mission`, `mission_board`, and `mission_ready`. With no level loaded, `mission_board` and `mission_ready` play the Character Select music.
+* The game reports `loadout` in the hub on Havoc's reward screen, which is no preparation screen. The mod tells it apart by the `hub` zone, and the Hub music plays on.
 * The Cutscene music is the game's music unless Cutscene is set to Custom or Silence. The cutscenes that report another state play the situation of that state.
 
 ### Combat, hordes, and bosses
@@ -323,6 +324,7 @@ While a custom song or Silence plays, the mod silences:
 
 * `music_combat` and `expeditions_intensity`, which it always sets together.
 * The group that carries the context, as the table below lists. While Menu plays, that is the group of the situation underneath.
+* `music_game_state` in `hub` too, while Havoc's reward screen sets it to `loadout`.
 * `music_objective`, in every context that the README lists from the most urgent down.
 * Every event whose name contains `events/music/play_exploration`, which it stops as the event starts. One that starts while the mod is not silencing the game's music plays as usual.
 * The music events of cutscenes and the intro's stinger, as [Cutscene music](#cutscene-music) explains.

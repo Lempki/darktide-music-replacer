@@ -228,6 +228,19 @@ describe("context.lua areas", function()
 		assert_deep_equal(harness.changes, { "mission_preparation", "loading", "mission_briefing" })
 	end)
 
+	it("stays in the hub on Havoc's reward screen, which reports the preparation screen's state", function()
+		local harness = Harness.new()
+		harness:cold_start_to_hub()
+		harness:clear_changes()
+
+		harness:state("music_game_state", "loadout")
+		harness:wait(10)
+		harness:state("music_game_state", "mission")
+
+		assert_equal(harness:current(), "hub")
+		assert_deep_equal(harness.changes, {})
+	end)
+
 	-- The game sends a mission's zone partway through the briefing.
 	it("stays on mission_briefing through the briefing once the mission zone has arrived, then resolves mission_intro during the intro", function()
 		local harness = Harness.new()
