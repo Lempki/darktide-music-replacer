@@ -328,8 +328,8 @@ local function new_on_screen_message()
 end
 
 -- A stand-in for Mods.lua.io over `texts`, which maps a file's name in the audio folder to its whole text.
--- A file whose name is true in `read_only` cannot be written.
-local function new_audio_folder_io(texts, read_only)
+-- A file whose name is true in `read_only` cannot be written, and no file can while `folder_exists()` is false.
+local function new_audio_folder_io(texts, read_only, folder_exists)
 	local function name_of(path)
 		return path:sub(1, #AUDIO_FOLDER + 1) == AUDIO_FOLDER .. "/" and path:sub(#AUDIO_FOLDER + 2) or nil
 	end
@@ -350,6 +350,9 @@ local function new_audio_folder_io(texts, read_only)
 			if not name or read_only[name] then
 				return nil, "access denied"
 			end
+			if not folder_exists() then
+				return nil, "no such file or directory"
+			end
 			texts[name] = ""
 			return {
 				write = function(_, ...) texts[name] = texts[name] .. table.concat({ ... }) end,
@@ -364,6 +367,7 @@ end
 -- * `audio_files`: the mod's own files in the audio folder, such as settings.txt, by name, as their whole text.
 --   Without it the mod reaches no file, as Mods.lua.io is left out.
 -- * `read_only_files`: the names of those files that cannot be written, each true, which a spec can also change later.
+-- * `without_audio_folder`: the audio folder does not exist until the mod creates it, as after an install through Vortex.
 -- * `settings`: overrides of the mod's default settings, which every other setting reads as, as in the game.
 -- * `turned_off`: the mod starts turned off in the mod options, as DMF reports with on_disabled(true).
 -- * `audio_error`: Windows audio playback cannot start, for this reason.
@@ -393,6 +397,10 @@ function MainHarness.new(options)
 	-- Whether a line plays that the music lowers for, which dialogue() sets.
 	local dialogue_read = { is_playing = false }
 	local read_only_files = options.read_only_files or {}
+	local has_audio_folder = not options.without_audio_folder
+	local function audio_folder_exists()
+		return has_audio_folder
+	end
 	-- The next read the enemies stand-in returns, which fight() sets.
 	local enemy_read = {}
 
@@ -400,7 +408,7 @@ function MainHarness.new(options)
 		settings = settings,
 		metadata = { version = "0.0.0" },
 		missing = options.missing,
-		lua = options.audio_files and { io = new_audio_folder_io(options.audio_files, read_only_files) },
+		lua = options.audio_files and { io = new_audio_folder_io(options.audio_files, read_only_files, audio_folder_exists) },
 		modules = {
 			library = library,
 			playlist = new_playlist(),
@@ -442,7 +450,11 @@ function MainHarness.new(options)
 			native_ffi = {},
 			song_file = { init = noop },
 			media_decoder = { init = noop, shutdown = noop },
-			audio_folders = { init = noop },
+			audio_folders = {
+				init = noop,
+				available = function() return true end,
+				create = function(folder) has_audio_folder = has_audio_folder or folder == AUDIO_FOLDER end,
+			},
 			xaudio = { init = noop },
 			player = { init = noop },
 		},

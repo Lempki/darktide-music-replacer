@@ -5092,6 +5092,14 @@ describe("MusicReplacer.lua settings.txt at launch", function()
 		assert_equal(harness:logged("[settings] wrote settings.txt from the mod options"), true)
 	end)
 
+	it("writes settings.txt at the first launch after an install that left out the empty audio folder", function()
+		local audio_files = {}
+		local harness = in_hub(nil, { settings = { shuffle = false }, audio_files = audio_files, without_audio_folder = true })
+
+		assert_equal(harness:logged("[settings] could not write settings.txt"), false)
+		assert_equal(settings_lines(audio_files["settings.txt"]).shuffle, "shuffle = false")
+	end)
+
 	it("applies settings.txt to the mod options before anything reads them", function()
 		local audio_files = { ["settings.txt"] = "custom_music_volume = 40\nshuffle = false\n" }
 		local harness = in_hub(nil, { settings = { custom_music_volume = 80 }, audio_files = audio_files })

@@ -32,6 +32,7 @@ What changes for players in each release of Music Replacer. The format follows [
 * FLAC and AAC songs with a large cover image inside them now play. Before, the mod skipped them, since Windows does not open a `.flac` file with more than about 4 MB in front of its audio, or an `.aac` file with more than about 2 KB. The mod never changes your files.
 * `diagnostic.log` says why a skipped file cannot be played when the file is empty, a web page, or an Ogg or AIFF file with another format's name, such as an Ogg file named `.flac`.
 * A song now fades out right before its real end when Windows gives it a wrong length, as it does for FLAC files, `.aac` files, and some MP3 files with a variable bit rate. Before, such a song faded out too early or ended without its whole fade.
+* `settings.txt` is now written at the first launch after an install through Vortex too. Before, it was missing from the `audio` folder until the next launch or until you changed a setting.
 
 ## [1.5.0] - 2026-12-13
 

@@ -1930,6 +1930,10 @@ mod.on_all_mods_loaded = function()
 	SongFile.init(NativeFfi)
 	MediaDecoder.init(NativeFfi, SongFile)
 	AudioFolders.init(NativeFfi, MediaDecoder)
+	-- Vortex leaves out the archive's empty folders, so after an install the audio folder is missing, and the files below need it.
+	if AudioFolders.available() then
+		AudioFolders.create(Library.folder())
+	end
 	-- loudness.txt and removed.txt belong to the songs, so they live in the audio folder, and older ones move there first.
 	OldFiles.move({ "loudness.txt", "removed.txt" }, DiagnosticLog.folder(), Library.folder(), log)
 	-- DMF hands a mod no copy of its options, so SettingsFile gets them by loading them again.
