@@ -1317,7 +1317,7 @@ local function remove_playing_song()
 end
 
 -- The Remove from Rotation key: the first press asks, and a second press while the question shows removes the song.
--- The file stays on disk. Restore Removed Songs puts every removed song back.
+-- The file stays on disk. Restore All Removed Songs puts every removed song back.
 mod.remove_song = function()
 	if not has_song_to_control() then
 		say_no_song("remove song")
@@ -1424,7 +1424,7 @@ mod.raise_volume = function()
 	step_volume(VOLUME_STEP_PERCENT)
 end
 
--- The Restore Removed Songs button. Listing the folders again brings the songs back into every rotation.
+-- The Restore All Removed Songs button. Listing the folders again brings the songs back into every rotation.
 mod.restore_removed_songs = function()
 	local count = RemovedSongs.clear()
 	log(string.format("[control] restored %d removed song(s)", count))

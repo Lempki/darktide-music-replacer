@@ -681,7 +681,7 @@ local function resolve(mod)
 		local mode = mod:get("source_meat_grinder")
 		if mode == "situation" then
 			-- A stored situation the catalog no longer has resolves none, so the game's music plays.
-			-- A skipped one follows the mission instead, as with the Mission choice, so Skip means the same everywhere.
+			-- A skipped one follows the mission instead, as with Like a Mission, so Skip means the same everywhere.
 			local situation = mod:get("meat_grinder_situation")
 			if not MEAT_GRINDER_SITUATIONS[situation] then
 				return nil

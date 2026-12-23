@@ -83,8 +83,9 @@ local strings = {
 	},
 	resume_songs_tooltip = {
 		en = "Continues a song where it stopped when its situation comes back, such as Explore after a fight.\n\n" ..
-			"Explore, Combat, Mortis Trials Wave and Break, Expedition Combat, and Expedition Safe Room songs always do. " ..
+			"Explore, Combat, Mortis Trials Wave and Break, Expedition Combat, Expedition Safe Room, and Menu songs always do. " ..
 			"Horde, Boss Near, Boss, and Event songs do as long as that horde, boss fight, or event lasts. " ..
+			"Any song that a menu interrupts does once the menu closes. " ..
 			"Every mission and hub visit starts with fresh songs.",
 	},
 	fade_seconds = {
@@ -916,7 +917,7 @@ local strings = {
 	},
 	source_boss_tooltip = {
 		en = source_tooltip("in a boss fight, from the moment the boss's HP bar shows until the boss is gone", nil,
-			"Horde, Combat, or Explore, whichever is going on, plays through boss fights"),
+			"Boss Near, Horde, Combat, or Explore, whichever is going on, plays through boss fights"),
 	},
 	source_event = {
 		en = "Event",

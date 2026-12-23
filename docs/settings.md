@@ -113,6 +113,7 @@ Some fades differ:
 * A song shorter than two fades fades in over its first half and out over its second.
 * A song that gives way to silence fades out over the Fade Length, with nothing coming in.
 * A song that gives way to the game's music always fades out over half a second.
+* When Windows gives a song a wrong length, a fade longer than 4 seconds starts by that length, and moves to the song's real end in its last 4 seconds.
 
 ## Playback Controls
 

@@ -217,6 +217,7 @@ A mission's circumstance is the condition that the Mission Terminal shows for it
 
 * A mission has one of these names at a time. When Hunting Grounds comes together with Power Supply Interruption, Pox Gas, or Inferno, the other one's name applies. So Hunting Grounds (Power Supply Interruption) is `darkness_01`.
 * A live event's mission has the name of the condition it comes with. For example, Cartel's Favours is `ventilation_purge_01`, since its missions have Pox Gas.
+* A Maelstrom mission has several conditions at once. It has a name only when one of them is Power Supply Interruption, Ventilation Purge, or Pox Gas, and the name is that condition's.
 * Some conditions in Expeditions have the name `darkness_01` or `dawn_01`.
 * Some circumstances have no name, such as Shock Troop Gauntlet and Hi-Intensity Engagement Zone, so no folder applies to them.
 * With Debug Overlay on, the Looks for row shows the name that applies.
@@ -261,18 +262,11 @@ Both Operations end with an `escape_event`, the same kind every mission's escape
 
 | Cutscene | Folder name |
 |---|---|
-| The story cutscenes | `cutscene_2` to `cutscene_10`, and `cutscene_5_hub` |
+| The story cutscenes | `cutscene_2` to `cutscene_5`, `cutscene_5_hub`, `cutscene_7`, and `cutscene_9` |
 | The scene before the final fight with the Twins | `traitor_captain_intro` |
 | The Path of Trust | `path_of_trust_01` to `path_of_trust_09` |
 
-These play on your first visits to places in the Mourningstar:
-
-* `hub_location_intro_barber`.
-* `hub_location_intro_contracts`.
-* `hub_location_intro_crafting`.
-* `hub_location_intro_gun_shop`.
-* `hub_location_intro_mission_board`.
-* `hub_location_intro_training_grounds`.
+A cutscene video, such as a debriefing or the first visit to a vendor, has no name of its own, so it plays the `cutscene` folder itself.
 
 ## Menus
 

@@ -37,7 +37,7 @@ Everything below is optional detail.
 | …hear combat music in more fights, or only in bigger ones. | Change Combat Enemies or Combat Distance in the Combat Music group, 3 enemies within 30 m by default. |
 | …hear boss music only once the fight starts. | Set Boss Near to Skip under Music per Situation. Your `boss` songs then start with the boss's HP bar. |
 | …hear boss music sooner or later as a boss comes near. | Change Boss Distance in the Boss Music group, 80 m by default. |
-| …hear no boss music, only what plays around it. | Set Boss to Skip under Music per Situation. Skip works for the other mission situations too, as [Choosing what plays](#choosing-what-plays) lists. |
+| …hear no boss music, only what plays around it. | Set Boss and Boss Near to Skip under Music per Situation. Skip works for the other mission situations too, as [Choosing what plays](#choosing-what-plays) lists. |
 | …hear my own music in cutscenes. | Put songs into `cutscene` and set Cutscene to Custom under Music per Situation, since cutscenes keep the game's music by default. |
 | …hear my own music in menus, or at one vendor. | Put songs into `menu` for every menu, or into a folder named after the menu inside it, such as `menu\vendor_menu\` for every vendor or `menu\crafting_view\` for the Shrine of the Omnissiah alone. [Menus](docs/override-folders.md#menus) lists the names. |
 | …find out which folder plays right now. | Turn on Debug Overlay in the mod options, or bind Toggle Debug Overlay to show it with a key. It shows the folder that plays, and the override names the moment looks for. |
@@ -224,7 +224,7 @@ The settings are in the in-game mod options under Music Replacer, in twelve grou
 
 ## Override folders
 
-Override folders are optional and for advanced use. A folder can hold folders of its own, which play for a moment inside its situation, such as a kind of boss or the score screen, for a mission, or for a game mode. They are explained in [docs/override-folders.md](docs/override-folders.md).
+Override folders are optional and for advanced use. A folder can hold folders of its own, which play for a moment inside its situation, such as a kind of boss or the score screen, for a mission, its circumstance, or a game mode. They are explained in [docs/override-folders.md](docs/override-folders.md).
 
 ## Share your setup
 
@@ -279,7 +279,7 @@ Fixes for common problems are in [docs/troubleshooting.md](docs/troubleshooting.
 
 * For players:
   * [Settings](docs/settings.md): every setting and its default.
-  * [Override folders](docs/override-folders.md): songs for a moment inside a situation, such as a kind of boss or the score screen, for a mission, or for a game mode.
+  * [Override folders](docs/override-folders.md): songs for a moment inside a situation, such as a kind of boss or the score screen, for a mission, its circumstance, or a game mode.
   * [Debug overlay](docs/debug-overlay.md): what each row of the overlay on the screen means.
   * [Troubleshooting](docs/troubleshooting.md): fixes for common problems, reporting one, and the files the mod writes.
 * For reading `diagnostic.log`:

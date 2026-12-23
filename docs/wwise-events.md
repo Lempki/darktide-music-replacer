@@ -58,7 +58,7 @@ Where the player is.
 | `mission_briefing` | The mission briefing. |
 | `mission_intro` | The cutscene that opens a mission, and the prologue's opening cutscene. |
 | `cinematic` | A story cutscene, or a cutscene video such as a debriefing. |
-| `cinematic_pot`\* | The hub's own cutscenes, such as Path of Trust and the hub location intros, and some cutscene videos. |
+| `cinematic_pot`\* | The hub's own cutscenes, such as Path of Trust, and some cutscene videos, such as those on first visits in the Mourningstar. |
 | `victory`, `defeat` | The end of a mission, with its closing cutscene. |
 | `game_score_win`, `game_score_lose` | The score screen. |
 | `game_score` | Never on its own. The game starts from it on the score screen, and replaces it with `game_score_win`, `game_score_lose`, or `None` before Wwise gets it. |
@@ -475,7 +475,7 @@ The mod reads the bosses in the level 4 times a second. The log gives each boss 
 * The target is `you`, `a teammate`, `a bot`, another enemy's breed, `nobody`, or `unknown` when the game sends none for it.
 * On a `near` line, `which does not count as a boss by its setting` follows for a captain, daemonhost, or weakened monstrosity whose setting is off.
 * On a `near` line for a lord, such as Rodin Karnak, `a lord, for which the game reports no boss while it lives` follows instead.
-* On a `boss_encounter_start` line, `weakened` follows for a weakened monstrosity. A breed that counts as a boss names the `boss` override folder.
+* On a `boss_encounter_start` line, `weakened` follows for a boss with less health than normal. A breed that counts as a boss names the `boss` override folder.
 * The `boss_encounter_end` line shows for a boss whose window never opened too. After a death, it can come a few seconds after the `gone` line.
 
 ### Dialogue, voice chat, and spectating

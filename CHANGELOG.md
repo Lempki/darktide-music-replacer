@@ -17,7 +17,6 @@ What changes for players in each release of Music Replacer. The format follows [
 
 * Lower for Dialogue lowers your songs in the mission briefing and on the vendors' screens too. Before, the lines there did not lower the music.
 * The game's own music no longer plays for a moment before your songs or Silence take over, such as on a loading screen, in the mission briefing, at Victory, or when an event, a horde, or a boss starts. The intro's stinger and a cutscene's music no longer do either. With Hub set to Vanilla, a loading screen with your songs now starts with up to 3 seconds without music. In a folder that mixes songs with a Vanilla marker, the game's music still plays until the pick is made.
-* The list of override folder names now has the circumstance names, event kinds, and menu screens that were missing or wrong.
 * A circumstance folder inside `victory` or `defeat`, such as `victory\darkness_01\`, keeps playing on the score screen. Before, the mod stopped looking for the circumstance once the score screen opened.
 * A cutscene that plays as a video, such as a debriefing after a mission, no longer counts as an open menu. Cutscene plays through it as you set it, and Lower for Menus leaves its songs at full volume. Before, Menu took over when it had songs or was set to Vanilla or Silence.
 * Lower for Dialogue lowers your songs for the voices in cutscene videos too, such as the debriefings after a mission. Before, the lines there did not lower the music.
