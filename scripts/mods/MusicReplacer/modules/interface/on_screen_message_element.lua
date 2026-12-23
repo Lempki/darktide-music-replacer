@@ -1,6 +1,6 @@
 -- The constant UI element that draws the on-screen message in a corner of the screen.
 -- on_screen_message.lua adds and removes it, and times the lines it draws and where each one is.
--- The newest line sits at the corner, and the previous one beside it, away from the corner and smaller.
+-- One line sits at the corner, and the previous one beside it, away from the corner and smaller.
 -- A line is drawn at its own opacity, size, and place every frame, so a pushed line slides and shrinks into the previous line's place.
 -- Each line has a backdrop like the debug overlay's, which fits its text and fades out toward the middle of the screen.
 
@@ -18,7 +18,7 @@ local LINE_HEIGHT = 20.4
 local BACKDROP_PADDING = 3.4
 local FADE_WIDTH = 68
 
--- The space between the newest line's backdrop and the previous line's, none, so the two backdrops read as one block.
+-- The space between the corner line's backdrop and the previous line's, none, so the two backdrops read as one block.
 local LINE_GAP = 0
 local FONT_TYPE = "proxima_nova_medium"
 
@@ -212,7 +212,7 @@ return function(OnScreenMessage, Fonts)
 
 	-- Sizes and places the line at `index`, with `text` at `opacity`, a share, at `place`, 0 at the corner and 1 in the previous line's place.
 	-- It is drawn in the color of its `kind`, whose alpha the opacity scales.
-	-- A line in the previous line's place sits right beyond the newest line's backdrop, so the two never overlap.
+	-- A line in the previous line's place sits right beyond the corner line's backdrop, so the two never overlap.
 	function Element:_place_line(ui_renderer, index, text, opacity, place, kind)
 		local style = self._widgets_by_name.message.style
 		local placement = self._placement
@@ -220,8 +220,8 @@ return function(OnScreenMessage, Fonts)
 		local s = self._scale * line_scale
 		local padding = BACKDROP_PADDING * s
 
-		local newest_box_height = math.ceil(LINE_HEIGHT * self._scale + 2 * BACKDROP_PADDING * self._scale)
-		local away = place * (newest_box_height + LINE_GAP * self._scale)
+		local corner_box_height = math.ceil(LINE_HEIGHT * self._scale + 2 * BACKDROP_PADDING * self._scale)
+		local away = place * (corner_box_height + LINE_GAP * self._scale)
 		local x = placement.x
 		local y = placement.y + placement.toward_y * away
 

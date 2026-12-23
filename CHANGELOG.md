@@ -11,7 +11,7 @@ What changes for players in each release of Music Replacer. The format follows [
 * Vanilla Music Volume, in the Volume group, sets how loud the game's own music plays whenever it plays, from 0% to 100% of the game's music volume slider. It is 100% by default, so the game's music plays as before.
 * `havoc` override folders now apply on the preparation screen and through the whole briefing, as `expeditions` and `mortis_trials` folders do. So `mission_preparation\havoc\` plays on Havoc's preparation screen, and `mission_briefing\havoc\` from the start of the briefing. Before, they applied only once the mission had loaded, seconds before the briefing ended.
 * Override folders named after a mission's circumstance, such as `mission_preparation\darkness_01\` and `mission_briefing\darkness_01\` for Power Supply Interruption, now apply on the preparation screen and through the whole briefing too.
-* A red message now says when a game update has removed something the mod relies on, and `diagnostic.log` names what is gone. The rest of the mod keeps working.
+* An error message now says when a game update has removed something the mod relies on, and `diagnostic.log` names what is gone. The rest of the mod keeps working.
 
 ### Fixes
 
@@ -25,6 +25,7 @@ What changes for players in each release of Music Replacer. The format follows [
 * Boss Near no longer plays for Rodin Karnak in Spillway, since the game reports no boss while he is alive. Boss already left him out. Before, Boss Near played while he was within Boss Distance and no more urgent situation played, such as with Event set to Skip, or for a moment after his event ended.
 * With Boss Music for Daemonhosts on, Havoc's ritual daemonhost plays Boss from its HP bar until the game reports it gone, as the other daemonhosts do. Before, it had only Boss Near, while it was within Daemonhost Distance.
 * Hub plays on through the reward screen at Dukane's Havoc Terminal, which shows a change of your Havoc rank or charges, or your weekly rewards. Before, the Mission Preparation song played there, since the game reports the preparation screen.
+* An error message, red by default, keeps its place in the corner and stays for twice the Message Duration, and other messages show beside it. Before, the messages that followed it pushed it away, at launch within about a second.
 
 ## [1.5.0] - 2026-12-13
 

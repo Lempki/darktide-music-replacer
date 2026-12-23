@@ -1,6 +1,7 @@
 -- The short on-screen message, such as a playback key's: a line that fades in, holds, and fades out.
 -- A new message pushes the one showing away from the corner, where it shrinks to the previous line's size and keeps its own timer.
 -- A message pushed out of the previous line's place fades out there, so the text never jumps or flickers.
+-- An error is the exception: it keeps the corner until its time is up, and the messages after it show in the previous line's place.
 -- It shows while For Key Presses, For Song Changes, For Notices, or For Errors is on, which all are by default.
 --
 -- The lines are drawn by an element in the game's constant UI, which constant_element_slot.lua keeps there.
@@ -39,10 +40,13 @@ local ELLIPSIS = "…"
 -- One character of UTF-8 text: a lead byte and its continuation bytes, so a cut never splits a character such as a Japanese one.
 local CHARACTER_PATTERN = "[%z\1-\127\194-\244][\128-\191]*"
 
+-- How many times as long as another message an error holds, so there is time to notice it and read it.
+local ERROR_HOLD_FACTOR = 2
+
 -- Keys pressed in quick succession leave several lines leaving at once. Past this many, the faintest goes.
 local MAX_LEAVING = 2
 
--- The most lines that show at once, so the element knows how many to draw: those leaving, the previous, and the newest.
+-- The most lines that show at once, so the element knows how many to draw: those leaving, the previous line, and the one at the corner.
 OnScreenMessage.MAX_LINES = MAX_LEAVING + 2
 
 -- The Message Color setting's default, as ARGB: a muted grey at 85% opacity.
@@ -98,13 +102,18 @@ local look = {
 }
 
 -- A message: its text, its kind, its opacity as a share, its phase, and the seconds left of its hold.
--- Its phase is "wait" while the line it pushed slides away, then "in", "hold", and "out".
+-- Its phase is "wait" while the line it pushed slides or fades away, then "in", "hold", and "out".
 
--- The newest message, at the corner, or nil.
+-- The message at the corner, or nil: the newest one, or an error whose time is not up.
 local current = nil
 
--- The message before it, or nil, with `push`, how far it has slid from the corner into the previous line's place, as a share.
+-- The message in the previous line's place, or nil: the one before the newest, or the newest one while an error keeps the corner.
+-- Its `push` is how far it has slid there from the corner, as a share.
 local previous = nil
+
+-- The texts of the errors that came while another one kept the corner, oldest first.
+-- Each shows once the one before it is gone.
+local waiting_errors = {}
 
 -- The messages pushed out of the previous line's place, oldest first, each with its text, kind, and opacity, fading out where they were.
 local leaving = {}
@@ -121,7 +130,87 @@ local function drop_faintest()
 	table.remove(leaving, faintest)
 end
 
--- Shows `text` at the corner, pushing the message there into the previous line's place.
+-- A message of `kind` that starts now, after waiting `wait_seconds` for the line it replaces to leave.
+local function new_message(text, kind, name, wait_seconds)
+	local is_waiting = wait_seconds > 0
+	return {
+		text = text,
+		kind = kind,
+		name = kind == "message" and name or nil,
+		opacity = 0,
+		phase = is_waiting and "wait" or "in",
+		wait_left = wait_seconds,
+		fade_in_seconds = is_waiting and PUSH_SECONDS or FADE_IN_SECONDS,
+	}
+end
+
+local function is_showing(message, text, kind)
+	return message ~= nil and message.text == text and message.kind == kind
+end
+
+-- Starts the hold of `message` over, fading it back in from the opacity it has.
+local function hold_again(message)
+	if message.phase ~= "wait" then
+		message.phase = "in"
+		message.fade_in_seconds = FADE_IN_SECONDS
+	end
+end
+
+-- Lets the previous line fade out where it is, so another can take its place.
+local function release_previous()
+	if not previous then
+		return
+	end
+	leaving[#leaving + 1] = { text = previous.text, kind = previous.kind, name = previous.name, opacity = previous.opacity }
+	if #leaving > MAX_LEAVING then
+		drop_faintest()
+	end
+	previous = nil
+end
+
+-- Shows a message at the corner, pushing the one there into the previous line's place.
+local function show_at_corner(text, kind, name)
+	local wait_seconds = 0
+	if current then
+		release_previous()
+		previous = current
+		previous.push = 0
+		wait_seconds = PUSH_SECONDS
+	end
+	current = new_message(text, kind, name, wait_seconds)
+end
+
+-- Shows a message in the previous line's place, while an error keeps the corner.
+local function show_beside_error(text, kind, name)
+	if is_showing(previous, text, kind) then
+		hold_again(previous)
+		return
+	end
+	local wait_seconds = previous and PUSH_SECONDS or 0
+	release_previous()
+	previous = new_message(text, kind, name, wait_seconds)
+	previous.push = 1
+end
+
+-- Shows an error at the corner, or once the errors before it are gone.
+-- One that already shows or waits is left as it is, so a fault that keeps repeating never holds the corner for longer.
+local function show_error(text)
+	if not (current and current.kind == "error") then
+		show_at_corner(text, "error")
+		return
+	end
+	if current.text == text then
+		return
+	end
+	for _, waiting_text in ipairs(waiting_errors) do
+		if waiting_text == text then
+			return
+		end
+	end
+	waiting_errors[#waiting_errors + 1] = text
+end
+
+-- Shows `text` at the corner, or beside the error there.
 -- `kind` sets the color it is drawn in, and is "message" unless told otherwise.
 -- `name`, if given, is where a song's name sits in a message's text, as { first, last } byte positions.
 -- The message's own words around it are drawn in a darker shade, so the name stands out.
@@ -134,41 +223,20 @@ function OnScreenMessage.show(text, kind, name)
 		return
 	end
 
-	if current and current.text == text and current.kind == kind then
-		if current.phase ~= "wait" then
-			current.phase = "in"
-			current.fade_in_seconds = FADE_IN_SECONDS
-		end
-		return
+	if kind == "error" then
+		show_error(text)
+	elseif current and current.kind == "error" then
+		show_beside_error(text, kind, name)
+	elseif is_showing(current, text, kind) then
+		hold_again(current)
+	elseif not current and is_showing(previous, text, kind) then
+		hold_again(previous)
+	else
+		show_at_corner(text, kind, name)
 	end
-
-	local fade_in_seconds = FADE_IN_SECONDS
-	local wait_seconds = 0
-	if current then
-		if previous then
-			leaving[#leaving + 1] = { text = previous.text, kind = previous.kind, name = previous.name, opacity = previous.opacity }
-			if #leaving > MAX_LEAVING then
-				drop_faintest()
-			end
-		end
-		previous = current
-		previous.push = 0
-		fade_in_seconds = PUSH_SECONDS
-		wait_seconds = PUSH_SECONDS
-	end
-
-	current = {
-		text = text,
-		kind = kind,
-		name = kind == "message" and name or nil,
-		opacity = 0,
-		phase = wait_seconds > 0 and "wait" or "in",
-		wait_left = wait_seconds,
-		fade_in_seconds = fade_in_seconds,
-	}
 end
 
--- How long a message shown now stays on screen: its fade in, the Message Duration, and the Message Fade Out.
+-- How long a message shown now stays on screen, unless it is an error: its fade in, the Message Duration, and the Message Fade Out.
 -- A message that pushes another first waits for the push, so the longer of the two starts counts.
 -- It holds while the messages are turned off too, for what a message would stand for.
 function OnScreenMessage.seconds_shown()
@@ -197,7 +265,7 @@ local function advance_message(message, dt)
 			else
 				message.opacity = 1
 				message.phase = "hold"
-				message.hold_left = hold_seconds
+				message.hold_left = hold_seconds * (message.kind == "error" and ERROR_HOLD_FACTOR or 1)
 				seconds = seconds - needed
 			end
 		elseif message.phase == "hold" then
@@ -238,14 +306,17 @@ function OnScreenMessage.advance(dt)
 	if current then
 		current = advance_message(current, dt)
 	end
+	if not current and waiting_errors[1] then
+		show_at_corner(table.remove(waiting_errors, 1), "error")
+	end
 end
 
--- How many lines show now: those leaving, the previous, and the newest.
+-- How many lines show now: those leaving, the previous line, and the one at the corner.
 function OnScreenMessage.line_count()
 	return #leaving + (previous and 1 or 0) + (current and 1 or 0)
 end
 
--- The line at `index`, oldest first, so the newest is drawn last, on top.
+-- The line at `index`: those leaving, oldest first, then the previous line, then the one at the corner, which is drawn last, on top.
 -- Returns its text, its opacity as a share, its place, its kind, and where a song's name sits in its text, or nil.
 -- Its place is 0 at the corner, 1 in the previous line's place, and the share of the way between while it slides.
 function OnScreenMessage.line(index)
@@ -356,8 +427,12 @@ end
 
 -- Sets whether notices and errors show, from `kinds.notice` and `kinds.error`.
 -- A kind turned off is still logged when shown.
+-- Turning errors off also drops those that wait to show.
 function OnScreenMessage.set_shown_kinds(kinds)
 	shown_kinds = { message = true, notice = kinds.notice == true, error = kinds.error == true }
+	if not shown_kinds.error then
+		waiting_errors = {}
+	end
 end
 
 -- Sets how long a message stays at full opacity, and how long it then takes to fade out, both in seconds.
@@ -438,6 +513,7 @@ function OnScreenMessage.set_enabled(on, new_look)
 		current = nil
 		previous = nil
 		leaving = {}
+		waiting_errors = {}
 		slot:remove()
 		return
 	end

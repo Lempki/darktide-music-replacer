@@ -486,7 +486,7 @@ local strings = {
 		en = "Message Duration",
 	},
 	message_seconds_tooltip = {
-		en = "How long a message stays at full opacity before it fades out.\n\n" ..
+		en = "How long a message stays at full opacity before it fades out. An error message stays twice as long.\n\n" ..
 			"With " .. highlight("Message Fade Out") .. ", it also sets how long a second press of " .. highlight("Remove from Rotation") .. " counts, even with " .. highlight("For Key Presses") .. " off.",
 	},
 	message_fade_out_seconds = {

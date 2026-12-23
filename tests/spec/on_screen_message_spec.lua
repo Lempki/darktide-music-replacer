@@ -391,11 +391,11 @@ describe("on_screen_message.lua kinds", function()
 	it("keeps each line's kind as it is pushed aside and pushed out", function()
 		local OnScreenMessage = load_on_screen_message()
 
-		OnScreenMessage.show("Could not play", "error")
 		OnScreenMessage.show("42 songs", "notice")
 		OnScreenMessage.show("Next")
+		OnScreenMessage.show("41 songs", "notice")
 
-		assert_deep_equal(kinds_of(OnScreenMessage), { "error", "notice", "message" })
+		assert_deep_equal(kinds_of(OnScreenMessage), { "notice", "message", "notice" })
 	end)
 
 	it("pushes the same text aside when it shows again as another kind", function()
@@ -436,14 +436,175 @@ describe("on_screen_message.lua kinds", function()
 		OnScreenMessage.show("Could not play", "error")
 		OnScreenMessage.show("Next")
 
-		assert_deep_equal(kinds_of(OnScreenMessage), { "error", "message" })
+		assert_deep_equal(kinds_of(OnScreenMessage), { "message", "error" })
 		assert_equal(logged[1], "[on-screen message] notice: 42 songs")
 
 		OnScreenMessage.set_shown_kinds({ notice = true, error = false })
 		OnScreenMessage.show("Could not open", "error")
 		OnScreenMessage.show("41 songs", "notice")
 
-		assert_deep_equal(kinds_of(OnScreenMessage), { "error", "message", "notice" })
+		assert_deep_equal(kinds_of(OnScreenMessage), { "message", "notice", "error" })
+	end)
+end)
+
+describe("on_screen_message.lua errors", function()
+	it("holds an error for twice as long as another message", function()
+		local OnScreenMessage = load_on_screen_message()
+		OnScreenMessage.set_timing(3, 1)
+
+		OnScreenMessage.show("Could not play", "error")
+		OnScreenMessage.advance(0.4)
+		OnScreenMessage.advance(6)
+		assert_lines(OnScreenMessage, { { "Could not play", 1, 0 } })
+
+		OnScreenMessage.advance(0.5)
+		assert_lines(OnScreenMessage, { { "Could not play", 0.5, 0 } })
+
+		OnScreenMessage.advance(0.5)
+		assert_equal(OnScreenMessage.line_count(), 0)
+	end)
+
+	it("pushes another message aside for an error, as for any newer message", function()
+		local OnScreenMessage = load_on_screen_message()
+
+		OnScreenMessage.show("Next")
+		OnScreenMessage.advance(0.4)
+		OnScreenMessage.show("Could not play", "error")
+		assert_lines(OnScreenMessage, { { "Next", 1, 0 }, { "Could not play", 0, 0 } })
+
+		OnScreenMessage.advance(0.6)
+		assert_lines(OnScreenMessage, { { "Next", 1, 1 }, { "Could not play", 1, 0 } })
+	end)
+
+	it("keeps an error at the corner while newer messages show in the previous line's place and replace only each other", function()
+		local OnScreenMessage = load_on_screen_message()
+
+		OnScreenMessage.show("Could not play", "error")
+		OnScreenMessage.show("Now playing: a.mp3")
+		assert_lines(OnScreenMessage, { { "Now playing: a.mp3", 0, 1 }, { "Could not play", 0, 0 } })
+
+		OnScreenMessage.advance(0.4)
+		assert_lines(OnScreenMessage, { { "Now playing: a.mp3", 1, 1 }, { "Could not play", 1, 0 } })
+
+		-- The new message waits while the one it replaces fades out where it is.
+		OnScreenMessage.show("42 songs", "notice")
+		OnScreenMessage.advance(0.15)
+		assert_lines(OnScreenMessage, { { "Now playing: a.mp3", 0.5, 1 }, { "42 songs", 0, 1 }, { "Could not play", 1, 0 } })
+
+		OnScreenMessage.advance(0.15)
+		assert_lines(OnScreenMessage, { { "42 songs", 0, 1 }, { "Could not play", 1, 0 } })
+
+		OnScreenMessage.advance(0.3)
+		assert_lines(OnScreenMessage, { { "42 songs", 1, 1 }, { "Could not play", 1, 0 } })
+	end)
+
+	it("starts the hold over when the text beside an error shows again", function()
+		local OnScreenMessage = load_on_screen_message()
+
+		OnScreenMessage.show("Could not play", "error")
+		OnScreenMessage.show("Paused")
+		OnScreenMessage.advance(0.4)
+		OnScreenMessage.advance(3)
+		OnScreenMessage.show("Paused")
+		assert_lines(OnScreenMessage, { { "Paused", 1, 1 }, { "Could not play", 1, 0 } })
+
+		OnScreenMessage.advance(4)
+		assert_lines(OnScreenMessage, { { "Paused", 1, 1 }, { "Could not play", 1, 0 } })
+	end)
+
+	it("gives the corner back to the next message once an error is gone, leaving the message beside it in place", function()
+		local OnScreenMessage = load_on_screen_message()
+
+		OnScreenMessage.show("Could not play", "error")
+		OnScreenMessage.advance(8.4)
+		OnScreenMessage.show("Next")
+		OnScreenMessage.advance(1)
+		assert_lines(OnScreenMessage, { { "Next", 1, 1 } })
+
+		OnScreenMessage.show("Pause")
+		OnScreenMessage.advance(0.4)
+		assert_lines(OnScreenMessage, { { "Next", 1, 1 }, { "Pause", 1, 0 } })
+	end)
+
+	it("keeps the line of the same text shown again after the error it showed beside is gone", function()
+		local OnScreenMessage = load_on_screen_message()
+
+		OnScreenMessage.show("Could not play", "error")
+		OnScreenMessage.advance(8.4)
+		OnScreenMessage.show("Paused")
+		OnScreenMessage.advance(1)
+		OnScreenMessage.show("Paused")
+		OnScreenMessage.advance(4)
+
+		assert_lines(OnScreenMessage, { { "Paused", 1, 1 } })
+	end)
+
+	it("shows errors that come together one after another, each for its whole time", function()
+		local OnScreenMessage = load_on_screen_message()
+
+		OnScreenMessage.show("A", "error")
+		OnScreenMessage.show("B", "error")
+		OnScreenMessage.show("C", "error")
+		OnScreenMessage.advance(8.4)
+		assert_lines(OnScreenMessage, { { "A", 1, 0 } })
+
+		OnScreenMessage.advance(1)
+		assert_lines(OnScreenMessage, { { "B", 0, 0 } })
+
+		OnScreenMessage.advance(8.4)
+		assert_lines(OnScreenMessage, { { "B", 1, 0 } })
+
+		OnScreenMessage.advance(1)
+		OnScreenMessage.advance(0.4)
+		assert_lines(OnScreenMessage, { { "C", 1, 0 } })
+
+		OnScreenMessage.advance(9)
+		assert_equal(OnScreenMessage.line_count(), 0)
+	end)
+
+	it("shows an error that repeats while it shows or waits only once, without holding it for longer", function()
+		local OnScreenMessage = load_on_screen_message()
+
+		OnScreenMessage.show("A", "error")
+		OnScreenMessage.show("B", "error")
+		OnScreenMessage.show("B", "error")
+		OnScreenMessage.advance(5)
+		OnScreenMessage.show("A", "error")
+		OnScreenMessage.advance(4.4)
+		assert_lines(OnScreenMessage, { { "B", 0, 0 } })
+
+		OnScreenMessage.advance(9.4)
+		assert_equal(OnScreenMessage.line_count(), 0)
+	end)
+
+	it("forgets the errors that wait once errors or all messages are turned off", function()
+		local OnScreenMessage = load_on_screen_message()
+
+		OnScreenMessage.show("A", "error")
+		OnScreenMessage.show("B", "error")
+		OnScreenMessage.set_shown_kinds({ notice = true, error = false })
+		OnScreenMessage.advance(9.4)
+		assert_equal(OnScreenMessage.line_count(), 0)
+
+		OnScreenMessage.set_shown_kinds({ notice = true, error = true })
+		OnScreenMessage.show("A", "error")
+		OnScreenMessage.show("B", "error")
+		OnScreenMessage.set_enabled(false)
+		OnScreenMessage.set_enabled(true)
+		OnScreenMessage.advance(0.1)
+		assert_equal(OnScreenMessage.line_count(), 0)
+	end)
+
+	it("never shows more lines than the element draws", function()
+		local OnScreenMessage = load_on_screen_message()
+
+		OnScreenMessage.show("Next")
+		OnScreenMessage.show("Could not play", "error")
+		for press = 1, 10 do
+			OnScreenMessage.show("Press " .. press)
+			OnScreenMessage.advance(0.05)
+			assert_equal(OnScreenMessage.line_count() <= OnScreenMessage.MAX_LINES, true)
+		end
 	end)
 end)
 

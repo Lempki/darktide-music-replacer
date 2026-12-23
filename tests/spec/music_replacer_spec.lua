@@ -2065,6 +2065,34 @@ describe("MusicReplacer.lua on-screen messages", function()
 		assert_equal(harness.on_screen_message.kinds[#harness.on_screen_message.kinds], "error")
 	end)
 
+	it("show one error per launch when the mod keeps failing to follow the game, and log each failure", function()
+		local harness = in_hub()
+		-- The listener for a change of situation starts by logging it, so a log that refuses that line makes the listener fail.
+		setmetatable(harness.lines, {
+			__newindex = function(lines, index, line)
+				if line:find("^%[context%] .+ %-> ") then
+					error("no such situation")
+				end
+				rawset(lines, index, line)
+			end,
+		})
+
+		harness:leave_hub()
+		harness:enter_mission("lm_cooling", "zone_3")
+		harness:settle()
+
+		local shown = 0
+		for _, text in ipairs(harness.on_screen_message.shown) do
+			shown = shown + (text == "<error_game_change>" and 1 or 0)
+		end
+		local logged = 0
+		for _, line in ipairs(harness.lines) do
+			logged = logged + (line:find("could not switch the music for a change in the game", 1, true) and 1 or 0)
+		end
+		assert_equal(shown, 1)
+		assert_equal(logged > 1, true)
+	end)
+
 	it("show no error at startup when playback and the log both work", function()
 		local harness = in_hub()
 

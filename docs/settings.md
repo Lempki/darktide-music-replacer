@@ -372,7 +372,7 @@ A message is one line of text on a backdrop in a corner of the screen. The messa
 | [For Song Changes](#for-song-changes) | On | | Shows `Now playing:` and the song's name when one of your songs starts by itself. |
 | [For Notices](#for-notices) | On | | Shows a message when there is something you need to know. |
 | For Errors | On | | Shows a message when something goes wrong, such as Windows audio playback failing to start. |
-| Message Duration | 4 seconds | 1 to 10 seconds | How long a message stays at full opacity before it fades out. |
+| Message Duration | 4 seconds | 1 to 10 seconds | How long a message stays at full opacity before it fades out. An error message stays twice as long. |
 | Message Fade Out | 1 second | 0 to 3 seconds | How long a message takes to fade out. |
 | [Look](#look) | Default | Default or Custom | Keeps the default look, or shows the settings to change it. |
 
@@ -436,11 +436,16 @@ A message fades in over 0.4 seconds, stays for the Message Duration, and fades o
 
 The pushed message keeps its own Message Duration, so it fades out when it would have, and the two lines show together only while messages come close together. A message pushed out of that second place fades out there over 0.3 seconds, so pressing keys quickly never makes the text flicker.
 
+An error message, red by default, works differently, so there is time to notice it and read it:
+
+* It keeps the corner until its time is up. Messages that come meanwhile show in the smaller second place and replace only each other.
+* Error messages that come together show one after another.
+
 The text itself follows three rules:
 
 * A message that names a song, such as `Now playing: Song.mp3`, draws its own words in a darker shade of Message Color, so the song's name stands out.
 * A message wider than a third of the screen, such as one with a long song name, is cut there and ends with `…`.
-* The same message again, such as a second Restart Song press's, keeps its line and stays another Message Duration.
+* The same message again, such as a second Restart Song press's, keeps its line and stays another Message Duration, unless it is an error message.
 
 ## Music per Situation
 

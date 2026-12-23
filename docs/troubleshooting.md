@@ -123,7 +123,7 @@ The mod options keep your changes meanwhile, also after a restart. Only a copy o
 
 ### "The music could not follow a change in the game"
 
-Report it with your log files, as [Reporting a problem](#reporting-a-problem) says. A part of the mod failed as the game changed, and `diagnostic.log` has the error.
+Report it with your log files, as [Reporting a problem](#reporting-a-problem) says. A part of the mod failed as the game changed, and `diagnostic.log` has the error. The message shows once per launch, and the log has each time it happened.
 
 ### "The game no longer has something this mod relies on"
 

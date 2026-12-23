@@ -1710,7 +1710,16 @@ Context.on_state_change(function(group_name, new_state)
 		Hordes.on_event_end()
 	end
 end)
-Context.on_failure(function() Messages.show_error("error_game_change") end)
+
+-- The same fault can repeat with each of the game's changes, so the player is told once per launch.
+-- Each one is still logged with its error.
+local has_shown_game_change_failure = false
+Context.on_failure(function()
+	if not has_shown_game_change_failure then
+		has_shown_game_change_failure = true
+		Messages.show_error("error_game_change")
+	end
+end)
 Context.init(mod, GameCheck.hook, log_detail, log)
 Context.set_borrowing(borrows_folders)
 Context.set_has_songs(has_songs)
