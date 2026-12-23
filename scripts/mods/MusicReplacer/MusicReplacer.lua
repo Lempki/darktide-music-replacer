@@ -440,6 +440,14 @@ local function follow_effects(seconds)
 	log(string.format("[playback] %s: the song playing now plays with %s", current_context, described:sub(3)))
 end
 
+-- Moves Horde's or Event's song to the effects of the intensity it has now, over the situation's Intensity Fade.
+-- Without an intensity, or in another situation, the song keeps its effects.
+local function follow_intensity_effects()
+	if INTENSITY_EFFECTS_SITUATIONS[current_context] and Context.intensity(current_context) then
+		follow_effects(mod:get(current_context .. "_intensity_fade_seconds"))
+	end
+end
+
 -- Sets the playlist's order by the situation playing now, since Shuffle can differ per situation.
 local function follow_shuffle(context_name)
 	Playlist.set_shuffle(is_on_for("shuffle", context_name))
@@ -954,7 +962,9 @@ local function commit_pending_context()
 	replay_requested = false
 
 	if pending_context == current_context and not replay then
-		-- A flicker round-tripped back to what is already playing, so there is nothing to do.
+		-- A flicker round-tripped back to what is already playing, so the song plays on.
+		-- The intensity can have changed during the flicker, when the song did not follow it.
+		follow_intensity_effects()
 		-- The song's own situation is back, so it no longer has to end, and loops again if it should.
 		if context_after_song then
 			log(string.format("[playback] %s: back before the song ended, so %s no longer waits", current_context, tostring(context_after_song)))
@@ -1734,10 +1744,11 @@ end)
 
 -- Horde's and Event's song crossfades between Effects at High and Effects at Low as the game reports their intensity higher or lower.
 -- An intensity clears only once its situation is over, when the next situation's song brings its own effects.
+-- A change while another situation is settling waits for that to settle, and commit_pending_context() follows it if the situation is back.
 -- A switch of override folder follows through the regular check for those.
 Context.on_intensity_change(function(name, value)
-	if value and current_context == name and INTENSITY_EFFECTS_SITUATIONS[name] and not has_pending_change then
-		follow_effects(mod:get(name .. "_intensity_fade_seconds"))
+	if value and current_context == name and not has_pending_change then
+		follow_intensity_effects()
 	end
 end)
 
