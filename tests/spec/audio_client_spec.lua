@@ -19,6 +19,8 @@ local function new_stream(path, opts)
 		duration = 200,
 		effects = opts.effects,
 		current_speed = opts.speed or 1,
+		queued = 0,
+		end_is_queued = false,
 	}
 
 	function stream.set_effects(self, setup) self.effects = setup end
@@ -45,6 +47,8 @@ local function new_stream(path, opts)
 	function stream.update(self, dt) self.ramp_left = math.max(0, self.ramp_left - dt) end
 	function stream.position(self) return self.current_position end
 	function stream.ended(self) return self.is_ended end
+	-- `queued` is how many seconds of the song are decoded ahead, and `end_is_queued` tells whether they reach its real end.
+	function stream.queued_seconds(self) return self.queued, self.end_is_queued end
 	function stream.failure(self) return self.failed end
 	function stream.file_failure(self) return self.file_failed end
 	function stream.destroy(self) self.destroyed = true end
@@ -373,6 +377,117 @@ describe("audio_client.lua", function()
 		local fade = streams[1].fades[1]
 		assert_equal(fade[1], 0)
 		assert_equal(math.abs(fade[2] - 1.8) < 1e-9, true, tostring(fade[2]))
+	end)
+
+	-- Windows gives some files a length that is seconds off, while the stream knows the real end once it has queued it.
+	it("starts the end fade by the song's real end when Windows gives too long a length", function()
+		local AudioClient, _, streams = load_client()
+		AudioClient.play("hub/a.aac", { fade_in = false })
+		streams[1].queued, streams[1].end_is_queued = 2.5, true
+		streams[1].current_position = 190
+		AudioClient.update(0.1)
+		assert_deep_equal(streams[1].fades, {})
+
+		streams[1].queued = 1.5
+		AudioClient.update(0.1)
+
+		assert_deep_equal(streams[1].fades, { { 0, 1.5 } })
+	end)
+
+	it("does not start the end fade early when Windows gives too short a length", function()
+		local AudioClient, _, streams = load_client()
+		AudioClient.play("hub/a.flac", { fade_in = false })
+		streams[1].queued = 3.75
+
+		for _, position in ipairs({ 198.5, 200, 207 }) do
+			streams[1].current_position = position
+			AudioClient.update(0.1)
+		end
+		assert_deep_equal(streams[1].fades, {})
+
+		streams[1].queued, streams[1].end_is_queued = 2, true
+		AudioClient.update(0.1)
+
+		assert_deep_equal(streams[1].fades, { { 0, 2 } })
+	end)
+
+	it("moves an end fade longer than the queue to the song's real end once that is queued", function()
+		local AudioClient, _, streams = load_client()
+		AudioClient.set_fade_seconds(10)
+		AudioClient.play("hub/a.flac", { fade_in = false })
+		streams[1].queued = 3.75
+		streams[1].current_position = 190.5
+		AudioClient.update(0.1)
+		assert_deep_equal(streams[1].fades, { { 0, 9.5 } })
+
+		streams[1].current_position = 197
+		streams[1].queued, streams[1].end_is_queued = 4, true
+		AudioClient.update(0.1)
+		streams[1].queued = 3.5
+		AudioClient.update(0.1)
+
+		assert_deep_equal(streams[1].fades, { { 0, 9.5 }, { 0, 4 } })
+	end)
+
+	it("leaves a long end fade alone when Windows gave the right length", function()
+		local AudioClient, _, streams = load_client()
+		AudioClient.set_fade_seconds(10)
+		AudioClient.play("hub/a.mp3", { fade_in = false })
+		streams[1].queued = 3.75
+		streams[1].current_position = 190
+		AudioClient.update(0.1)
+
+		streams[1].current_position = 196
+		streams[1].queued, streams[1].end_is_queued = 4.1, true
+		AudioClient.update(5.9)
+		streams[1].queued = 3
+		AudioClient.update(0.1)
+
+		assert_deep_equal(streams[1].fades, { { 0, 10 } })
+	end)
+
+	it("moves the end fade to the song's real end again after the song looped in between", function()
+		local AudioClient, _, streams = load_client()
+		AudioClient.set_fade_seconds(10)
+		AudioClient.play("hub/a.flac", { fade_in = false })
+		streams[1].queued, streams[1].end_is_queued = 4, true
+		AudioClient.update(0.1)
+		AudioClient.update(0.1)
+		AudioClient.set_loop(true)
+		AudioClient.set_loop(false)
+
+		streams[1].queued, streams[1].end_is_queued = 3.75, false
+		streams[1].current_position = 190.5
+		AudioClient.update(0.1)
+		streams[1].queued, streams[1].end_is_queued = 4, true
+		AudioClient.update(0.1)
+
+		assert_deep_equal(streams[1].fades, { { 0, 4 }, { 1, 10 }, { 0, 9.5 }, { 0, 4 } })
+	end)
+
+	it("goes by the real seconds left to the song's real end at another speed too", function()
+		local AudioClient, _, streams = load_client()
+		AudioClient.play("hub/a.aac", { fade_in = false, speed = 2 })
+		streams[1].queued, streams[1].end_is_queued = 3, true
+		streams[1].current_position = 150
+
+		AudioClient.update(0.1)
+
+		assert_deep_equal(streams[1].fades, { { 0, 1.5 } })
+	end)
+
+	it("fades a song out at its real end when nothing gives its length", function()
+		local AudioClient, _, streams = load_client()
+		AudioClient.play("hub/a.mp3", { fade_in = false })
+		streams[1].duration = nil
+		streams[1].queued = 3.75
+		AudioClient.update(0.1)
+		assert_deep_equal(streams[1].fades, {})
+
+		streams[1].queued, streams[1].end_is_queued = 2, true
+		AudioClient.update(0.1)
+
+		assert_deep_equal(streams[1].fades, { { 0, 2 } })
 	end)
 
 	it("opens a song at the speed it asks for, and changes the speed of the song playing now and of one kept for another context", function()

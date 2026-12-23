@@ -494,6 +494,14 @@ function Stream:audible_level()
 	return self:level() * self.gain * self.fade
 end
 
+-- Seconds of the song that are queued and still to play, and whether its end is among them.
+-- With the end among them, this is exactly how long the song still plays at its own speed, whatever length Windows gives.
+function Stream:queued_seconds()
+	local last_frame = self.end_frame or self.queued_frames
+	local seconds = math.max(0, last_frame - self.voice:samples_played()) / self.sample_rate
+	return seconds, self.finishing or self.end_frame ~= nil
+end
+
 -- True once a stream that does not loop has played its last sample.
 -- A stream whose looping was turned off after its next pass was queued ends with the pass it was in, and the queued rest does not play.
 function Stream:ended()

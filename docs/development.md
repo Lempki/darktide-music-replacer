@@ -113,6 +113,7 @@ It calls both from Lua through LuaJIT's ffi, which the mod loader exposes as `Mo
 ### Fades and parked songs
 
 * A context change is a crossfade on an equal-power curve, and so is a playback key's switch. The settings page says how long each fade takes, under [Fade Length](settings.md#fade-length) and [Key Fade Length](settings.md#key-fade-length).
+* A song's end fade goes by the song's real end once the stream has queued it, up to 4 seconds ahead, since the length Windows gives is seconds off for some files. A longer fade starts by Windows' length, and moves to the real end once that is queued.
 * A song that fades out is paused and parked rather than freed. If the mod resumes it, the same stream fades back in from exactly where it stopped, with nothing reopened or sought.
 * Each parked song keeps its buffer pool and its file open. It is freed after 60 seconds, and beyond 4 parked songs the oldest is freed first.
 * The master and music sliders, Custom Music Volume, and the fade to and from the Lowered Volume set every stream's gain directly, so no volume change restarts a song.

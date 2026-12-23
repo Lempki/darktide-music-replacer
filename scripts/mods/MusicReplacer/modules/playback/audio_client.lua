@@ -40,6 +40,9 @@ local RETRY_SECONDS = 5
 
 local STATS_LOG_SECONDS = 300
 
+-- An end fade this close to the song's real end is left as it is, since moving it would only bend its curve.
+local END_FADE_TOLERANCE_SECONDS = 0.25
+
 local Player = nil
 local disk_path = function(file_path) return file_path end
 local level_of = function() return 1 end
@@ -47,7 +50,8 @@ local is_measured = function() return true end
 local log = function() end
 
 -- The current song, or nil.
--- Fields: stream, file_path, loop, effects, speed, level, share, end_fade_seconds, measured, duration, on_finished, elapsed, end_fading.
+-- Fields: stream, file_path, loop, effects, speed, level, share, end_fade_seconds, measured, duration, on_finished, elapsed.
+-- end_fading tells whether its end fade has begun, and fades_to_real_end whether that fade was checked against the song's real end.
 local current = nil
 local outgoing = {} -- { stream, file_path, loop, level, share, lowered_level, parked_elapsed } for songs fading out or parked.
 local finished_elapsed = 0 -- The last finished track's elapsed time, which on_finished reads through elapsed().
@@ -517,6 +521,7 @@ function AudioClient.play(file_path, opts)
 		on_finished = opts.on_finished,
 		elapsed = 0,
 		end_fading = false,
+		fades_to_real_end = false,
 	}
 
 	return true
@@ -665,6 +670,54 @@ local function recover(reason)
 	end
 end
 
+-- The real seconds until the current song ends, and whether they are exact.
+-- It is nil for a looping song, and while the end is not known.
+-- The length Windows gives some files is seconds off, so the song's own end counts once the stream has queued it.
+-- Until then the song plays on for at least what is queued, so a length that ends sooner is wrong and does not count.
+local function seconds_to_end(stream)
+	if current.loop then
+		return nil
+	end
+
+	local queued, end_is_queued = stream:queued_seconds()
+	if end_is_queued then
+		return queued / stream:speed(), true
+	end
+
+	local length = duration_of(current)
+	local seconds_left = length and length - stream:position()
+	if not seconds_left or seconds_left <= queued then
+		return nil
+	end
+	return seconds_left / stream:speed(), false
+end
+
+-- Fades the current song out as its end comes near.
+-- A fade that started by the length Windows gives moves to the song's real end once that is known.
+local function update_end_fade(stream)
+	local seconds_left, is_exact = seconds_to_end(stream)
+	if not seconds_left then
+		return
+	end
+
+	if current.end_fading then
+		if current.fades_to_real_end or not is_exact then
+			return
+		end
+		current.fades_to_real_end = true
+		local _, _, fade_seconds_left = stream:fade_state()
+		if math.abs(seconds_left - fade_seconds_left) <= END_FADE_TOLERANCE_SECONDS then
+			return
+		end
+	elseif seconds_left > song_fade_seconds(song_seconds(stream, current.loop, current.duration), current.end_fade_seconds) then
+		return
+	end
+
+	current.end_fading = true
+	current.fades_to_real_end = is_exact
+	stream:fade_to(0, math.max(0.1, seconds_left))
+end
+
 local function update_current(dt)
 	current.elapsed = current.elapsed + dt
 	local stream = current.stream
@@ -692,14 +745,7 @@ local function update_current(dt)
 		return
 	end
 
-	local seconds = song_seconds(stream, current.loop, current.duration)
-	if seconds and not current.end_fading then
-		local seconds_left = seconds - stream:position() / stream:speed()
-		if seconds_left <= song_fade_seconds(seconds, current.end_fade_seconds) then
-			current.end_fading = true
-			stream:fade_to(0, math.max(0.1, seconds_left))
-		end
-	end
+	update_end_fade(stream)
 end
 
 local function log_stats(dt)

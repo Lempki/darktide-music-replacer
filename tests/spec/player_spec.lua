@@ -284,6 +284,34 @@ describe("player.lua", function()
 		assert_equal(stream:ended(), true)
 	end)
 
+	it("tells how much of the song is queued, and that its end is among it once the last buffer is", function()
+		local Player, _, voice = load_player(5)
+		local stream = Player.open("a.mp3", { start_position = 1 })
+		for _ = 1, 6 do
+			stream:update(0.016)
+		end
+		voice:play(2)
+
+		assert_deep_equal({ stream:queued_seconds() }, { 3, false })
+
+		stream:update(0.016)
+
+		assert_deep_equal({ stream:queued_seconds() }, { 3.5, true })
+	end)
+
+	it("counts what is queued only up to the end of the pass playing now, once looping is turned off", function()
+		local Player, _, voice = load_player(1)
+		local stream = Player.open("a.mp3", { loop = true })
+		voice:play(2)
+		stream:update(0.016)
+		stream:update(0.016)
+		assert_deep_equal({ stream:queued_seconds() }, { 1, false })
+
+		stream:set_loop(false)
+
+		assert_deep_equal({ stream:queued_seconds() }, { 0.5, true })
+	end)
+
 	it("loops back to the file's start without ever marking a last buffer", function()
 		local Player, decoder, voice = load_player(1)
 		local stream = Player.open("a.mp3", { loop = true })
