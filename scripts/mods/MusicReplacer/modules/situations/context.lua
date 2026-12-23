@@ -283,21 +283,20 @@ local MORTIS_TRIALS_ZONE = "horde_mode"
 -- Resolution
 -- ###########################################################################
 
--- True when `boss` is of a breed that counts as a boss only with its setting on, and that setting is on.
-local function opted_in(mod, boss)
-	local setting_id = OPT_IN_BOSS_SETTINGS[boss.breed]
-	return setting_id ~= nil and mod:get(setting_id) == true
-end
-
 -- The game reports no boss near while an enemy it tags as a lord is alive, such as Rodin Karnak in Spillway, whose fight is an event.
 -- So a lord counts for neither Boss Near nor Boss.
--- A captain or daemonhost with its setting off does not count either.
--- Nor does a weakened monstrosity with its setting off, which the game's own boss check leaves out too.
+-- A captain or daemonhost counts by its own setting alone, whether it is weakened or not.
+-- A weakened monstrosity counts by its setting too, since the game's own boss check leaves it out.
 local function counts_as_boss(mod, boss)
-	if boss.is_lord or (boss.weakened and not mod:get("weakened_boss_music")) then
+	if boss.is_lord then
 		return false
 	end
-	return not OPT_IN_BOSS_SETTINGS[boss.breed] or opted_in(mod, boss)
+
+	local own_setting = OPT_IN_BOSS_SETTINGS[boss.breed]
+	if own_setting then
+		return mod:get(own_setting) == true
+	end
+	return not boss.weakened or mod:get("weakened_boss_music") == true
 end
 
 -- Breed name of the earliest opened encounter window that counts as a boss, or nil when none does.

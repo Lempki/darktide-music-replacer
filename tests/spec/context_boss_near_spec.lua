@@ -249,6 +249,18 @@ describe("context.lua boss_near", function()
 		assert_equal(harness:current(), "explore")
 	end)
 
+	it("counts a weakened captain or daemonhost by its own setting alone", function()
+		for breed, setting in pairs({ renegade_captain = "captain_boss_music", chaos_daemonhost = "daemonhost_boss_music" }) do
+			local harness = in_mission({ [setting] = true })
+			harness:bosses({ { unit = SPAWN, breed = breed, distance = 10, weakened = true } })
+			assert_equal(harness:current(), "boss_near", breed)
+
+			harness = in_mission({ weakened_boss_music = true })
+			harness:bosses({ { unit = SPAWN, breed = breed, distance = 10, weakened = true } })
+			assert_equal(harness:current(), "explore", breed)
+		end
+	end)
+
 	it("counts a weakened monstrosity with its setting on, and follows the setting at once", function()
 		local harness = in_mission()
 
