@@ -9,8 +9,8 @@ Download it from [Nexus Mods](https://www.nexusmods.com/warhammer40kdarktide/mod
 ## Quickstart
 
 1. Install Music Replacer like any other Darktide mod, by hand or through a mod manager such as Vortex. It needs [Darktide Mod Loader](https://www.nexusmods.com/warhammer40kdarktide/mods/19) and [DMF](https://www.nexusmods.com/warhammer40kdarktide/mods/8) 26.10.22 or newer. If you install it by hand, add a line with `MusicReplacer` to `mod_load_order.txt` in the game's `mods` folder.
-2. Put your songs into the folders you want music for, inside the **installed** mod folder: `...\Warhammer 40,000 DARKTIDE\mods\MusicReplacer\audio\`. It comes with one folder per situation. Most people start with `hub`, `explore`, `combat`, `horde`, and `boss`. Wherever you add no songs, the game's music plays as usual.
-3. Start the game and play. Shortly after launch, an amber notice in the bottom left corner says how many songs the mod found, or where to put them if it found none.
+2. Start the game. The mod makes one folder per situation inside the **installed** mod folder: `...\Warhammer 40,000 DARKTIDE\mods\MusicReplacer\audio\`.
+3. Put your songs into the folders you want music for, while the game runs. The mod finds them by itself, and an amber notice in the bottom left corner says how many. Add some to `hub` while you are in the hub, and one starts playing within seconds. Most people start with `hub`, `explore`, `combat`, `horde`, and `boss`. Wherever you add no songs, the game's music plays as usual.
 
 That is all it takes. A few things to know:
 
