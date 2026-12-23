@@ -4,6 +4,8 @@ What changes for players in each release of Music Replacer. The format follows [
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-24
+
 ### Features
 
 * Lower for Voice Chat, off by default, lowers your songs to the Lowered Volume while another player speaks in the game's voice chat. Your own voice and players you have muted leave the music as it is. Voice Chat Hold, 4 seconds by default, sets how long your songs stay lowered after the other players stop speaking.
@@ -209,7 +211,8 @@ What changes for players in each release of Music Replacer. The format follows [
 
 First public release.
 
-[Unreleased]: https://github.com/Lempki/darktide-music-replacer/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/Lempki/darktide-music-replacer/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/Lempki/darktide-music-replacer/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/Lempki/darktide-music-replacer/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/Lempki/darktide-music-replacer/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/Lempki/darktide-music-replacer/compare/v1.2.0...v1.3.0
