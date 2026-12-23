@@ -25,6 +25,7 @@ local Fonts = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/in
 local OldFiles = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/songs/old_files")
 local BossProbe = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/diagnostics/boss_probe")
 local NativeFfi = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/windows/native_ffi")
+local SongFile = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/windows/song_file")
 local MediaDecoder = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/windows/media_decoder")
 local AudioFolders = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/windows/audio_folders")
 local XAudio = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/windows/xaudio")
@@ -1915,7 +1916,8 @@ local function apply_settings_file(options)
 end
 
 mod.on_all_mods_loaded = function()
-	MediaDecoder.init(NativeFfi)
+	SongFile.init(NativeFfi)
+	MediaDecoder.init(NativeFfi, SongFile)
 	AudioFolders.init(NativeFfi, MediaDecoder)
 	-- loudness.txt and removed.txt belong to the songs, so they live in the audio folder, and older ones move there first.
 	OldFiles.move({ "loudness.txt", "removed.txt" }, DiagnosticLog.folder(), Library.folder(), log)

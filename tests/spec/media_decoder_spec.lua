@@ -1,4 +1,5 @@
 -- Pins media_decoder.lua's own logic with a fake Media Foundation source reader: where reading starts after a seek.
+-- It also pins how a file Windows refuses plays from memory instead.
 -- The Windows calls underneath are checked outside the specs with tools/player_demo.lua.
 
 local ffi = require("ffi")
@@ -35,8 +36,15 @@ typedef struct {
 
 -- Returns media_decoder.lua initialized with a fake reader over a file of `seconds`, whose every frame holds its own index.
 -- A seek lands at the start of the chunk before the one the asked position is in, as Media Foundation lands at or before it.
-local function load_decoder(seconds)
+-- With `windows.refuses` set, no file opens by its path. `windows.calls` lists what the decoder tried.
+-- `windows.has_cover` lets the stand-in for song_file.lua hand over a song, and `windows.reason` is why it cannot.
+local function load_decoder(seconds, windows)
 	declare(NATIVE_TYPES)
+	windows = windows or {}
+	windows.calls = {}
+	local function note(call)
+		windows.calls[#windows.calls + 1] = call
+	end
 
 	local anchors = {} -- Keeps the memory behind the fake objects alive.
 	local objects = {} -- Each fake COM object's vtable slots, by its address.
@@ -122,9 +130,33 @@ local function load_decoder(seconds)
 						format_out[0] = format
 						return 0
 					end,
+					MusicReplacer_MFCreateMFByteStreamOnStream = function(_, out)
+						local attributes = new_object({
+							[25] = function(_, value) windows.content_type = value return 0 end, -- IMFAttributes::SetString
+						})
+						out[0] = new_object({ [0] = function(_, queried) queried[0] = attributes return 0 end }) -- QueryInterface
+						return 0
+					end,
 				}
 			end
-			return { MusicReplacer_MFCreateSourceReaderFromURL = function(_, _, out) out[0] = reader return 0 end }
+			return {
+				MusicReplacer_MFCreateSourceReaderFromURL = function(path, _, out)
+					note("open " .. path)
+					if windows.refuses then
+						return -1
+					end
+					out[0] = reader
+					return 0
+				end,
+				MusicReplacer_MFCreateSourceReaderFromByteStream = function(_, _, out)
+					note("open from memory as " .. windows.content_type)
+					if windows.refuses_memory then
+						return -2
+					end
+					out[0] = reader
+					return 0
+				end,
+			}
 		end,
 	}, { __index = ffi })
 
@@ -136,6 +168,7 @@ local function load_decoder(seconds)
 		succeeded = function(hresult) return hresult >= 0 end,
 		hex = tostring,
 		guid = function() return ffi.new("MusicReplacer_GUID") end,
+		wide = function(text) return text end,
 		wide_full_path = function(path) return path end,
 		ole32 = function() return { MusicReplacer_CoTaskMemFree = function() end } end,
 		call = function(object, index, _, ...)
@@ -150,12 +183,28 @@ local function load_decoder(seconds)
 			anchors[#anchors + 1] = memory
 			return memory
 		end,
-		free = function() end,
+		free = function(memory)
+			if memory ~= nil and memory == windows.memory then
+				note("free")
+			end
+		end,
+		shlwapi = function()
+			return { MusicReplacer_SHCreateMemStream = function() return new_object({}) end }
+		end,
 	}
 	native_ffi.release = function(object) native_ffi.call(object, 2) end
 
 	local MediaDecoder = FakeEngine.new():load("modules/windows/media_decoder")
-	MediaDecoder.init(native_ffi)
+	MediaDecoder.init(native_ffi, {
+		load = function(path, max_flac_bytes)
+			note(string.format("load %s of %s", max_flac_bytes and "the start" or "all", path))
+			if windows.has_cover then
+				windows.memory = {}
+				return windows.memory, 1000, "audio/flac"
+			end
+			return nil, windows.reason
+		end,
+	})
 	return MediaDecoder
 end
 
@@ -196,5 +245,68 @@ describe("media_decoder.lua", function()
 		assert_equal(decoder:seek(0), true)
 
 		assert_deep_equal({ read_frames(decoder, 50) }, { 0, 100 })
+	end)
+
+	it("opens a file by its path when Windows takes it", function()
+		local windows = { has_cover = true }
+
+		load_decoder(1, windows).open("a.flac")
+
+		assert_deep_equal(windows.calls, { "open a.flac" })
+	end)
+
+	it("plays a file Windows refuses from memory without its cover image, and frees that memory", function()
+		local windows = { refuses = true, has_cover = true }
+		local decoder = load_decoder(1, windows).open("a.flac")
+
+		assert_deep_equal({ read_frames(decoder, 50) }, { 0, 100 })
+		assert_deep_equal(windows.calls, { "open a.flac", "load all of a.flac", "open from memory as audio/flac", "free" })
+	end)
+
+	it("goes straight to memory the next time a refused file opens", function()
+		local windows = { refuses = true, has_cover = true }
+		local MediaDecoder = load_decoder(1, windows)
+		MediaDecoder.duration("a.flac")
+
+		MediaDecoder.open("a.flac")
+
+		assert_deep_equal(windows.calls, {
+			"open a.flac", "load the start of a.flac", "open from memory as audio/flac", "free",
+			"load all of a.flac", "open from memory as audio/flac", "free",
+		})
+	end)
+
+	it("opens a refused file by its path again once its cover image is gone", function()
+		local windows = { refuses = true, has_cover = true }
+		local MediaDecoder = load_decoder(1, windows)
+		MediaDecoder.open("a.flac")
+		windows.refuses, windows.has_cover = false, false
+
+		local first, second = MediaDecoder.open("a.flac"), MediaDecoder.open("a.flac")
+
+		assert_deep_equal({ first ~= nil, second ~= nil }, { true, true })
+		assert_deep_equal(windows.calls, {
+			"open a.flac", "load all of a.flac", "open from memory as audio/flac", "free",
+			"load all of a.flac", "open a.flac",
+			"open a.flac",
+		})
+	end)
+
+	it("gives the duration of a refused file from its start", function()
+		assert_equal(load_decoder(3, { refuses = true, has_cover = true }).duration("a.flac"), 3)
+	end)
+
+	it("says why a file cannot be opened", function()
+		local known = load_decoder(1, { refuses = true, reason = "it is an Ogg file" })
+		local unknown = load_decoder(1, { refuses = true })
+		local broken = load_decoder(1, { refuses = true, has_cover = true, refuses_memory = true })
+
+		assert_deep_equal({
+			select(2, known.open("a.flac")), select(2, known.duration("a.flac")),
+			select(2, unknown.open("a.flac")), select(2, broken.open("a.flac")),
+		}, {
+			"opening the file failed with -1, since it is an Ogg file", "opening the file failed with -1, since it is an Ogg file",
+			"opening the file failed with -1", "opening the file failed with -1",
+		})
 	end)
 end)

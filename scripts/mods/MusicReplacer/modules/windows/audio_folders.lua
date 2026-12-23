@@ -24,12 +24,6 @@ local WAIT_OBJECT_0 = 0
 -- It watches file names, folder names, sizes, and write times, which covers files being added, removed, renamed, copied, or replaced.
 local CHANGE_FILTER = 0x01 + 0x02 + 0x08 + 0x10
 
-local GENERIC_READ = 0x80000000
--- Other programs can still read, write, rename, and delete a file while it is compared, so a comparison never locks a song.
-local FILE_SHARE_READ_WRITE_DELETE = 0x01 + 0x02 + 0x04
-local OPEN_EXISTING = 3
-local FILE_FLAG_SEQUENTIAL_SCAN = 0x08000000
-
 -- Read from each file per step. Reading a chunk from disk takes far less than a millisecond, so a step fits the loudness budget.
 local COMPARE_CHUNK_BYTES = 65536
 
@@ -187,25 +181,15 @@ end
 local Comparison = {}
 Comparison.__index = Comparison
 
-local function open_for_reading(path)
-	local ffi = NativeFfi.ffi
-	local handle = NativeFfi.kernel32().MusicReplacer_CreateFileW(
-		NativeFfi.wide(path), GENERIC_READ, FILE_SHARE_READ_WRITE_DELETE, nil, OPEN_EXISTING, FILE_FLAG_SEQUENTIAL_SCAN, nil)
-	if tonumber(ffi.cast("intptr_t", handle)) == INVALID_HANDLE then
-		return nil
-	end
-	return handle
-end
-
 -- Starts comparing the files at `path` and `other_path` byte for byte, a chunk per Comparison:step().
 -- Returns a comparison, or nil when either file cannot be opened or there is no memory to read them into.
 function AudioFolders.compare(path, other_path)
-	local first = open_for_reading(path)
+	local first = NativeFfi.open_for_reading(path)
 	if not first then
 		return nil
 	end
 
-	local second = open_for_reading(other_path)
+	local second = NativeFfi.open_for_reading(other_path)
 	local buffer = second and NativeFfi.alloc(2 * COMPARE_CHUNK_BYTES)
 	if not buffer then
 		local kernel32 = NativeFfi.kernel32()
@@ -281,14 +265,7 @@ function AudioFolders.duration(path)
 		return nil
 	end
 
-	local decoder, err = MediaDecoder.open(path)
-	if not decoder then
-		return nil, err
-	end
-
-	local duration = decoder.duration
-	decoder:close()
-	return duration
+	return MediaDecoder.duration(path)
 end
 
 return AudioFolders

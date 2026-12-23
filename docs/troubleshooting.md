@@ -38,7 +38,7 @@ Check that your songs are in the `audio` folder of the installed mod, `...\Warha
 
 ### A notice says "Skipped 1 file", or a song never plays
 
-Convert the file to a [supported format](../README.md#quickstart), and the mod picks up the new file by itself. `diagnostic.log` names each skipped file.
+Convert the file to a [supported format](../README.md#quickstart), and the mod picks up the new file by itself. `diagnostic.log` names each skipped file, and says what is wrong with it when the mod can tell, such as an Ogg file named `.flac`.
 
 The mod skips a file in a format it does not play, such as `.ogg` or `.opus`, and one that Windows cannot decode.
 

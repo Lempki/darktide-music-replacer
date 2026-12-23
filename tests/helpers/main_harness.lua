@@ -440,6 +440,7 @@ function MainHarness.new(options)
 				open_error = function() return options.log_open_error end,
 			},
 			native_ffi = {},
+			song_file = { init = noop },
 			media_decoder = { init = noop, shutdown = noop },
 			audio_folders = { init = noop },
 			xaudio = { init = noop },

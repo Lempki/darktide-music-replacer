@@ -1,5 +1,5 @@
 -- Shared plumbing for calling Windows APIs through LuaJIT's ffi: GUIDs, COM vtable calls, COM setup, and UTF-16 strings.
--- It also covers memory on the Windows heap and the file functions audio_folders.lua uses.
+-- It also covers memory on the Windows heap and the file functions audio_folders.lua and song_file.lua use.
 -- The mod loader exposes ffi as Mods.lua.ffi. Outside the game, plain LuaJIT's own ffi is used, so these modules can be tried standalone.
 
 local NativeFfi = {}
@@ -65,11 +65,19 @@ int32_t MusicReplacer_FindCloseChangeNotification(void *handle) __asm__("FindClo
 uint32_t MusicReplacer_WaitForSingleObject(void *handle, uint32_t milliseconds) __asm__("WaitForSingleObject");
 void *MusicReplacer_CreateFileW(const uint16_t *path, uint32_t access, uint32_t share, void *security, uint32_t disposition, uint32_t flags, void *template_file) __asm__("CreateFileW");
 int32_t MusicReplacer_ReadFile(void *file, void *buffer, uint32_t bytes, uint32_t *bytes_read, void *overlapped) __asm__("ReadFile");
+int32_t MusicReplacer_SetFilePointerEx(void *file, int64_t distance, int64_t *position, uint32_t origin) __asm__("SetFilePointerEx");
 int32_t MusicReplacer_CloseHandle(void *handle) __asm__("CloseHandle");
 ]]
 
 local CO_E_NOTINITIALIZED = -2147221008 -- 0x800401F0
 local CP_UTF8 = 65001
+
+local INVALID_HANDLE = -1
+local GENERIC_READ = 0x80000000
+-- Other programs can still read, write, rename, and delete a file while the mod reads it, so reading never locks a song.
+local FILE_SHARE_READ_WRITE_DELETE = 0x01 + 0x02 + 0x04
+local OPEN_EXISTING = 3
+local FILE_FLAG_SEQUENTIAL_SCAN = 0x08000000
 
 local ole32 = nil
 local kernel32 = nil
@@ -282,6 +290,16 @@ function NativeFfi.utf8(wide)
 	local buffer = ffi.new("char[?]", length)
 	kernel32.MusicReplacer_WideCharToMultiByte(CP_UTF8, 0, wide, -1, buffer, length, nil, nil)
 	return ffi.string(buffer, length - 1)
+end
+
+-- Opens the file at `path`, a UTF-8 path, for reading. Returns its handle, which the caller closes with CloseHandle, or nil.
+function NativeFfi.open_for_reading(path)
+	local handle = kernel32.MusicReplacer_CreateFileW(
+		NativeFfi.wide(path), GENERIC_READ, FILE_SHARE_READ_WRITE_DELETE, nil, OPEN_EXISTING, FILE_FLAG_SEQUENTIAL_SCAN, nil)
+	if tonumber(ffi.cast("intptr_t", handle)) == INVALID_HANDLE then
+		return nil
+	end
+	return handle
 end
 
 -- Creates the folder `path` and any missing folders above it, without starting cmd.exe as os.execute("mkdir") would.

@@ -9,6 +9,7 @@ local ffi = require("ffi")
 local here = arg[0]:gsub("[^/\\]+$", "")
 local modules = here .. "../scripts/mods/MusicReplacer/"
 local NativeFfi = dofile(modules .. "modules/windows/native_ffi.lua")
+local SongFile = dofile(modules .. "modules/windows/song_file.lua")
 local MediaDecoder = dofile(modules .. "modules/windows/media_decoder.lua")
 local XAudio = dofile(modules .. "modules/windows/xaudio.lua")
 local Player = dofile(modules .. "modules/playback/player.lua")
@@ -40,7 +41,8 @@ assert(file_a and file_b, "usage: luajit tools/player_demo.lua <file A> <file B>
 
 local GAIN = silent and 0 or 0.25
 local FRAME_MS = 16
-MediaDecoder.init(NativeFfi)
+SongFile.init(NativeFfi)
+MediaDecoder.init(NativeFfi, SongFile)
 XAudio.init(NativeFfi)
 Player.init(NativeFfi, MediaDecoder, XAudio)
 assert(Player.available(), Player.error())

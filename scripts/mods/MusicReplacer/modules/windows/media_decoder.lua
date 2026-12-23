@@ -15,6 +15,10 @@ int32_t MusicReplacer_MFCreateWaveFormatExFromMFMediaType(void *media_type, Musi
 	uint32_t flags) __asm__("MFCreateWaveFormatExFromMFMediaType");
 int32_t MusicReplacer_MFCreateSourceReaderFromURL(const uint16_t *url, void *attributes, void **reader)
 	__asm__("MFCreateSourceReaderFromURL");
+int32_t MusicReplacer_MFCreateSourceReaderFromByteStream(void *byte_stream, void *attributes, void **reader)
+	__asm__("MFCreateSourceReaderFromByteStream");
+int32_t MusicReplacer_MFCreateMFByteStreamOnStream(void *stream, void **byte_stream) __asm__("MFCreateMFByteStreamOnStream");
+void *MusicReplacer_SHCreateMemStream(const void *data, uint32_t bytes) __asm__("SHCreateMemStream");
 ]]
 
 local MF_VERSION = 0x00020070
@@ -32,9 +36,15 @@ local MAX_EMPTY_READS = 100
 local VT_I8 = 20
 local HUNDRED_NANOSECONDS = 10000000
 
+-- How much audio of a FLAC song that plays from memory is read for its duration, which stands in front of the audio.
+-- The first audio shows that the song plays, and reading every such song whole would hold up the launch.
+local DURATION_FLAC_BYTES = 1024 * 1024
+
 -- Signatures with the object pointer first. Indexes are vtable slots, counting IUnknown's three.
+local QUERY_INTERFACE = { 0, "int32_t (*)(void *, const MusicReplacer_GUID *, void **)" } -- IUnknown
 local SET_GUID = { 24, "int32_t (*)(void *, const MusicReplacer_GUID *, const MusicReplacer_GUID *)" } -- IMFAttributes
 local SET_UINT32 = { 21, "int32_t (*)(void *, const MusicReplacer_GUID *, uint32_t)" }
+local SET_STRING = { 25, "int32_t (*)(void *, const MusicReplacer_GUID *, const uint16_t *)" }
 local SET_STREAM_SELECTION = { 4, "int32_t (*)(void *, uint32_t, int32_t)" } -- IMFSourceReader
 local GET_CURRENT_MEDIA_TYPE = { 6, "int32_t (*)(void *, uint32_t, void **)" }
 local SET_CURRENT_MEDIA_TYPE = { 7, "int32_t (*)(void *, uint32_t, uint32_t *, void *)" }
@@ -46,19 +56,24 @@ local LOCK = { 3, "int32_t (*)(void *, uint8_t **, uint32_t *, uint32_t *)" } --
 local UNLOCK = { 4, "int32_t (*)(void *)" }
 
 local NativeFfi = nil
+local SongFile = nil
 local ffi = nil
 local mfplat = nil
 local mfreadwrite = nil
 local guids = {}
+-- Path -> true for the songs that play from memory, since Windows refused their files.
+-- A refusal takes Windows tens of milliseconds and leaves two handles open each time, so such a file is not tried again.
+local plays_from_memory = {}
 local init_error = nil
 
 local function call(object, method, ...)
 	return NativeFfi.call(object, method[1], method[2], ...)
 end
 
--- `native_ffi` is a loaded native_ffi.lua.
-function MediaDecoder.init(native_ffi)
+-- `native_ffi` is a loaded native_ffi.lua, and `song_file` an initialized song_file.lua.
+function MediaDecoder.init(native_ffi, song_file)
 	NativeFfi = native_ffi
+	SongFile = song_file
 	ffi = native_ffi and native_ffi.ffi
 end
 
@@ -97,6 +112,8 @@ function MediaDecoder.available()
 	guids.pcm = guid(0x00000001, 0x0000, 0x0010, { 0x80, 0x00, 0x00, 0xAA, 0x00, 0x38, 0x9B, 0x71 })
 	guids.bits_per_sample = guid(0xF2DEB57F, 0x40FA, 0x4764, { 0xAA, 0x33, 0xED, 0x4F, 0x2D, 0x1F, 0xF6, 0x69 })
 	guids.duration = guid(0x6C990D33, 0xBB8E, 0x477A, { 0x85, 0x98, 0x0D, 0x5D, 0x96, 0xFC, 0xD8, 0x8A })
+	guids.attributes = guid(0x2CD2D921, 0xC447, 0x44A7, { 0xA1, 0x3C, 0x4A, 0xDA, 0xBF, 0xC2, 0x47, 0xE3 })
+	guids.content_type = guid(0xFC358289, 0x3CB6, 0x460C, { 0xA4, 0x24, 0xB6, 0x68, 0x12, 0x60, 0x37, 0x5A })
 	guids.null = guid(0, 0, 0, { 0, 0, 0, 0, 0, 0, 0, 0 })
 
 	NativeFfi.ensure_com()
@@ -192,23 +209,95 @@ local function read_duration(reader)
 	return nil
 end
 
--- Opens `path`, a UTF-8 file path, absolute or relative to the game's working directory. Returns a decoder, or nil and why.
-function MediaDecoder.open(path)
-	if not MediaDecoder.available() then
-		return nil, init_error
+-- Tells Windows what a byte stream holds. A file's name does so by its extension, and a stream has no name.
+local function set_content_type(byte_stream, mime_type)
+	local out = ffi.new("void *[1]")
+	if NativeFfi.succeeded(call(byte_stream, QUERY_INTERFACE, guids.attributes, out)) then
+		call(out[0], SET_STRING, guids.content_type, NativeFfi.wide(mime_type))
+		NativeFfi.release(out[0])
+	end
+end
+
+-- Opens a reader over `size` bytes at `memory`, which Windows copies, so the caller can free them at once. Returns nil on failure.
+-- The reader keeps the streams underneath alive for as long as it needs them.
+local function open_reader_from_memory(memory, size, mime_type)
+	local stream = NativeFfi.shlwapi().MusicReplacer_SHCreateMemStream(memory, size)
+	if stream == nil then
+		return nil
+	end
+
+	local out = ffi.new("void *[1]")
+	local hresult = mfplat.MusicReplacer_MFCreateMFByteStreamOnStream(stream, out)
+	NativeFfi.release(stream)
+	if not NativeFfi.succeeded(hresult) then
+		return nil
+	end
+
+	local byte_stream = out[0]
+	set_content_type(byte_stream, mime_type)
+	hresult = mfreadwrite.MusicReplacer_MFCreateSourceReaderFromByteStream(byte_stream, nil, out)
+	NativeFfi.release(byte_stream)
+	if not NativeFfi.succeeded(hresult) then
+		return nil
+	end
+	return out[0]
+end
+
+-- Opens a reader over the song at `path` without its cover image and tags, which song_file.lua explains.
+-- Returns nil on failure, and why Windows cannot open the file, when that is known.
+local function open_reader_without_cover(path, max_flac_bytes)
+	local memory, size_or_reason, mime_type = SongFile.load(path, max_flac_bytes)
+	if not memory then
+		return nil, size_or_reason
+	end
+
+	local reader = open_reader_from_memory(memory, size_or_reason, mime_type)
+	NativeFfi.free(memory)
+	return reader
+end
+
+-- Opens a reader over the file at `path`, or over the song without its cover image when Windows refuses the file.
+-- Returns nil and why on failure.
+local function open_reader(path, max_flac_bytes)
+	if plays_from_memory[path] then
+		local reader = open_reader_without_cover(path, max_flac_bytes)
+		if reader then
+			return reader
+		end
+		-- The file has changed, so it opens like any other again.
+		plays_from_memory[path] = nil
 	end
 
 	local out = ffi.new("void *[1]")
 	local hresult = mfreadwrite.MusicReplacer_MFCreateSourceReaderFromURL(NativeFfi.wide_full_path(path), nil, out)
-	if not NativeFfi.succeeded(hresult) then
-		return nil, "opening the file failed with " .. NativeFfi.hex(hresult)
+	if NativeFfi.succeeded(hresult) then
+		return out[0]
 	end
-	local reader = out[0]
 
-	local format, err = configure_pcm(reader)
+	local reader, reason = open_reader_without_cover(path, max_flac_bytes)
+	if reader then
+		plays_from_memory[path] = true
+		return reader
+	end
+
+	local err = "opening the file failed with " .. NativeFfi.hex(hresult)
+	return nil, reason and err .. ", since " .. reason or err
+end
+
+local function open_decoder(path, max_flac_bytes)
+	if not MediaDecoder.available() then
+		return nil, init_error
+	end
+
+	local reader, open_error = open_reader(path, max_flac_bytes)
+	if not reader then
+		return nil, open_error
+	end
+
+	local format, format_error = configure_pcm(reader)
 	if not format then
 		NativeFfi.release(reader)
-		return nil, err
+		return nil, format_error
 	end
 
 	local decoder = setmetatable({
@@ -239,6 +328,23 @@ function MediaDecoder.open(path)
 
 	decoder:prime()
 	return decoder
+end
+
+-- Opens `path`, a UTF-8 file path, absolute or relative to the game's working directory. Returns a decoder, or nil and why.
+function MediaDecoder.open(path)
+	return open_decoder(path)
+end
+
+-- The duration of the file at `path` in seconds, or nil when Windows cannot tell. The second value says why it cannot be opened.
+function MediaDecoder.duration(path)
+	local decoder, err = open_decoder(path, DURATION_FLAC_BYTES)
+	if not decoder then
+		return nil, err
+	end
+
+	local duration = decoder.duration
+	decoder:close()
+	return duration
 end
 
 -- Keeps the bytes of a decoded chunk that did not fit, growing the carry buffer when a chunk is larger than any before.
@@ -374,7 +480,7 @@ local function take_sample(self, sample, target, room)
 end
 
 -- Reads the first sample ahead and keeps it for the first read, so `format` is already the one the file plays in.
--- Called once by MediaDecoder.open.
+-- Called once by open_decoder.
 function Decoder:prime()
 	self.priming = true
 	local sample = next_sample(self)

@@ -26,6 +26,8 @@ What changes for players in each release of Music Replacer. The format follows [
 * With Boss Music for Daemonhosts on, Havoc's ritual daemonhost plays Boss from its HP bar until the game reports it gone, as the other daemonhosts do. Before, it had only Boss Near, while it was within Daemonhost Distance.
 * Hub plays on through the reward screen at Dukane's Havoc Terminal, which shows a change of your Havoc rank or charges, or your weekly rewards. Before, the Mission Preparation song played there, since the game reports the preparation screen.
 * An error message, red by default, keeps its place in the corner and stays for twice the Message Duration, and other messages show beside it. Before, the messages that followed it pushed it away, at launch within about a second.
+* FLAC and AAC songs with a large cover image inside them now play. Before, the mod skipped them, since Windows does not open a `.flac` file with more than about 4 MB in front of its audio, or an `.aac` file with more than about 2 KB. The mod never changes your files.
+* `diagnostic.log` says why a skipped file cannot be played when the file is empty, a web page, or an Ogg or AIFF file with another format's name, such as an Ogg file named `.flac`.
 
 ## [1.5.0] - 2026-12-13
 
