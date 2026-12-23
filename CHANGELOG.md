@@ -11,6 +11,7 @@ What changes for players in each release of Music Replacer. The format follows [
 * Vanilla Music Volume, in the Volume group, sets how loud the game's own music plays whenever it plays, from 0% to 100% of the game's music volume slider. It is 100% by default, so the game's music plays as before.
 * `havoc` override folders now apply on the preparation screen and through the whole briefing, as `expeditions` and `mortis_trials` folders do. So `mission_preparation\havoc\` plays on Havoc's preparation screen, and `mission_briefing\havoc\` from the start of the briefing. Before, they applied only once the mission had loaded, seconds before the briefing ended.
 * Override folders named after a mission's circumstance, such as `mission_preparation\darkness_01\` and `mission_briefing\darkness_01\` for Power Supply Interruption, now apply on the preparation screen and through the whole briefing too.
+* A red message now says when a game update has removed something the mod relies on, and `diagnostic.log` names what is gone. The rest of the mod keeps working.
 
 ### Fixes
 

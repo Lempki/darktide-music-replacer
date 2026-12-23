@@ -299,7 +299,7 @@ describe("context.lua combat under the game's boss state", function()
 		harness:enter_mission("lm_cooling", "zone_3")
 		local broken = function() error("no intensity", 0) end
 		local extension = { boss_near = function() return true end, intensity_percent = broken, horde_near = broken }
-		local check = package.loaded["scripts/managers/wwise_game_sync/wwise_state_groups/wwise_state_group_combat"]._default_wwise_state
+		local check = CLASS.WwiseStateGroupCombat._default_wwise_state
 
 		assert_equal(check({ _music_parameter_extension = extension }), "boss")
 		check({ _music_parameter_extension = extension })

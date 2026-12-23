@@ -4885,6 +4885,14 @@ describe("MusicReplacer.lua combat triggers", function()
 		assert_equal(falling, "explore/x.mp3")
 	end)
 
+	it("leaves the game's own call alone when the game no longer keeps its suppression count where the mod reads it", function()
+		local playing = playing_after({ combat_suppression = true }, function(units)
+			CLASS.PlayerSuppressionExtension.rpc_player_suppressed({ _unit = units.you }, 1, 1, nil)
+		end)
+
+		assert_equal(playing, "explore/x.mp3")
+	end)
+
 	it("starts no combat by hits, dodges, or suppression while their settings are off, as they are by default", function()
 		local playing = playing_after(nil, function(units)
 			report_attack(units.you, units.enemy, "melee")

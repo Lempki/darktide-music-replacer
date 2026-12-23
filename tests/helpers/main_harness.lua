@@ -368,6 +368,7 @@ end
 -- * `turned_off`: the mod starts turned off in the mod options, as DMF reports with on_disabled(true).
 -- * `audio_error`: Windows audio playback cannot start, for this reason.
 -- * `log_open_error`: diagnostic.log could not be opened, for this reason.
+-- * `missing`: what the game does not have, as FakeEngine.new() takes it.
 function MainHarness.new(options)
 	options = options or {}
 
@@ -398,6 +399,7 @@ function MainHarness.new(options)
 	local engine = FakeEngine.new({
 		settings = settings,
 		metadata = { version = "0.0.0" },
+		missing = options.missing,
 		lua = options.audio_files and { io = new_audio_folder_io(options.audio_files, read_only_files) },
 		modules = {
 			library = library,

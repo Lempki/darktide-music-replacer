@@ -302,7 +302,14 @@ The mod counts the score screen and a cutscene video as no menu. It names Menu's
 
 ### Unknown values
 
-A `music_combat` value outside the tables is unknown to the mod, so below Spectating, the last stand, Mortis Trials, the Expedition extraction, and events, the mod hands that moment to the game's music.
+A game update can add values that the mod does not know. The mod logs each one once, even with Detailed Logging off:
+
+| Group | What an unknown value does |
+|---|---|
+| `music_combat` | Below Spectating, the last stand, Mortis Trials, the Expedition extraction, and events, the mod hands that moment to the game's music. |
+| `music_game_state` | It names no situation. After a mission's end, Victory or Defeat plays on through it. Otherwise the game's music plays, unless [Menu](#menus) takes over. |
+
+The `music_game_state` values `game_score`, `game_start`, `mission_start`, and `mission_outro` count as unknown too, since the game never sets them.
 
 ## How the mod silences the game's music
 
@@ -386,6 +393,7 @@ No line names another player. In the lines about fights, hordes, and bosses, `yo
 | `[raw] music_game_state: mission, read again` | | The mod read the group once more, after it loaded or was turned back on. |
 | `[context] explore -> combat` | Yes | The situation changed. |
 | `[context] music_combat has a value the mod does not know, new_state, so the game's music plays` | Yes | The game set a value outside the tables of [`music_combat`](#music_combat). |
+| `[context] music_game_state has a value the mod does not know, new_state, so it names no situation` | Yes | The game set one of the [unknown values](#unknown-values). |
 | `[playback] hub: no file available, playing the game's music` | Yes | What the context plays, once its wait is over. |
 | `[mission] matchmaking ended without a mission` | | `mission` has lasted 5 seconds after `mission_ready`. |
 | `[suppress] forcing music_combat normal -> None` | | The group is silenced, and what the game plays by it is off. |
@@ -395,7 +403,7 @@ No line names another player. In the lines about fights, hordes, and bosses, `yo
 
 * The `[raw]` lines always show the game's values, so a silenced group does not show up in them.
 * When the new situation is `boss`, the `[context]` line ends in the boss's breed, such as `(breed=chaos_spawn)`.
-* The `[context]` line about a value the mod does not know shows once for each such value.
+* The `[context]` lines about a value the mod does not know show once for each such value of a group.
 * Other `[playback]` lines name the song, or say that the context is set to the game's music or to silence.
 * As a song or Silence takes over, the line about a cutscene's music event shows for each event the mod remembers, even one that had already ended.
 

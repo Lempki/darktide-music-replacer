@@ -6,8 +6,6 @@ local FakeEngine = {}
 FakeEngine.__index = FakeEngine
 
 local MOD_NAME = "MusicReplacer"
-local WWISE_GAME_SYNC_MANAGER = "scripts/managers/wwise_game_sync/wwise_game_sync_manager"
-local WWISE_STATE_GROUP_COMBAT = "scripts/managers/wwise_game_sync/wwise_state_groups/wwise_state_group_combat"
 local MISSION_TEMPLATES = "scripts/settings/mission/mission_templates"
 local CIRCUMSTANCE_TEMPLATES = "scripts/settings/circumstance/circumstance_templates"
 
@@ -59,9 +57,16 @@ local function new_mod(engine)
 
 	-- DMF keeps one hook per method for each mod, so a second install on the same method is an error here.
 	-- Like DMF, it takes an object's name too, and looks it up in the globals, then among the game's classes.
+	-- DMF keeps a hook on a class the game has not loaded yet, and installs it once the class loads, as load_class() does here.
+	-- Only a class the engine's `missing` option leaves out can be unloaded, so a misspelled name still fails.
 	function mod:hook(object, method, handler)
 		if type(object) == "string" then
-			object = rawget(_G, object) or CLASS[object]
+			local class_name = object
+			object = rawget(_G, class_name) or CLASS[class_name]
+			if not object and engine.missing[class_name] == true then
+				engine.delayed_hooks[#engine.delayed_hooks + 1] = { class_name = class_name, method = method, handler = handler }
+				return
+			end
 		end
 		assert(type(object) == "table", "the fake mod:hook finds no object to hook")
 
@@ -183,6 +188,7 @@ end
 -- * `lua`: the Mods.lua table, for example `{ os = fake_os }`. Empty by default.
 -- * `modules`: stand-ins for the mod's own modules, by file name, which mod:io_dofile() returns instead of the real ones.
 -- * `metadata`: the values mod:get_metadata() returns, such as the version.
+-- * `missing`: what the game does not have, by class name: true for a class it has not loaded, or the name of a method that is gone.
 function FakeEngine.new(options)
 	options = options or {}
 
@@ -190,6 +196,8 @@ function FakeEngine.new(options)
 		settings = options.settings or {},
 		user_settings = options.user_settings or {},
 		hooks = {},
+		delayed_hooks = {},
+		missing = options.missing or {},
 		messages = {},
 		event_listeners = {},
 		wwise_calls = {},
@@ -205,6 +213,11 @@ function FakeEngine.new(options)
 	}, FakeEngine)
 
 	engine.mod = new_mod(engine)
+
+	-- Installs a hook on the class with that name, as context.lua is given it.
+	engine.hook = function(class_name, method, handler)
+		engine.mod:hook(class_name, method, handler)
+	end
 
 	local mods = { [MOD_NAME] = engine.mod }
 	for name, other_mod in pairs(options.mods or {}) do
@@ -285,12 +298,12 @@ function FakeEngine.new(options)
 	-- Mods.lua.io and Mods.lua.os are left out by default, so no spec reaches the real file system by accident.
 	Mods = { lua = options.lua or {} }
 
-	package.loaded[WWISE_GAME_SYNC_MANAGER] = new_wwise_game_sync_manager(engine)
+	CLASS.WwiseGameSyncManager = new_wwise_game_sync_manager(engine)
 	Managers.wwise_game_sync = engine.wwise_game_sync
 
 	-- The game's combat state group class, with the methods the mod hooks.
 	-- _default_wwise_state follows the game's order, boss before horde before combat, from the music parameters it is given.
-	package.loaded[WWISE_STATE_GROUP_COMBAT] = {
+	CLASS.WwiseStateGroupCombat = {
 		_default_wwise_state = function(self)
 			local parameters = self._music_parameter_extension
 			if parameters:boss_near() then
@@ -335,12 +348,31 @@ function FakeEngine.new(options)
 		hub_skulls = { wwise_state = "none" },
 	}
 
+	for class_name, missing in pairs(engine.missing) do
+		if missing == true then
+			CLASS[class_name] = nil
+		else
+			CLASS[class_name][missing] = nil
+		end
+	end
+
 	return engine
 end
 
 -- Loads a fresh copy of a module from scripts/mods/MusicReplacer, the way the mod itself does.
 function FakeEngine:load(module_name)
 	return self.mod:io_dofile(MOD_NAME .. "/scripts/mods/" .. MOD_NAME .. "/" .. module_name)
+end
+
+-- Loads a class the `missing` option left out, with `methods`, and installs the hooks that waited for it, as DMF does.
+-- DMF reports a hook on a method the class lacks and leaves it out, so such a hook is dropped here.
+function FakeEngine:load_class(class_name, methods)
+	CLASS[class_name] = methods
+	for _, hook in ipairs(self.delayed_hooks) do
+		if hook.class_name == class_name and methods[hook.method] then
+			self.mod:hook(class_name, hook.method, hook.handler)
+		end
+	end
 end
 
 -- Sets a Wwise state group the way the game does, through any hooks the mod installed.
@@ -357,7 +389,7 @@ function FakeEngine:combat_tick(parameters)
 		intensity_percent = function() return parameters.intensity or 0 end,
 	}
 	local combat_group = { _music_parameter_extension = extension }
-	local state = package.loaded[WWISE_STATE_GROUP_COMBAT]._default_wwise_state(combat_group)
+	local state = CLASS.WwiseStateGroupCombat._default_wwise_state(combat_group)
 	self:set_state("music_combat", state)
 	return state
 end

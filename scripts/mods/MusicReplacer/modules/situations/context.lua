@@ -6,8 +6,6 @@
 local Context = {}
 
 local Contexts = get_mod("MusicReplacer"):io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/contexts")
-local WwiseGameSyncManager = require("scripts/managers/wwise_game_sync/wwise_game_sync_manager")
-local WwiseStateGroupCombat = require("scripts/managers/wwise_game_sync/wwise_state_groups/wwise_state_group_combat")
 
 -- ###########################################################################
 -- State
@@ -172,8 +170,17 @@ for state in pairs(EXPEDITION_ONLY_COMBAT_STATES) do
 	KNOWN_COMBAT_STATES[state] = true
 end
 
--- Unknown music_combat values already logged, so each is logged once.
+-- Unknown values already logged, by their state group and value, so each is logged once.
 local reported_unknown_states = {}
+
+-- `consequence` says what the unknown value means for the music, for the log line.
+local function report_unknown_state(group_name, state, consequence)
+	local key = string.format("%s: %s", group_name, tostring(state))
+	if not reported_unknown_states[key] then
+		reported_unknown_states[key] = true
+		log(string.format("[context] %s has a value the mod does not know, %s, so %s", group_name, tostring(state), consequence))
+	end
+end
 
 -- Game states in which the player is in the hub or a mission, rather than on a loading screen, a briefing or a menu.
 local IN_WORLD_GAME_STATES = { mission = true, mission_board = true, mission_ready = true }
@@ -228,6 +235,19 @@ local MOMENT_GAME_STATES = {
 	victory = { game_score_win = true },
 	defeat = { game_score_lose = true },
 }
+
+-- Game states the mod knows and gives no situation: no state at all, and the credits.
+local UNUSED_GAME_STATES = { None = true, credits = true }
+
+-- Every game state the mod knows, from the lists above, so a value a game update adds is logged.
+local KNOWN_GAME_STATES = {}
+for _, states in ipairs({
+	IN_WORLD_GAME_STATES, LOADING_GAME_STATES, ARRIVAL_GAME_STATES, PREPARATION_GAME_STATES, MENU_CONTEXTS, UNUSED_GAME_STATES,
+}) do
+	for state in pairs(states) do
+		KNOWN_GAME_STATES[state] = true
+	end
+end
 
 local MOMENT_GAME_STATE_NAMES = {}
 for _, moments in pairs(MOMENT_GAME_STATES) do
@@ -732,10 +752,7 @@ local function resolve(mod)
 	end
 
 	if music_combat ~= nil and not KNOWN_COMBAT_STATES[music_combat] then
-		if not reported_unknown_states[music_combat] then
-			reported_unknown_states[music_combat] = true
-			log(string.format("[context] music_combat has a value the mod does not know, %s, so the game's music plays", music_combat))
-		end
+		report_unknown_state("music_combat", music_combat, "the game's music plays")
 		return nil
 	end
 
@@ -1002,6 +1019,10 @@ local function track_transition(mod, group_name, current, new_state)
 	elseif group_name == "music_game_state" then
 		log_detail(describe_transition(group_name, current, new_state))
 		music_game_state = new_state
+		-- Victory and Defeat play on through such a value, and an open menu can play over it, so the line promises no music.
+		if not KNOWN_GAME_STATES[new_state] then
+			report_unknown_state(group_name, new_state, "it names no situation")
+		end
 
 		if MOMENT_GAME_STATE_NAMES[new_state] then
 			state_moment = new_state
@@ -1320,10 +1341,11 @@ end
 function Context.idle_reason()
 	if resolved_context then
 		return nil
-	elseif music_combat ~= nil and not KNOWN_COMBAT_STATES[music_combat] then
-		return "unknown_state"
 	end
-	return nil
+
+	local is_combat_unknown = music_combat ~= nil and not KNOWN_COMBAT_STATES[music_combat]
+	local is_game_state_unknown = music_game_state ~= nil and not KNOWN_GAME_STATES[music_game_state]
+	return (is_combat_unknown or is_game_state_unknown) and "unknown_state" or nil
 end
 
 -- The name of the hold that keeps the current context, such as "combat", its seconds left, and its full length, or nil.
@@ -1443,19 +1465,20 @@ function Context.on_state_change(listener)
 end
 
 -- Call once from the main mod file's top level.
+-- `hook(class_name, method, handler)` installs the hooks, as DMF's mod:hook does.
 -- `detail_logger`, if given, receives a line for every raw state transition and boss event.
 -- `logger`, if given, receives the important lines, such as a music_combat value the mod does not know.
-function Context.init(mod, detail_logger, logger)
+function Context.init(mod, hook, detail_logger, logger)
 	log_detail = detail_logger or log_detail
 	log = logger or log
 
-	mod:hook(WwiseStateGroupCombat, "_default_wwise_state", function(func, self)
+	hook("WwiseStateGroupCombat", "_default_wwise_state", function(func, self)
 		local state = func(self)
 		track_combat_under_boss(mod, state == "boss" and check_without_boss(func, self) or nil)
 		return state
 	end)
 
-	mod:hook(WwiseGameSyncManager, "_set_state", function(func, self, group_name, new_state)
+	hook("WwiseGameSyncManager", "_set_state", function(func, self, group_name, new_state)
 		local current = self._wwise_state_group_states and self._wwise_state_group_states[group_name]
 		local is_transition = current ~= new_state or not learned_groups[group_name]
 

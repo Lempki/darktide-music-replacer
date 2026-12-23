@@ -22,7 +22,7 @@ local function load_partway(states, mission_name, settings)
 	local changes = {}
 	local lines = {}
 	Context.on_change(function(new_context) changes[#changes + 1] = tostring(new_context) end)
-	Context.init(engine.mod, function(line) lines[#lines + 1] = line end)
+	Context.init(engine.mod, engine.hook, function(line) lines[#lines + 1] = line end)
 	Context.update(engine.mod, 0)
 
 	return engine, Context, changes, lines

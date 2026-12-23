@@ -12,6 +12,7 @@ local RemovedSongs = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/mod
 local SettingsFile = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/songs/settings_file")
 local ResumePoints = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/resume_points")
 local EventProbe = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/diagnostics/event_probe")
+local GameCheck = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/diagnostics/game_check")
 local MissionProbe = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/diagnostics/mission_probe")
 local Bosses = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/bosses")
 local Dialogue = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/dialogue")
@@ -40,11 +41,10 @@ local DebugOverlay = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/mod
 local OnScreenMessage = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/interface/on_screen_message")
 local Messages = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/interface/messages")
 
-local WwiseGameSyncManager = require("scripts/managers/wwise_game_sync/wwise_game_sync_manager")
-
 DiagnosticLog.init(mod, NativeFfi)
 local log = DiagnosticLog.write
 local log_detail = DiagnosticLog.detail
+GameCheck.init(mod, log)
 
 -- tools/build.ps1 stamps the packaged info.json with the commit and build time, which tells two builds of one version apart.
 -- The console log gets the line too, so a report without the mod's own log file still names the build.
@@ -1711,7 +1711,7 @@ Context.on_state_change(function(group_name, new_state)
 	end
 end)
 Context.on_failure(function() Messages.show_error("error_game_change") end)
-Context.init(mod, log_detail, log)
+Context.init(mod, GameCheck.hook, log_detail, log)
 Context.set_borrowing(borrows_folders)
 Context.set_has_songs(has_songs)
 
@@ -1733,22 +1733,22 @@ end)
 
 -- A level can end without a loading screen, as a story mission does when its debrief cutscene leads into the hub.
 -- The game stops every mission sound there and destroys the level's Wwise world, so the cutscene music is forgotten too.
-mod:hook_safe(WwiseGameSyncManager, "on_gameplay_shutdown", function()
+GameCheck.hook_safe("WwiseGameSyncManager", "on_gameplay_shutdown", function()
 	Suppression.forget_cutscene_music()
 end)
 
 -- The game starts a group's sound here, on a player's machine as the server asks, so Hordes learns each group's kind.
-mod:hook_safe("GroupSystem", "start_group_sfx", function(_, group_id, start_event_name)
+GameCheck.hook_safe("GroupSystem", "start_group_sfx", function(_, group_id, start_event_name)
 	Hordes.on_group_sound(group_id, start_event_name)
 end)
 
 -- The game removes a group here once its last enemy is gone, on a player's machine as on the server.
-mod:hook_safe("GroupSystem", "_remove_group", function(_, group_id)
+GameCheck.hook_safe("GroupSystem", "_remove_group", function(_, group_id)
 	Hordes.on_group_gone(group_id)
 end)
 
 -- The game reports each attack's result here, on the server as it happens, and on a player's machine as the server sends it.
-mod:hook_safe("AttackReportManager", "add_attack_result", function(_, damage_profile, attacked_unit, attacking_unit, _, _, _, _, attack_result, attack_type)
+GameCheck.hook_safe("AttackReportManager", "add_attack_result", function(_, damage_profile, attacked_unit, attacking_unit, _, _, _, _, attack_result, attack_type)
 	if mod:get("combat_hits") == "off" then
 		return
 	end
@@ -1760,7 +1760,7 @@ end)
 
 -- The server plays a sound here for each player who dodges an enemy's attack, on its own machine and on every player's.
 -- It is the only sign of a dodge that reaches every player, since the dodged attack is never reported.
-mod:hook_safe("PlayerUnitFxExtension", "trigger_exclusive_wwise_event", function(self, event_name)
+GameCheck.hook_safe("PlayerUnitFxExtension", "trigger_exclusive_wwise_event", function(self, event_name)
 	if not mod:get("combat_dodges") then
 		return
 	end
@@ -1772,23 +1772,22 @@ end)
 
 -- The server counts each player's suppression in add_suppression.
 -- It sends the new count to every player's machine through rpc_player_suppressed.
--- Only a rise is a new suppressing shot, since the count also falls back over time.
 local function on_suppression_count(func, self, ...)
 	local count_before = self._num_suppression_hits
 	func(self, ...)
-	if not mod:get("combat_suppression") or self._num_suppression_hits <= count_before then
+	if not mod:get("combat_suppression") then
 		return
 	end
-	local suppression = Hits.read_suppression(self._unit, self._num_suppression_hits)
+	local suppression = Hits.read_suppression(self._unit, count_before, self._num_suppression_hits)
 	if suppression then
 		Context.on_suppression(mod, suppression)
 	end
 end
-mod:hook("PlayerSuppressionExtension", "add_suppression", on_suppression_count)
-mod:hook("PlayerSuppressionExtension", "rpc_player_suppressed", on_suppression_count)
+GameCheck.hook("PlayerSuppressionExtension", "add_suppression", on_suppression_count)
+GameCheck.hook("PlayerSuppressionExtension", "rpc_player_suppressed", on_suppression_count)
 
 -- Each level has its own group system, which numbers its groups from the start again.
-mod:hook_safe("GroupSystem", "destroy", function()
+GameCheck.hook_safe("GroupSystem", "destroy", function()
 	Hordes.forget()
 end)
 
@@ -1959,12 +1958,15 @@ mod.on_all_mods_loaded = function()
 
 	-- A mod can hook a method only once, so this one hook serves Suppression, EventProbe, and Hordes.
 	-- EventProbe sees every event first, even one Suppression stops.
-	mod:hook(CLASS.WwiseWorld, "trigger_resource_event", function(func, wwise_world, event_name, ...)
+	GameCheck.hook("WwiseWorld", "trigger_resource_event", function(func, wwise_world, event_name, ...)
 		EventProbe.observe(event_name, select("#", ...))
 		Hordes.on_sound(event_name)
 
 		return stop_if_suppressed(wwise_world, event_name, func(wwise_world, event_name, ...))
 	end)
+
+	-- Every hook is in place here, so a function that is gone shows its message now.
+	GameCheck.start(function() Messages.show_error("error_game_updated") end)
 
 	playback_lost = not AudioClient.available()
 	if playback_lost then
@@ -2240,6 +2242,13 @@ mod.update = function(dt)
 		-- Whether the pending situation plays a custom song can change during its wait, as with its setting or the audio output.
 		silence_for_pending_change()
 		VanillaVolume.update(dt, mod:get("vanilla_music_volume") / 100)
+	end
+end
+
+-- DMF calls this for every state of the game. GameplayStateRun starts once a level has all its parts.
+mod.on_game_state_changed = function(status, state_name)
+	if status == "enter" and state_name == "GameplayStateRun" then
+		GameCheck.check_level()
 	end
 end
 

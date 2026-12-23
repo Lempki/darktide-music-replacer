@@ -9,7 +9,7 @@ describe("mission_probe.lua", function()
 		local MissionProbe = engine:load("modules/diagnostics/mission_probe")
 		local lines = {}
 		MissionProbe.init(function(line) lines[#lines + 1] = line end)
-		Context.init(engine.mod)
+		Context.init(engine.mod, engine.hook)
 		Context.on_mission_change(MissionProbe.on_mission_change)
 
 		Context.update(engine.mod, 0.1)

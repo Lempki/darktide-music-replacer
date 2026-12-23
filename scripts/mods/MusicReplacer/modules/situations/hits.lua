@@ -117,6 +117,16 @@ local function read_on_team(team_unit)
 	}
 end
 
+-- The suppressing shot that raised a player's suppression count from `count_before` to `count`, as read_on_team describes it.
+-- Returns nil when the count did not rise, since it also falls back over time, and when it is too low to suppress anyone.
+local function read_suppression(team_unit, count_before, count)
+	if count <= count_before or count < SUPPRESSED_HITS then
+		return nil
+	end
+
+	return read_on_team(team_unit)
+end
+
 -- The player and each teammate an enemy holds now, as a list of { distance, on_you, disabling_type }.
 -- The game keeps each player's disabled state with the unit that disables them, on every player's machine.
 -- Only a living enemy counts, so being disabled by anything else, or by an enemy that has just died, is no hold.
@@ -187,15 +197,11 @@ function Hits.read_dodge(player_unit, event_name)
 	return read_safely(read_on_team, player_unit)
 end
 
--- Call with each rise in a player's suppression count, with the unit of that player.
--- Returns the suppressing shot, as read_on_team describes it, or nil when the player or teammate is not suppressed by it.
--- A failure to read the game counts as no suppression.
-function Hits.read_suppression(player_unit, num_suppression_hits)
-	if num_suppression_hits < SUPPRESSED_HITS then
-		return nil
-	end
-
-	return read_safely(read_on_team, player_unit)
+-- Call each time the game sets a player's suppression count, with the unit of that player and the count before and after.
+-- Returns the suppressing shot, as read_suppression describes it, or nil when the player or teammate is not suppressed by it.
+-- A failure to read the game counts as no suppression, and so does a count the game no longer has.
+function Hits.read_suppression(player_unit, count_before, count)
+	return read_safely(read_suppression, player_unit, count_before, count)
 end
 
 -- Call at each read of the enemies.

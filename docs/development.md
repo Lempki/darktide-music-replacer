@@ -9,6 +9,7 @@ How to build, test, and work on Music Replacer. How the game's music works is co
 * [Contributing](#contributing) covers pull requests and translations.
 * [Why the mod uses Windows' own audio](#why-the-mod-uses-windows-own-audio) compares it with the way early versions played music.
 * [How playback works](#how-playback-works) covers decoding, fades, lost audio devices, and measuring loudness.
+* [Checking the game's code](#checking-the-games-code) says how the mod notices what a game update has removed.
 * [Project structure](#project-structure) lists every file, with what it does.
 * [Roadmap](#roadmap) says where planned work is listed.
 
@@ -158,6 +159,35 @@ Reading two files costs far less than decoding one, and only identical files sha
 * A track that ends within 3 seconds of starting, and before half its length, did not really play. After 3 in a row from one folder, that folder stops retrying until the folders are listed again.
 * An override folder that stops retrying gives way to the next folder, and a context's own folder to the game's music.
 
+## Checking the game's code
+
+Every hook on the game goes through `game_check.lua`, with the class given by its name:
+
+```lua
+GameCheck.hook_safe("GroupSystem", "destroy", function()
+	Hordes.forget()
+end)
+```
+
+So the hooks themselves are the list of functions to check, and a new hook is covered with nothing else to add. When the game no longer has one, the log names it, and the hook is left out:
+
+```
+[check] the game no longer has GroupSystem.destroy, which the mod relies on
+```
+
+| What is checked | When |
+|---|---|
+| A function of a class that the game has loaded when the mod loads | At startup. |
+| A function of a class that loads with a level, such as `GroupSystem` | In the first level, the hub included. |
+| The level's `side_system`, `dialogue_system`, `mission_objective_system`, and `cinematic_scene_system` | In the first level too. |
+
+The player gets one message per launch, however many parts are gone, and the mod runs on without them. The check in the first level waits for the game's `GameplayStateRun`, since the game adds a level's systems over several frames before it.
+
+* When a class loads with a level but lacks the function, DMF shows an error of its own too.
+* A new level system that the mod reads goes into the list at the top of `game_check.lua`.
+* The check does not see a function whose parameters changed, a renamed field, or an event the game no longer sends, such as `boss_encounter_start`.
+* A `music_game_state` or `music_combat` value the mod does not know is only logged, as [Unknown values](wwise-events.md#unknown-values) explains.
+
 ## Project structure
 
 ```
@@ -227,6 +257,7 @@ darktide-music-replacer/
 │       └── diagnostics/
 │           ├── diagnostic_log.lua       # Writes diagnostic.log, keeping the previous launch's, with detailed lines on request.
 │           ├── event_probe.lua          # Logs the game's Wwise event names, and changes nothing.
+│           ├── game_check.lua           # Hooks the game's functions, and reports what a game update has removed.
 │           ├── mission_probe.lua        # Logs the current mission's name and type, and changes nothing.
 │           └── boss_probe.lua           # Logs each boss's arrival, targets, and departure, and changes nothing.
 ├── docs/

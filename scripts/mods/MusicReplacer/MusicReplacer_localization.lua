@@ -515,6 +515,9 @@ local strings = {
 	error_game_change = {
 		en = "The music could not follow a change in the game. Details in diagnostic.log.",
 	},
+	error_game_updated = {
+		en = "The game no longer has something this mod relies on. Details in diagnostic.log.",
+	},
 	error_log_unavailable = {
 		en = "diagnostic.log could not be opened, so nothing is logged this launch.",
 	},

@@ -16,7 +16,7 @@ function Harness.new(settings, logger, detail_logger)
 	local merged = settings or {}
 	local engine = FakeEngine.new({ settings = merged })
 	local Context = engine:load("modules/situations/context")
-	Context.init(engine.mod, detail_logger, logger)
+	Context.init(engine.mod, engine.hook, detail_logger, logger)
 
 	local harness = setmetatable({ engine = engine, Context = Context, changes = {}, settings = merged }, Harness)
 

@@ -20,6 +20,7 @@ Find your problem in this list. If it is not here, or the fix does not help, see
   * ["diagnostic.log could not be opened"](#diagnosticlog-could-not-be-opened).
   * ["settings.txt could not be written"](#settingstxt-could-not-be-written).
   * ["The music could not follow a change in the game"](#the-music-could-not-follow-a-change-in-the-game).
+  * ["The game no longer has something this mod relies on"](#the-game-no-longer-has-something-this-mod-relies-on).
 
 [Files the mod writes](#files-the-mod-writes) says what is in the logs, in `settings.txt`, and in the mod's other files.
 
@@ -123,6 +124,13 @@ The mod options keep your changes meanwhile, also after a restart. Only a copy o
 ### "The music could not follow a change in the game"
 
 Report it with your log files, as [Reporting a problem](#reporting-a-problem) says. A part of the mod failed as the game changed, and `diagnostic.log` has the error.
+
+### "The game no longer has something this mod relies on"
+
+1. Install the newest version of the mod from [Nexus Mods](https://www.nexusmods.com/warhammer40kdarktide/mods/1464).
+2. If the message still shows, report it with your log files, as [Reporting a problem](#reporting-a-problem) says.
+
+A game update has removed or renamed something the mod uses, and the `[check]` lines in `diagnostic.log` name each part. The rest of the mod keeps working. The message shows at most once per launch, at startup or in the first level you enter, the hub included.
 
 ## Reporting a problem
 

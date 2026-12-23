@@ -5,9 +5,9 @@
 -- It loads a font's package once a text needs that font.
 -- The game's own fonts and texts stay as they are.
 
-local FontDefinitions = require("scripts/managers/ui/ui_fonts_definitions")
-
 local Fonts = {}
+
+local FONT_DEFINITIONS_PATH = "scripts/managers/ui/ui_fonts_definitions"
 
 -- The mod's font types are the game's font names with this in front.
 local PREFIX = "music_replacer_"
@@ -22,6 +22,9 @@ local CYRILLIC_FONT = "proxima_nova_bold"
 local SCRIPT_LOCALES = { japanese = { "ja" }, korean = { "ko" }, chinese = { "zh-cn", "zh-tw" } }
 
 local log = function() end -- It does nothing unless Fonts.init is given a real logger.
+-- The game's font definitions, or nil when Fonts.init could not load them.
+-- Without them, every text keeps the game's own font.
+local font_definitions = nil
 
 local registered = {} -- The game's font name -> true for every font the mod has a font type for.
 local loading = {} -- The game's language -> true from asking for its font package until it has loaded.
@@ -116,7 +119,7 @@ local function font_manager()
 end
 
 local function path_of(font_name)
-	return FontDefinitions.base_path .. font_name
+	return font_definitions.base_path .. font_name
 end
 
 -- Builds the mod's font type for `font_name` from the game's definition of that font, which already follows the game's language.
@@ -127,7 +130,7 @@ local function build(manager, font_name)
 		return false
 	end
 
-	local custom_path = path_of(FontDefinitions.custom_font)
+	local custom_path = path_of(font_definitions.custom_font)
 	local paths = {}
 	local listed = {}
 	local function add(path)
@@ -166,7 +169,7 @@ end
 -- Call it where the game's font manager exists, as when an element is created, since the type is registered there.
 function Fonts.type(font_name)
 	local manager = font_manager()
-	if manager and not registered[font_name] and build(manager, font_name) then
+	if font_definitions and manager and not registered[font_name] and build(manager, font_name) then
 		registered[font_name] = true
 	end
 	return registered[font_name] and PREFIX .. font_name or font_name
@@ -178,13 +181,13 @@ end
 
 -- Loads the font package of the game's language `locale` and adds its sans serif fonts, which the game's own setup for it lists.
 local function load_locale(locale, script)
-	local locale_fonts = FontDefinitions.locale_specific_fonts[locale]
+	local locale_fonts = font_definitions.locale_specific_fonts[locale]
 	local package_manager = Managers and Managers.package
 	if not (locale_fonts and locale_fonts.package and package_manager) then
 		return
 	end
 
-	local fonts = locale_fonts[FontDefinitions.FontTypes.sans_serif]
+	local fonts = locale_fonts[font_definitions.FontTypes.sans_serif]
 	if type(fonts) ~= "table" then
 		fonts = { fonts }
 	end
@@ -212,7 +215,7 @@ end
 -- Loads the fonts `text` needs to draw, once each, so it draws in full from the next frame on.
 -- Until a font has loaded, its characters draw as empty boxes, as before.
 function Fonts.prepare(text)
-	if type(text) ~= "string" or scanned[text] then
+	if not font_definitions or type(text) ~= "string" or scanned[text] then
 		return
 	end
 	if scanned_count >= MAX_SCANNED then
@@ -241,8 +244,16 @@ function Fonts.version()
 end
 
 -- Call once from the main mod file's top level.
+-- The game's file is loaded here, under pcall, so a game update that moves it costs only the letters it serves, never the mod's start.
 function Fonts.init(logger)
 	log = logger or log
+
+	local ok, definitions = pcall(require, FONT_DEFINITIONS_PATH)
+	if ok then
+		font_definitions = definitions
+	else
+		log("[fonts] could not load the game's font definitions, so song names show only the letters the game's own fonts have: " .. tostring(definitions))
+	end
 end
 
 -- Call from the main mod file's mod.on_unload. The mod's font types stay registered, so an element still drawing finds them.

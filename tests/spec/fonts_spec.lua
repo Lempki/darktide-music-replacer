@@ -125,6 +125,22 @@ describe("fonts.lua font types", function()
 		assert_equal(#packages.loads, 0)
 	end)
 
+	it("keeps the game's own fonts, with one log line, when the game's font definitions are gone", function()
+		local engine = FakeEngine.new()
+		package.loaded["scripts/managers/ui/ui_fonts_definitions"] = nil
+		rawset(Managers, "font", { data_by_type = function() return { path = {} } end, _font_definitions = {} })
+		local Fonts = engine:load("modules/interface/fonts")
+		local lines = {}
+		Fonts.init(function(line) lines[#lines + 1] = line end)
+
+		Fonts.prepare("夜に駆ける.mp3")
+		Fonts.prepare("아리랑.mp3")
+
+		assert_equal(Fonts.type("proxima_nova_medium"), "proxima_nova_medium")
+		assert_equal(#lines, 1)
+		assert_equal(lines[1]:find("[fonts] could not load the game's font definitions", 1, true), 1)
+	end)
+
 	it("releases the loaded packages at shutdown", function()
 		local Fonts, _, packages = new_fonts()
 		Fonts.prepare("아리랑.mp3")

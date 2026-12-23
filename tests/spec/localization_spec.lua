@@ -57,6 +57,7 @@ local MESSAGE_ARGUMENTS = {
 	control_game_music_playing = 0,
 	error_audio_unavailable = 0,
 	error_game_change = 0,
+	error_game_updated = 0,
 	error_log_unavailable = 0,
 	error_settings_unsaved = 0,
 	notice_no_songs = 0,
@@ -143,6 +144,22 @@ describe("MusicReplacer_localization.lua", function()
 		table.sort(wrong)
 
 		assert_deep_equal(wrong, {})
+	end)
+
+	-- A message wider than a third of the screen is cut, and about 105 English characters of ordinary text fill that width.
+	it("keeps every English error and notice short enough to show whole", function()
+		local strings = load_strings()
+		local too_long = {}
+
+		for text_id in pairs(MESSAGE_ARGUMENTS) do
+			local is_error_or_notice = text_id:find("^error_") or text_id:find("^notice_")
+			if is_error_or_notice and #strings[text_id].en > 100 then
+				too_long[#too_long + 1] = text_id
+			end
+		end
+		table.sort(too_long)
+
+		assert_deep_equal(too_long, {})
 	end)
 
 	it("names every situation, as the messages and the debug overlay do", function()

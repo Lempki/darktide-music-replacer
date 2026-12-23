@@ -1,0 +1,106 @@
+-- Hooks the game's functions for the mod, and notices when a game update has removed something the mod relies on.
+-- Each part that is gone is named in the log, and the player gets one message for all of them.
+-- The rest of the mod keeps working without it.
+
+local GameCheck = {}
+
+-- The parts of a level that the mod reads through the game's extension manager, by the game's names for them.
+-- The modules that read them take a missing one for no level, so only this check tells the two apart.
+local LEVEL_SYSTEMS = { "side_system", "dialogue_system", "mission_objective_system", "cinematic_scene_system" }
+
+local mod = nil
+local log = function() end -- It does nothing unless GameCheck.init is given a real logger.
+local tell_player = nil -- Shows the player's message, once GameCheck.start has set it.
+
+local late_hooks = {} -- The hooks on classes the game had not loaded yet, as { class_name, method }.
+local is_level_checked = false
+local is_part_missing = false
+local is_player_told = false
+
+local function tell_player_once()
+	if is_part_missing and tell_player and not is_player_told then
+		is_player_told = true
+		tell_player()
+	end
+end
+
+local function report_missing(part_name)
+	is_part_missing = true
+	log(string.format("[check] the game no longer has %s, which the mod relies on", part_name))
+end
+
+-- The game's class or engine table called `class_name`, or nil while the game has not loaded it.
+-- It is looked up as DMF does, and read raw, since the mod loader's CLASS returns the name itself for a class it does not know.
+local function find_class(class_name)
+	return rawget(_G, class_name) or rawget(CLASS, class_name)
+end
+
+local function has_method(class_name, method)
+	local class = find_class(class_name)
+	return class ~= nil and type(class[method]) == "function"
+end
+
+-- Whether to pass a hook on to DMF, which hooks a class the game has not loaded yet once it loads.
+-- Such a hook is checked in the first level instead.
+local function can_hook(class_name, method)
+	if not find_class(class_name) then
+		late_hooks[#late_hooks + 1] = { class_name = class_name, method = method }
+		return true
+	end
+	if not has_method(class_name, method) then
+		report_missing(class_name .. "." .. method)
+		return false
+	end
+	return true
+end
+
+-- Call once from the main mod file's top level, before any hook.
+function GameCheck.init(mod_instance, logger)
+	mod = mod_instance
+	log = logger or log
+end
+
+-- The same as DMF's mod:hook, with the class given by its name.
+function GameCheck.hook(class_name, method, handler)
+	if can_hook(class_name, method) then
+		mod:hook(class_name, method, handler)
+	end
+end
+
+-- The same as DMF's mod:hook_safe, with the class given by its name.
+function GameCheck.hook_safe(class_name, method, handler)
+	if can_hook(class_name, method) then
+		mod:hook_safe(class_name, method, handler)
+	end
+end
+
+-- Call once the on-screen messages can show.
+-- `listener` is called with no arguments, at most once, when a part is gone.
+function GameCheck.start(listener)
+	tell_player = listener
+	tell_player_once()
+end
+
+-- Call each time a level has started, the hub included. Only the first one is checked, since the game's code stays the same after it.
+-- The game adds a level's systems over several frames, so an earlier call would report systems that are still on their way.
+function GameCheck.check_level()
+	if is_level_checked then
+		return
+	end
+	is_level_checked = true
+
+	for _, hook in ipairs(late_hooks) do
+		if not has_method(hook.class_name, hook.method) then
+			report_missing(hook.class_name .. "." .. hook.method)
+		end
+	end
+	local extension_manager = Managers.state.extension
+	for _, system_name in ipairs(LEVEL_SYSTEMS) do
+		if not (extension_manager and extension_manager:has_system(system_name)) then
+			report_missing(system_name)
+		end
+	end
+	tell_player_once()
+end
+
+return GameCheck

@@ -14,7 +14,7 @@ local function load_suppression()
 
 	Suppression.init()
 	Context.on_state_change(Suppression.on_state_change)
-	Context.init(engine.mod)
+	Context.init(engine.mod, engine.hook)
 
 	return engine, Suppression
 end

@@ -27,7 +27,7 @@ describe("FakeEngine", function()
 
 	it("runs a hook handler with the original function first", function()
 		local engine = FakeEngine.new()
-		local Manager = require("scripts/managers/wwise_game_sync/wwise_game_sync_manager")
+		local Manager = CLASS.WwiseGameSyncManager
 		local seen = {}
 
 		engine.mod:hook(Manager, "_set_state", function(func, self, group_name, new_state)
@@ -42,12 +42,29 @@ describe("FakeEngine", function()
 
 	it("rejects a second hook on the same method", function()
 		local engine = FakeEngine.new()
-		local Manager = require("scripts/managers/wwise_game_sync/wwise_game_sync_manager")
+		local Manager = CLASS.WwiseGameSyncManager
 		local handler = function(func, ...) return func(...) end
 
 		engine.mod:hook(Manager, "_set_state", handler)
 
 		assert_equal(pcall(engine.mod.hook, engine.mod, Manager, "_set_state", handler), false)
+	end)
+
+	it("keeps a hook on a class the game has not loaded until it loads, and rejects a name the game never had", function()
+		local engine = FakeEngine.new({ missing = { GroupSystem = true } })
+		local calls = 0
+		local count = function(func, ...)
+			calls = calls + 1
+			return func(...)
+		end
+
+		engine.hook("GroupSystem", "destroy", count)
+		assert_equal(#engine.hooks, 0)
+		engine:load_class("GroupSystem", { destroy = function() end })
+		CLASS.GroupSystem.destroy()
+
+		assert_equal(calls, 1)
+		assert_equal(pcall(engine.hook, "GroupSytem", "destroy", count), false)
 	end)
 
 	it("gives each engine a fresh state manager", function()

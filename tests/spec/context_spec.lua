@@ -21,7 +21,7 @@ end
 local function load_context(settings)
 	local engine = FakeEngine.new({ settings = settings })
 	local Context = engine:load("modules/situations/context")
-	Context.init(engine.mod)
+	Context.init(engine.mod, engine.hook)
 
 	return engine, Context
 end
@@ -29,14 +29,14 @@ end
 describe("context.lua", function()
 	it("hands the game's return values back through its state hook", function()
 		local engine = FakeEngine.new()
-		local Manager = require("scripts/managers/wwise_game_sync/wwise_game_sync_manager")
+		local Manager = CLASS.WwiseGameSyncManager
 		local original = Manager._set_state
-		Manager._set_state = function(...)
+		rawset(Manager, "_set_state", function(...)
 			original(...)
 			return "first", nil, "third"
-		end
+		end)
 		local Context = engine:load("modules/situations/context")
-		Context.init(engine.mod)
+		Context.init(engine.mod, engine.hook)
 
 		local results = { n = 0 }
 		local function collect(...)
@@ -56,7 +56,7 @@ describe("context.lua", function()
 		Context.on_change(function() error("disk at 100% full", 0) end)
 		Context.on_state_change(function() error("volume at 50% now", 0) end)
 		Context.on_failure(function() failures = failures + 1 end)
-		Context.init(engine.mod, nil, function(line) lines[#lines + 1] = line end)
+		Context.init(engine.mod, engine.hook, nil, function(line) lines[#lines + 1] = line end)
 
 		engine:set_state("music_game_state", "loading")
 
@@ -131,7 +131,7 @@ describe("context.lua state logging", function()
 		local engine = FakeEngine.new()
 		local Context = engine:load("modules/situations/context")
 		local lines = {}
-		Context.init(engine.mod, function(line) lines[#lines + 1] = line end)
+		Context.init(engine.mod, engine.hook, function(line) lines[#lines + 1] = line end)
 
 		engine:set_state("music_objective", "end_event")
 		engine:set_state("music_objective", "last_man_standing")
@@ -150,7 +150,7 @@ describe("context.lua state logging", function()
 		local engine = FakeEngine.new()
 		local Context = engine:load("modules/situations/context")
 		local lines = {}
-		Context.init(engine.mod, function(line) lines[#lines + 1] = line end)
+		Context.init(engine.mod, engine.hook, function(line) lines[#lines + 1] = line end)
 
 		engine:set_state("expeditions_intensity", "normal")
 		engine:set_state("expeditions_intensity", "None")
@@ -171,7 +171,7 @@ describe("context.lua state logging", function()
 		local engine = FakeEngine.new()
 		local Context = engine:load("modules/situations/context")
 		local lines = {}
-		Context.init(engine.mod, function(line) lines[#lines + 1] = line end)
+		Context.init(engine.mod, engine.hook, function(line) lines[#lines + 1] = line end)
 		Context.update(engine.mod, 0)
 
 		local dummy = { extension = { _breed = { name = "chaos_spawn" } } }
@@ -189,6 +189,70 @@ describe("context.lua state logging", function()
 	end)
 end)
 
+describe("context.lua unknown game states", function()
+	local function load_with_lines()
+		local engine = FakeEngine.new()
+		local Context = engine:load("modules/situations/context")
+		local lines = {}
+		Context.init(engine.mod, engine.hook, nil, function(line)
+			if line:find("does not know", 1, true) then
+				lines[#lines + 1] = line
+			end
+		end)
+		return engine, Context, lines
+	end
+
+	it("logs a music_game_state value the mod does not know once, and resolves nothing for it", function()
+		local engine, Context, lines = load_with_lines()
+
+		engine:set_state("music_game_state", "new_state")
+		assert_equal((Context.current()), nil)
+		assert_equal(Context.idle_reason(), "unknown_state")
+		engine:set_state("music_game_state", "loading")
+		engine:set_state("music_game_state", "new_state")
+
+		assert_deep_equal(lines, { "[context] music_game_state has a value the mod does not know, new_state, so it names no situation" })
+	end)
+
+	it("keeps Victory through an unknown value on the way to the score screen", function()
+		local engine, Context, lines = load_with_lines()
+
+		engine:set_state("music_game_state", "victory")
+		engine:set_state("music_game_state", "new_state")
+
+		assert_equal((Context.current()), "victory")
+		assert_equal(#lines, 1)
+	end)
+
+	it("logs the same unknown value once for each state group", function()
+		local engine, _, lines = load_with_lines()
+
+		engine:set_state("music_game_state", "new_state")
+		engine:set_state("music_game_state", "mission")
+		engine:set_state("music_zone", "zone_1")
+		engine:set_state("music_combat", "new_state")
+
+		assert_deep_equal(lines, {
+			"[context] music_game_state has a value the mod does not know, new_state, so it names no situation",
+			"[context] music_combat has a value the mod does not know, new_state, so the game's music plays",
+		})
+	end)
+
+	it("logs nothing for the values the game sets today", function()
+		local engine, _, lines = load_with_lines()
+
+		for _, state in ipairs({
+			"title", "main_menu", "character_creation", "loading", "mission", "mission_board", "mission_ready", "loadout",
+			"mission_briefing", "mission_intro", "cinematic", "cinematic_pot", "victory", "defeat", "game_score_win", "game_score_lose",
+			"credits", "None",
+		}) do
+			engine:set_state("music_game_state", state)
+		end
+
+		assert_deep_equal(lines, {})
+	end)
+end)
+
 describe("context.lua menus", function()
 	it("reports a menu as open while the game sets the options group, and logs it without changing the context", function()
 		local engine = FakeEngine.new()
@@ -196,7 +260,7 @@ describe("context.lua menus", function()
 		local lines = {}
 		local changes = 0
 		Context.on_change(function() changes = changes + 1 end)
-		Context.init(engine.mod, function(line) lines[#lines + 1] = line end)
+		Context.init(engine.mod, engine.hook, function(line) lines[#lines + 1] = line end)
 
 		assert_equal(Context.menu_open(), false)
 		engine:set_state("options", "ingame_menu")
