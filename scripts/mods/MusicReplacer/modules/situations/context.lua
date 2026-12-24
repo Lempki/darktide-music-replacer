@@ -532,17 +532,15 @@ hold_named.horde.is_active = is_horde_active
 hold_named.combat.is_active = is_combat_active
 hold_named.expedition_combat.is_active = is_expedition_fight_active
 
+-- The game modes a mission template names, by the game's name for each.
+local TEMPLATE_MODES = { expedition = "expeditions", survival = "mortis_trials" }
+
+-- The game mode of a Havoc run, which no mission template names.
+local HAVOC_MODE = "havoc"
+
 -- The game mode a mission template names: "expeditions" or "mortis_trials", else nil.
 local function template_mode(template)
-	if not template then
-		return nil
-	elseif template.game_mode_name == "expedition" then
-		return "expeditions"
-	elseif template.game_mode_name == "survival" then
-		return "mortis_trials"
-	end
-
-	return nil
+	return template and TEMPLATE_MODES[template.game_mode_name]
 end
 
 -- The game's data on the mission the player is in or on the way to, or an empty table when there is none.
@@ -584,7 +582,7 @@ local function read_mode(template)
 	-- An empty text is no Havoc run, as in the game's own check when it marks a Havoc run for its crash reports.
 	local havoc_data = read_mechanism_data().havoc_data
 	if havoc_data and havoc_data ~= "" then
-		return "havoc"
+		return HAVOC_MODE
 	end
 
 	return nil
@@ -1404,6 +1402,48 @@ function Context.override_keys(mod, context_name)
 	keys[#keys + 1] = mission_mode or upcoming_mode
 
 	return keys
+end
+
+-- What folder_names.lua needs from this module to list every override folder name:
+--	* modes: the game modes' names, as a list.
+--	* template_modes: the game mode's name by the game_mode_name of its mission templates.
+--	* moments: the names of moments the mod knows without reading the game's files, as a set for each situation.
+--	* cutscene_states: the game states of a cutscene, as a set.
+--	* meat_grinder_mission: the Meat Grinder's mission code.
+function Context.folder_names()
+	local moments = {}
+	local function add(situation, name)
+		moments[situation] = moments[situation] or {}
+		moments[situation][name] = true
+	end
+
+	for situation, states in pairs(MOMENT_GAME_STATES) do
+		for state in pairs(states) do
+			add(situation, state)
+		end
+	end
+	for state in pairs(EXPEDITION_FIGHT_STATES) do
+		add("expedition_combat", state)
+	end
+	for _, intensity in pairs(INTENSITIES) do
+		for situation in pairs(intensity.situations) do
+			add(situation, "high_intensity")
+			add(situation, "low_intensity")
+		end
+	end
+
+	local modes = { HAVOC_MODE }
+	for _, mode in pairs(TEMPLATE_MODES) do
+		modes[#modes + 1] = mode
+	end
+
+	return {
+		modes = modes,
+		template_modes = TEMPLATE_MODES,
+		moments = moments,
+		cutscene_states = CUTSCENE_GAME_STATES,
+		meat_grinder_mission = MEAT_GRINDER_MISSION,
+	}
 end
 
 -- True while the game shows a menu, such as the Esc menu, the Operative Menu, the Mission Terminal, or a vendor.

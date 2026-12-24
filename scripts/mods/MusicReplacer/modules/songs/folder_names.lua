@@ -1,0 +1,348 @@
+-- Lists every name an override folder can have, read from the game's own files, so a game update's names are listed without a new version.
+-- Each line has the folder name first and the name a player sees second, since folder names line up in every language.
+-- Each section reads its own files, so one that a game update has changed leaves out only that section.
+
+local Contexts = get_mod("MusicReplacer"):io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/contexts")
+
+local FolderNames = {}
+
+local HEADER = [[
+# Every name an override folder can have, as the game has them now, with the name you see in the game beside it.
+# Make a folder with one of these names inside a situation's folder, such as explore\spillway.
+# Join names with + to combine them, such as boss\chaos_spawn+havoc.
+# Music Replacer writes this file again when the list changes, so changes made here are lost.]]
+
+local MISSIONS = "scripts/settings/mission/mission_templates"
+local ZONES = "scripts/settings/zones/zones"
+local CIRCUMSTANCES = "scripts/settings/circumstance/circumstance_templates"
+local BREEDS = "scripts/settings/breed/breeds"
+local OBJECTIVES = "scripts/settings/mission_objective/mission_objective_templates"
+local CUTSCENES = "scripts/settings/cinematic_scene/cinematic_scene_templates"
+local VIEWS = "scripts/ui/views/views"
+
+-- The game adds this group's objectives to every mission's own.
+local SHARED_OBJECTIVES = "common"
+local ANY_MISSION = "any mission"
+
+local log = function() end -- It does nothing unless FolderNames.init is given a real logger.
+local known = nil -- The names and rules context.lua gives, as Context.folder_names() returns them.
+local meat_grinder_name = nil
+
+-- ###########################################################################
+-- Reading the game
+-- ###########################################################################
+
+-- The game's text for `text_id` in the player's language, on one line, or nil when the game has none.
+local function game_text(text_id)
+	local localization = Managers.localization
+	if not text_id or not localization:exists(text_id) then
+		return nil
+	end
+	return (localization:localize(text_id):gsub("%s+", " "))
+end
+
+local function is_none(state)
+	return state == nil or state:lower() == "none"
+end
+
+-- The hub's missions play the hub's situation, where no mission name applies.
+local function is_hub(mission)
+	return mission.is_hub or mission.wwise_state == "hub"
+end
+
+-- The game gives the Meat Grinder the name of Basic Training, so it goes by the mod's own name for it.
+local function mission_title(code, mission)
+	if code == known.meat_grinder_mission then
+		return meat_grinder_name
+	end
+	return game_text(mission.mission_name)
+end
+
+-- ###########################################################################
+-- Groups of rows
+-- ###########################################################################
+
+-- A section's rows, each { folder, name }, by the heading they stand under. The heading "" stands for none.
+local function add_row(groups, heading, folder, name)
+	groups[heading] = groups[heading] or {}
+	local rows = groups[heading]
+	rows[#rows + 1] = { folder = folder, name = name or "" }
+end
+
+local function sorted_keys(set)
+	local keys = {}
+	for key in pairs(set) do
+		keys[#keys + 1] = key
+	end
+	table.sort(keys)
+	return keys
+end
+
+local function sort_by_folder(first, second)
+	if first.folder ~= second.folder then
+		return first.folder < second.folder
+	end
+	return first.name < second.name
+end
+
+-- The folders of the situations that no mission name applies in, as a readable list.
+local function folders_without_missions()
+	local ids = {}
+	for _, context in ipairs(Contexts.list) do
+		if context.mission_overrides == false then
+			ids[#ids + 1] = context.id
+		end
+	end
+	return table.concat(ids, ", ", 1, #ids - 1) .. ", and " .. ids[#ids]
+end
+
+-- ###########################################################################
+-- The sections
+-- ###########################################################################
+
+local function mode_groups()
+	local groups = {}
+	for _, mode in ipairs(known.modes) do
+		add_row(groups, "", mode)
+	end
+	return groups
+end
+
+local function mission_groups()
+	local zones = require(ZONES)
+	local groups = {}
+	for code, mission in pairs(require(MISSIONS)) do
+		if not is_hub(mission) then
+			local zone = zones[mission.zone_id]
+			add_row(groups, zone and game_text(zone.name) or mission.zone_id, code, mission_title(code, mission))
+		end
+	end
+	return groups
+end
+
+-- Many circumstances share one name in the game's music, which is their folder's name, so each name a player sees gets its own line.
+local function circumstance_groups()
+	local titles_by_state = {}
+	for _, circumstance in pairs(require(CIRCUMSTANCES)) do
+		local state = circumstance.wwise_state
+		if not is_none(state) then
+			titles_by_state[state] = titles_by_state[state] or {}
+			local title = circumstance.ui and game_text(circumstance.ui.display_name)
+			if title then
+				titles_by_state[state][title] = true
+			end
+		end
+	end
+
+	local groups = {}
+	for state, titles in pairs(titles_by_state) do
+		if next(titles) == nil then
+			add_row(groups, "", state)
+		end
+		for title in pairs(titles) do
+			add_row(groups, "", state, title)
+		end
+	end
+	return groups
+end
+
+-- A boss the game tags as a lord counts for neither boss situation, so no folder is named after it.
+local function boss_groups()
+	local groups = {}
+	for code, breed in pairs(require(BREEDS)) do
+		if breed.is_boss and not breed.tags.lord then
+			add_row(groups, "", code, game_text(breed.display_name))
+		end
+	end
+	return groups
+end
+
+-- The missions' titles by the group of objectives they use, each as a set.
+local function titles_by_objectives()
+	local titles = { [SHARED_OBJECTIVES] = { [ANY_MISSION] = true } }
+	for code, mission in pairs(require(MISSIONS)) do
+		if mission.objectives and not is_hub(mission) then
+			titles[mission.objectives] = titles[mission.objectives] or {}
+			titles[mission.objectives][mission_title(code, mission) or code] = true
+		end
+	end
+	return titles
+end
+
+-- The groups of objectives that Mortis Trials uses, as a set.
+local function wave_objectives()
+	local names = {}
+	for _, mission in pairs(require(MISSIONS)) do
+		if known.template_modes[mission.game_mode_name] == "mortis_trials" then
+			names[mission.objectives] = true
+		end
+	end
+	return names
+end
+
+-- Each kind of event with the missions whose objectives have it. Mortis Trials' kinds are its waves, which wave_groups() lists.
+local function event_groups()
+	local titles = titles_by_objectives()
+	local is_wave = wave_objectives()
+	local missions_by_kind = {}
+	for group_name, group in pairs(require(OBJECTIVES)) do
+		for _, objective in pairs(group.objectives) do
+			local kind = objective.music_wwise_state
+			if not is_none(kind) and not is_wave[group_name] then
+				missions_by_kind[kind] = missions_by_kind[kind] or {}
+				for title in pairs(titles[group_name] or {}) do
+					missions_by_kind[kind][title] = true
+				end
+			end
+		end
+	end
+
+	local groups = {}
+	for kind, missions in pairs(missions_by_kind) do
+		add_row(groups, "", kind, missions[ANY_MISSION] and ANY_MISSION or table.concat(sorted_keys(missions), ", "))
+	end
+	return groups
+end
+
+local function wave_groups()
+	local objectives = require(OBJECTIVES)
+	local kinds = {}
+	for group_name in pairs(wave_objectives()) do
+		for _, objective in pairs(objectives[group_name].objectives) do
+			if not is_none(objective.music_wwise_state) then
+				kinds[objective.music_wwise_state] = true
+			end
+		end
+	end
+
+	local groups = {}
+	for kind in pairs(kinds) do
+		add_row(groups, "", kind)
+	end
+	return groups
+end
+
+local function moment_groups()
+	local groups = {}
+	for situation, names in pairs(known.moments) do
+		for name in pairs(names) do
+			add_row(groups, "Inside " .. situation, name)
+		end
+	end
+	return groups
+end
+
+-- The game keeps cutscenes that no mission uses, so only those a mission lists count.
+local function cutscene_groups()
+	local cutscenes = require(CUTSCENES)
+	local names = {}
+	for _, mission in pairs(require(MISSIONS)) do
+		for name in pairs(mission.cinematics or {}) do
+			if cutscenes[name] and known.cutscene_states[cutscenes[name].music] then
+				names[name] = true
+			end
+		end
+	end
+
+	local groups = {}
+	for name in pairs(names) do
+		add_row(groups, "", name)
+	end
+	return groups
+end
+
+-- The game's own labels for its views are left out, since some are missing and some are another view's.
+local function menu_groups()
+	local groups = {}
+	for view_name, view in pairs(require(VIEWS)) do
+		local kind = view.wwise_states and view.wwise_states.options
+		if not is_none(kind) then
+			add_row(groups, kind, view_name)
+		end
+	end
+	return groups
+end
+
+local function sections()
+	local in_missions = "Inside any situation's folder but " .. folders_without_missions() .. "."
+	return {
+		{ title = "Game modes", note = in_missions, groups = mode_groups },
+		{ title = "Missions", note = in_missions, groups = mission_groups },
+		{ title = "Circumstances", note = in_missions, groups = circumstance_groups },
+		{
+			title = "Bosses",
+			note = "Inside boss and boss_near. Captains, the Karnak Twins, and Daemonhosts count only with their settings in Boss Music on.",
+			groups = boss_groups,
+		},
+		{ title = "Event kinds", note = "Inside event, with the missions that have an objective of each kind.", groups = event_groups },
+		{ title = "Mortis Trials waves", note = "Inside mortis_trials_wave.", groups = wave_groups },
+		{ title = "Other moments", note = "Inside the folder each heading names.", groups = moment_groups },
+		{ title = "Cutscenes", note = "Inside cutscene.", groups = cutscene_groups },
+		{
+			title = "Menus",
+			note = "Inside menu. Each heading is a kind of menu, and a folder name too. So is the name of any situation a menu opens over, such as hub.",
+			groups = menu_groups,
+		},
+	}
+end
+
+-- ###########################################################################
+-- Writing the list
+-- ###########################################################################
+
+-- The lines of `groups`, with the names in one column all through the section.
+local function section_lines(groups)
+	local width = 0
+	for _, rows in pairs(groups) do
+		for _, row in ipairs(rows) do
+			width = math.max(width, #row.folder)
+		end
+	end
+
+	local lines = {}
+	for _, heading in ipairs(sorted_keys(groups)) do
+		local indent = "  "
+		if heading ~= "" then
+			lines[#lines + 1] = indent .. heading
+			indent = "    "
+		end
+
+		local rows = groups[heading]
+		table.sort(rows, sort_by_folder)
+		for _, row in ipairs(rows) do
+			local padding = row.name ~= "" and string.rep(" ", width - #row.folder + 2) or ""
+			lines[#lines + 1] = indent .. row.folder .. padding .. row.name
+		end
+	end
+	return lines
+end
+
+-- ###########################################################################
+-- Public API
+-- ###########################################################################
+
+-- `options.known` is what Context.folder_names() returns, and `options.meat_grinder_name` the mod's name for the Meat Grinder.
+function FolderNames.init(logger, options)
+	log = logger or log
+	known = options.known
+	meat_grinder_name = options.meat_grinder_name
+end
+
+-- The whole list as text. The game's texts have to be loaded, as they are once every mod has loaded.
+-- A section whose files the game no longer has, or has changed, is left out and logged.
+function FolderNames.text()
+	local lines = { HEADER }
+	for _, section in ipairs(sections()) do
+		local ok, section_text = pcall(function()
+			return table.concat(section_lines(section.groups()), "\n")
+		end)
+		if ok then
+			lines[#lines + 1] = "\n" .. section.title .. "\n" .. section.note .. "\n\n" .. section_text
+		else
+			log(string.format("[folder names] left out %s: %s", section.title, tostring(section_text)))
+		end
+	end
+	return table.concat(lines, "\n") .. "\n"
+end
+
+return FolderNames
