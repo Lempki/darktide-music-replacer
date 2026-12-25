@@ -182,7 +182,7 @@ Rolling Steel and No Man's Land play `event` all the way through, so use `event\
 | Vigil Station Oblivium | The Torrent | `hm_cartel` |
 | Magistrati Oubliette TM8-707 | The Torrent | `km_enforcer` |
 | The Orthus Offensive | The Torrent | `km_enforcer_twins` |
-| Spillway | The Torrent | `spillway` |
+| Spillway | The Depths | `spillway` |
 | Smelter Complex HL-17-36 | Metalfab 36 | `dm_forge` |
 | Consignment Yard HL-17-36 | Metalfab 36 | `fm_cargo` |
 | Power Matrix HL-17-36 | Metalfab 36 | `lm_cooling` |

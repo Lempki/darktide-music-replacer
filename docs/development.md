@@ -20,6 +20,7 @@ tools\build.ps1           # Build dist\MusicReplacer.zip, for Vortex "Install fr
 tools\build.ps1 -Deploy   # Also copy the source straight into the installed mod folder.
 tools\test.ps1            # Run the specs under tests\spec with LuaJIT.
 luajit tools\player_demo.lua <file A> <file B> [--silent]   # Play two files through the mod's player outside the game.
+luajit tools\check_folder_names.lua <folder-names.txt> [<game source>]   # Check the override folder names in the docs against the game's.
 luacheck .                # Static analysis with the settings in .luacheckrc.
 uvx pre-commit run --all-files   # The shared dev-standards hooks: prose rules, synced config files, and file hygiene.
 ```
@@ -190,6 +191,18 @@ The player gets one message per launch, however many parts are gone, and the mod
 * The check does not see a function whose parameters changed, a renamed field, or an event the game no longer sends, such as `boss_encounter_start`.
 * A `music_game_state` or `music_combat` value the mod does not know is only logged, as [Unknown values](wwise-events.md#unknown-values) explains.
 
+### Override folder names
+
+The mod itself needs no change for a new mission, circumstance, boss, event kind, cutscene, or menu, but [override-folders.md](override-folders.md) lists their names by hand. After a game update, start the game once with the mod, and check the page against the `folder-names.txt` it wrote into the installed mod's `audio` folder:
+
+```powershell
+luajit tools\check_folder_names.lua <folder-names.txt> [<game source>]
+```
+
+The script names every folder name the page lacks, and every one on the page that the game no longer has. The names that the page leaves out on purpose are at the top of the script, with the reason for each.
+
+The list holds the menus that other mods add too. With a folder of the game's Lua code as the second argument, the script leaves those out, and names them. A menu of the game's own among them means that the code is older than the game.
+
 ## Project structure
 
 ```
@@ -282,6 +295,7 @@ darktide-music-replacer/
 │   └── spec/                            # Specs, one *_spec.lua file per subject.
 └── tools/
     ├── build.ps1                        # Builds the ZIP and optionally deploys straight into the installed mod folder.
+    ├── check_folder_names.lua           # Checks override-folders.md against a folder-names.txt that the mod wrote.
     ├── player_demo.lua                  # Plays two files through player.lua outside the game.
     └── test.ps1                         # Runs the specs and exits non-zero on failure.
 ```
