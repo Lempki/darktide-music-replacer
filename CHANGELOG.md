@@ -4,6 +4,10 @@ What changes for players in each release of Music Replacer. The format follows [
 
 ## [Unreleased]
 
+### Features
+
+* `folder-names.txt`, a new file in the `audio` folder, lists every name an override folder can have, such as each mission's code, with the in-game name in your game's language beside it. The mod reads the names from the game at every launch, so a mission, a circumstance, or a boss that a game update adds is listed without an update of the mod.
+
 ## [1.6.0] - 2026-12-24
 
 ### Features

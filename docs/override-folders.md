@@ -42,6 +42,8 @@ Good to know when you make one:
 
 A folder is named after what the game reports, so use the names on this page.
 
+`folder-names.txt` in your `audio` folder lists the names too, with the in-game names in your game's language. The mod reads them from the game at every launch, so the file also has the missions, circumstances, and bosses that a game update adds.
+
 ### Names for a mission
 
 | Name | When the folder plays |

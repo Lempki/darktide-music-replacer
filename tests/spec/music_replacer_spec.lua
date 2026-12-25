@@ -5066,6 +5066,15 @@ describe("MusicReplacer.lua hordes", function()
 	end)
 end)
 
+describe("MusicReplacer.lua folder-names.txt", function()
+	it("writes the list at the first launch after an install that left out the empty audio folder", function()
+		local audio_files = {}
+		in_hub(nil, { audio_files = audio_files, without_audio_folder = true })
+
+		assert_equal(audio_files["folder-names.txt"]:find("\n  expeditions\n  havoc\n  mortis_trials\n", 1, true) ~= nil, true)
+	end)
+end)
+
 describe("MusicReplacer.lua settings.txt at launch", function()
 	-- The lines of `text` that hold a setting, by setting id.
 	local function settings_lines(text)

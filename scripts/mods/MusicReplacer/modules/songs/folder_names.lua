@@ -1,4 +1,5 @@
--- Lists every name an override folder can have, read from the game's own files, so a game update's names are listed without a new version.
+-- Lists every name an override folder can have in folder-names.txt in the audio folder, for players to look the names up.
+-- The names are read from the game's own files, so a game update's names are listed without a new version.
 -- Each line has the folder name first and the name a player sees second, since folder names line up in every language.
 -- Each section reads its own files, so one that a game update has changed leaves out only that section.
 
@@ -6,11 +7,16 @@ local Contexts = get_mod("MusicReplacer"):io_dofile("MusicReplacer/scripts/mods/
 
 local FolderNames = {}
 
+local _io = Mods and Mods.lua and Mods.lua.io
+
+local FILE_NAME = "folder-names.txt"
 local HEADER = [[
-# Every name an override folder can have, as the game has them now, with the name you see in the game beside it.
+# Every name an override folder can have, as the game has them now. Where the game shows a name for it, that name is beside it.
+# This page explains the names: https://github.com/Lempki/darktide-music-replacer/blob/main/docs/override-folders.md
+#
 # Make a folder with one of these names inside a situation's folder, such as explore\spillway.
 # Join names with + to combine them, such as boss\chaos_spawn+havoc.
-# Music Replacer writes this file again when the list changes, so changes made here are lost.]]
+# Music Replacer brings this file up to date at every launch, so changes made here are lost.]]
 
 local MISSIONS = "scripts/settings/mission/mission_templates"
 local ZONES = "scripts/settings/zones/zones"
@@ -24,7 +30,11 @@ local VIEWS = "scripts/ui/views/views"
 local SHARED_OBJECTIVES = "common"
 local ANY_MISSION = "any mission"
 
+-- The longest line of missions beside an event kind, in bytes, so the list needs no scrolling sideways.
+local MAX_MISSIONS_LENGTH = 100
+
 local log = function() end -- It does nothing unless FolderNames.init is given a real logger.
+local file_path_on_disk = nil
 local known = nil -- The names and rules context.lua gives, as Context.folder_names() returns them.
 local meat_grinder_name = nil
 
@@ -32,13 +42,15 @@ local meat_grinder_name = nil
 -- Reading the game
 -- ###########################################################################
 
--- The game's text for `text_id` in the player's language, on one line, or nil when the game has none.
+-- The game's text for `text_id` in the player's language, as one plain line, or nil when the game has none.
+-- Some texts hold codes for how the game shows them, such as {#color(128,128,128)} and {#reset()}.
 local function game_text(text_id)
 	local localization = Managers.localization
 	if not text_id or not localization:exists(text_id) then
 		return nil
 	end
-	return (localization:localize(text_id):gsub("%s+", " "))
+	local text = localization:localize(text_id):gsub("{#.-}", ""):gsub("%s+", " ")
+	return text:match("^ ?(.-) ?$")
 end
 
 local function is_none(state)
@@ -63,6 +75,7 @@ end
 -- ###########################################################################
 
 -- A section's rows, each { folder, name }, by the heading they stand under. The heading "" stands for none.
+-- A name of several lines continues below itself, in the same column.
 local function add_row(groups, heading, folder, name)
 	groups[heading] = groups[heading] or {}
 	local rows = groups[heading]
@@ -120,28 +133,21 @@ local function mission_groups()
 	return groups
 end
 
--- Many circumstances share one name in the game's music, which is their folder's name, so each name a player sees gets its own line.
+-- Many circumstances share one name in the game's music, which is their folder's name.
+-- That name is also the code of one of them, whose title stands for them all, since most others only add a condition to it.
 local function circumstance_groups()
-	local titles_by_state = {}
-	for _, circumstance in pairs(require(CIRCUMSTANCES)) do
-		local state = circumstance.wwise_state
-		if not is_none(state) then
-			titles_by_state[state] = titles_by_state[state] or {}
-			local title = circumstance.ui and game_text(circumstance.ui.display_name)
-			if title then
-				titles_by_state[state][title] = true
-			end
+	local circumstances = require(CIRCUMSTANCES)
+	local states = {}
+	for _, circumstance in pairs(circumstances) do
+		if not is_none(circumstance.wwise_state) then
+			states[circumstance.wwise_state] = true
 		end
 	end
 
 	local groups = {}
-	for state, titles in pairs(titles_by_state) do
-		if next(titles) == nil then
-			add_row(groups, "", state)
-		end
-		for title in pairs(titles) do
-			add_row(groups, "", state, title)
-		end
+	for state in pairs(states) do
+		local main = circumstances[state]
+		add_row(groups, "", state, main and main.ui and game_text(main.ui.display_name))
 	end
 	return groups
 end
@@ -180,6 +186,23 @@ local function wave_objectives()
 	return names
 end
 
+-- The titles joined by commas, on as many lines as MAX_MISSIONS_LENGTH needs.
+local function wrapped(titles)
+	local lines = {}
+	local line = nil
+	for _, title in ipairs(titles) do
+		local longer = line and (line .. ", " .. title)
+		if longer and #longer > MAX_MISSIONS_LENGTH then
+			lines[#lines + 1] = line .. ","
+			line = title
+		else
+			line = longer or title
+		end
+	end
+	lines[#lines + 1] = line
+	return table.concat(lines, "\n")
+end
+
 -- Each kind of event with the missions whose objectives have it. Mortis Trials' kinds are its waves, which wave_groups() lists.
 local function event_groups()
 	local titles = titles_by_objectives()
@@ -199,7 +222,7 @@ local function event_groups()
 
 	local groups = {}
 	for kind, missions in pairs(missions_by_kind) do
-		add_row(groups, "", kind, missions[ANY_MISSION] and ANY_MISSION or table.concat(sorted_keys(missions), ", "))
+		add_row(groups, "", kind, missions[ANY_MISSION] and ANY_MISSION or wrapped(sorted_keys(missions)))
 	end
 	return groups
 end
@@ -252,6 +275,7 @@ local function cutscene_groups()
 end
 
 -- The game's own labels for its views are left out, since some are missing and some are another view's.
+-- DMF adds other mods' views to the game's own list, and context.lua finds an open one there too, so they are listed as well.
 local function menu_groups()
 	local groups = {}
 	for view_name, view in pairs(require(VIEWS)) do
@@ -268,7 +292,13 @@ local function sections()
 	return {
 		{ title = "Game modes", note = in_missions, groups = mode_groups },
 		{ title = "Missions", note = in_missions, groups = mission_groups },
-		{ title = "Circumstances", note = in_missions, groups = circumstance_groups },
+		{
+			title = "Circumstances",
+			note = "The circumstance is the condition that the Mission Terminal shows for a mission, such as Power Supply Interruption.\n"
+				.. "Others use these folders too, such as Pox Gas, which uses ventilation_purge_01. The page above explains them.\n"
+				.. in_missions,
+			groups = circumstance_groups,
+		},
 		{
 			title = "Bosses",
 			note = "Inside boss and boss_near. Captains, the Karnak Twins, and Daemonhosts count only with their settings in Boss Music on.",
@@ -280,14 +310,15 @@ local function sections()
 		{ title = "Cutscenes", note = "Inside cutscene.", groups = cutscene_groups },
 		{
 			title = "Menus",
-			note = "Inside menu. Each heading is a kind of menu, and a folder name too. So is the name of any situation a menu opens over, such as hub.",
+			note = "Inside menu. Each heading is a kind of menu, and a folder name too. So is the name of any situation a menu opens over, such as hub.\n"
+				.. "The menus that your other mods add are listed too.",
 			groups = menu_groups,
 		},
 	}
 end
 
 -- ###########################################################################
--- Writing the list
+-- The list as text
 -- ###########################################################################
 
 -- The lines of `groups`, with the names in one column all through the section.
@@ -311,38 +342,74 @@ local function section_lines(groups)
 		table.sort(rows, sort_by_folder)
 		for _, row in ipairs(rows) do
 			local padding = row.name ~= "" and string.rep(" ", width - #row.folder + 2) or ""
-			lines[#lines + 1] = indent .. row.folder .. padding .. row.name
+			local next_line = "\n" .. string.rep(" ", #indent + width + 2)
+			lines[#lines + 1] = indent .. row.folder .. padding .. row.name:gsub("\n", next_line)
 		end
 	end
 	return lines
 end
 
--- ###########################################################################
--- Public API
--- ###########################################################################
-
--- `options.known` is what Context.folder_names() returns, and `options.meat_grinder_name` the mod's name for the Meat Grinder.
-function FolderNames.init(logger, options)
-	log = logger or log
-	known = options.known
-	meat_grinder_name = options.meat_grinder_name
-end
-
--- The whole list as text. The game's texts have to be loaded, as they are once every mod has loaded.
--- A section whose files the game no longer has, or has changed, is left out and logged.
-function FolderNames.text()
+-- The whole list. A section whose files the game no longer has, or has changed, is left out and logged.
+local function list_text()
 	local lines = { HEADER }
 	for _, section in ipairs(sections()) do
 		local ok, section_text = pcall(function()
 			return table.concat(section_lines(section.groups()), "\n")
 		end)
 		if ok then
-			lines[#lines + 1] = "\n" .. section.title .. "\n" .. section.note .. "\n\n" .. section_text
+			local underline = string.rep("=", #section.title)
+			lines[#lines + 1] = table.concat({ "", section.title, underline, section.note, "", section_text }, "\n")
 		else
 			log(string.format("[folder names] left out %s: %s", section.title, tostring(section_text)))
 		end
 	end
 	return table.concat(lines, "\n") .. "\n"
+end
+
+-- What the file holds now, or nil when there is none.
+local function written_text()
+	local file = _io.open(file_path_on_disk, "r")
+	if not file then
+		return nil
+	end
+	local text = file:read("*a")
+	file:close()
+	return text
+end
+
+-- ###########################################################################
+-- Public API
+-- ###########################################################################
+
+-- `folder` is where the file goes, the audio folder.
+-- `options.known` is what Context.folder_names() returns, and `options.meat_grinder_name` the mod's name for the Meat Grinder.
+function FolderNames.init(logger, folder, options)
+	log = logger or log
+	file_path_on_disk = folder and (folder .. "/" .. FILE_NAME)
+	known = options.known
+	meat_grinder_name = options.meat_grinder_name
+end
+
+-- Writes the list to the file when it differs from what the file holds, such as after a game update or in another language.
+-- The game's texts have to be loaded, as they are once every mod has loaded.
+function FolderNames.write()
+	if not (_io and file_path_on_disk) then
+		return
+	end
+
+	local text = list_text()
+	if text == written_text() then
+		return
+	end
+
+	local file, err = _io.open(file_path_on_disk, "w")
+	if not file then
+		log(string.format("[folder names] could not write %s: %s", FILE_NAME, tostring(err)))
+		return
+	end
+	file:write(text)
+	file:close()
+	log(string.format("[folder names] wrote %s", FILE_NAME))
 end
 
 return FolderNames

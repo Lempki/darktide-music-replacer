@@ -1,7 +1,10 @@
--- Pins folder_names.lua: which names the list holds, read from the game's own files, and what happens when one of those files is gone.
--- The game's files are stand-ins with the fields the module reads.
+-- Pins folder_names.lua: which names folder-names.txt lists, read from the game's own files, and when the file is written.
+-- The game's files are stand-ins with the fields the module reads, and so is the file system.
 
 local FakeEngine = require("tests.helpers.fake_engine")
+
+local FOLDER = "./../mods/MusicReplacer/audio"
+local FILE = FOLDER .. "/folder-names.txt"
 
 local MISSIONS = "scripts/settings/mission/mission_templates"
 local ZONES = "scripts/settings/zones/zones"
@@ -72,13 +75,45 @@ end
 local TEXTS = {
 	loc_habs = "Hab Dreyko", loc_spillway = "Spillway", loc_mortis = "Mortis Trials", loc_training = "Basic Training", loc_hub = "The Mourningstar",
 	loc_transit = "Chasm Terminus", loc_depths = "The Torrent", loc_horde = "Psykhanium",
-	loc_flash = "Shock Troop Gauntlet", loc_purge = "Ventilation Purge", loc_gas = "Pox\nGas",
+	loc_flash = "Shock Troop Gauntlet", loc_purge = "{#color(128,128,128)}Ventilation Purge{#reset()}", loc_gas = "Pox\nGas ",
 	loc_spawn = "Chaos Spawn", loc_wizard = "Rodin Karnak", loc_poxwalker = "Poxwalker", loc_crafting = "Shrine",
 }
 
--- Returns the list's text and the logged lines, with the game's files changed by `change(files)` first.
-local function list(change)
-	local engine = FakeEngine.new()
+-- A file system that keeps whole files in `files`, by path, counts the writes, and refuses them while `read_only` is set.
+local function new_file_system()
+	local fs = { files = {}, writes = 0, read_only = false }
+
+	fs.io = {
+		open = function(path, mode)
+			if mode == "r" then
+				if fs.files[path] == nil then
+					return nil, "no such file"
+				end
+				return {
+					read = function() return fs.files[path] end,
+					close = function() end,
+				}
+			end
+
+			if fs.read_only then
+				return nil, "access denied"
+			end
+			fs.files[path] = ""
+			fs.writes = fs.writes + 1
+			return {
+				write = function(_, ...) fs.files[path] = fs.files[path] .. table.concat({ ... }) end,
+				close = function() end,
+			}
+		end,
+	}
+
+	return fs
+end
+
+-- Launches the game once with the audio folder in `fs`, and returns the logged lines.
+-- `change(files)`, if given, changes the game's files first, as a game update does.
+local function launch(fs, change)
+	local engine = FakeEngine.new({ lua = { io = fs.io } })
 	rawset(Managers, "localization", {
 		exists = function(_, text_id) return TEXTS[text_id] ~= nil end,
 		localize = function(_, text_id) return TEXTS[text_id] end,
@@ -98,18 +133,26 @@ local function list(change)
 	local lines = {}
 	local FolderNames = engine:load("modules/songs/folder_names")
 	local Context = engine:load("modules/situations/context")
-	FolderNames.init(function(line) lines[#lines + 1] = line end, { known = Context.folder_names(), meat_grinder_name = "Meat Grinder" })
-	local text = FolderNames.text()
+	local function logger(line) lines[#lines + 1] = line end
+	FolderNames.init(logger, FOLDER, { known = Context.folder_names(), meat_grinder_name = "Meat Grinder" })
+	FolderNames.write()
 
 	for _, path in ipairs(paths) do
 		package.loaded[path] = loaded_before[path]
 	end
-	return text, lines
+	return lines
 end
 
--- The rows of the section called `title`, below its note, or nil when the list has no such section.
+-- Returns the list that a first launch writes, and the logged lines, with the game's files changed by `change(files)` first.
+local function list(change)
+	local fs = new_file_system()
+	local lines = launch(fs, change)
+	return fs.files[FILE], lines
+end
+
+-- The rows of the section called `title`, below its underlined heading and its note, or nil when the list has no such section.
 local function section(text, title)
-	local _, title_end = text:find("\n\n" .. title .. "\n", 1, true)
+	local _, title_end = text:find("\n\n" .. title .. "\n" .. string.rep("=", #title) .. "\n", 1, true)
 	if not title_end then
 		return nil
 	end
@@ -140,12 +183,8 @@ describe("folder_names.lua", function()
 		assert_equal(section(text, "Missions"):find("  new_zone\n    new_mission\n", 1, true) ~= nil, true)
 	end)
 
-	it("lists every in-game name of a circumstance's folder once, and a folder with none alone", function()
-		assert_equal(section(list(), "Circumstances"), table.concat({
-			"  dawn_01",
-			"  ventilation_purge_01  Pox Gas",
-			"  ventilation_purge_01  Ventilation Purge",
-		}, "\n"))
+	it("lists a circumstance's folder once, with only its main name, as plain text", function()
+		assert_equal(section(list(), "Circumstances"), "  dawn_01\n  ventilation_purge_01  Ventilation Purge")
 	end)
 
 	it("lists the bosses, without a lord, whose fight is an event", function()
@@ -161,6 +200,22 @@ describe("folder_names.lua", function()
 			"  twins_event    any mission",
 		}, "\n"))
 		assert_equal(section(text, "Mortis Trials waves"), "  horde_mode_wave")
+	end)
+
+	it("wraps a long list of missions, and keeps it in its column", function()
+		local text = list(function(files)
+			for index = 1, 9 do
+				files[MISSIONS]["mission_with_a_code_" .. index] = { zone_id = "transit", objectives = "spillway" }
+			end
+		end)
+
+		assert_equal(section(text, "Event kinds"), table.concat({
+			"  escape_event   Hab Dreyko, Spillway, mission_with_a_code_1, mission_with_a_code_2, mission_with_a_code_3,",
+			"                 mission_with_a_code_4, mission_with_a_code_5, mission_with_a_code_6, mission_with_a_code_7,",
+			"                 mission_with_a_code_8, mission_with_a_code_9",
+			"  hacking_event  Hab Dreyko",
+			"  twins_event    any mission",
+		}, "\n"))
 	end)
 
 	it("lists only the cutscenes that a mission uses and that play as cutscenes", function()
@@ -203,7 +258,7 @@ describe("folder_names.lua", function()
 	it("names the situations that hold no mission's names", function()
 		local note = "Inside any situation's folder but menu, title_screen, character_select, hub, loading, and cutscene."
 
-		assert_equal(list():find("\n\nMissions\n" .. note .. "\n\n", 1, true) ~= nil, true)
+		assert_equal(list():find("\n\nMissions\n========\n" .. note .. "\n\n", 1, true) ~= nil, true)
 	end)
 
 	it("leaves out a section whose file is gone, logs it, and keeps the others", function()
@@ -211,7 +266,7 @@ describe("folder_names.lua", function()
 
 		assert_equal(section(text, "Bosses"), nil)
 		assert_equal(section(text, "Cutscenes") ~= nil, true)
-		assert_equal(#lines, 1)
+		assert_equal(#lines, 2)
 		assert_equal(lines[1]:find("[folder names] left out Bosses: ", 1, true), 1)
 	end)
 
@@ -220,10 +275,46 @@ describe("folder_names.lua", function()
 
 		assert_equal(section(text, "Event kinds"), nil)
 		assert_equal(section(text, "Missions") ~= nil, true)
-		assert_equal(#lines, 1)
+		assert_equal(lines[1]:find("[folder names] left out Event kinds: ", 1, true), 1)
 	end)
 
-	it("reads the same every time, so an unchanged list is never written again", function()
-		assert_equal(list(), (list()))
+	it("writes the file at the first launch, and not again while the list stays the same", function()
+		local fs = new_file_system()
+
+		assert_deep_equal(launch(fs), { "[folder names] wrote folder-names.txt" })
+		assert_deep_equal(launch(fs), {})
+		assert_equal(fs.writes, 1)
+	end)
+
+	it("writes the file again after a game update adds a name", function()
+		local fs = new_file_system()
+		launch(fs)
+		launch(fs, function(files) files[BREEDS].new_boss = { is_boss = true, tags = {} } end)
+
+		assert_equal(fs.writes, 2)
+		assert_equal(section(fs.files[FILE], "Bosses"), "  chaos_spawn  Chaos Spawn\n  new_boss")
+	end)
+
+	it("writes the file again after a player changed or deleted it", function()
+		local fs = new_file_system()
+		launch(fs)
+		local text = fs.files[FILE]
+
+		fs.files[FILE] = text .. "my own line\n"
+		launch(fs)
+		assert_equal(fs.files[FILE], text)
+
+		fs.files[FILE] = nil
+		launch(fs)
+		assert_equal(fs.files[FILE], text)
+	end)
+
+	it("logs why the file could not be written, and leaves it as it is", function()
+		local fs = new_file_system()
+		fs.files[FILE] = "an older list"
+		fs.read_only = true
+
+		assert_deep_equal(launch(fs), { "[folder names] could not write folder-names.txt: access denied" })
+		assert_equal(fs.files[FILE], "an older list")
 	end)
 end)

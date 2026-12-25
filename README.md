@@ -224,7 +224,7 @@ The settings are in the in-game mod options under Music Replacer, in twelve grou
 
 ## Override folders
 
-Override folders are optional and for advanced use. A folder can hold folders of its own, which play for a moment inside its situation, such as a kind of boss or the score screen, for a mission, its circumstance, or a game mode. They are explained in [docs/override-folders.md](docs/override-folders.md).
+Override folders are optional and for advanced use. A folder can hold folders of its own, which play for a moment inside its situation, such as a kind of boss or the score screen, for a mission, its circumstance, or a game mode. They are explained in [docs/override-folders.md](docs/override-folders.md), and `folder-names.txt` in your `audio` folder lists every name they can have.
 
 ## Share your setup
 
@@ -238,7 +238,7 @@ Music Replacer needs no FFmpeg, no extra program, and no other mod beyond the mo
 
 ## Safe by design
 
-* **No game files are changed.** The mod creates its own audio folders, writes `loudness.txt`, `removed.txt`, and `settings.txt` into its `audio` folder, and writes its log only to its own folder in `%APPDATA%`.
+* **No game files are changed.** The mod creates its own audio folders, writes `loudness.txt`, `removed.txt`, `settings.txt`, and `folder-names.txt` into its `audio` folder, and writes its log only to its own folder in `%APPDATA%`.
 * **No extra programs or DLLs.** The mod uses the audio decoder and audio engine that come with Windows.
 * **The game's music is the fallback.** The game's music plays wherever the mod has no songs, cannot play them, or cannot start Windows audio at all. It also plays when a game update reports a music state the mod does not know yet, instead of your songs silencing something new. The game's music is only silenced once one of your songs is ready to play, or where you chose Silence.
 * **Broken files are skipped.** A file Windows cannot decode is skipped once the mod has checked it, shortly after launch, and `diagnostic.log` names it. If three songs in a row from one folder fail to play, that folder gives way to the game's music until the game restarts or the folders are listed again. An override folder gives way to its parent folder instead.

@@ -160,17 +160,20 @@ The logs are in `%APPDATA%\Fatshark\Darktide\MusicReplacer\`:
 
 Every launch starts a fresh log. A runaway log stops growing at 10 MB.
 
-The files that belong to your songs are in the `audio` folder itself, so a copy of the folder brings them along:
+The other files are in the `audio` folder itself, so a copy of the folder brings them along:
 
 | File | What it holds |
 |---|---|
 | `loudness.txt` | What Even Out Loudness measured, so each song is measured only once, and again after its file changes. |
 | `removed.txt` | The songs that Remove from Rotation took out of their folder's rotation, one per line, such as `hub/Song.mp3`. |
 | [`settings.txt`](#settingstxt) | The mod options that go with your songs. |
+| `folder-names.txt` | Every name an [override folder](override-folders.md#folder-names) can have, with the in-game names beside them. |
 
 To measure every song again, delete `loudness.txt` while the game is closed. While the game runs, the mod keeps its measurements and writes the file back.
 
 To put a removed song back, delete its line in `removed.txt`, or the whole file for all of them, and press Rescan Audio Folders. The song files themselves stay where they are all along.
+
+`folder-names.txt` is only for looking names up. The mod brings it up to date at every launch, so changes made in it are lost.
 
 Versions before 1.3.0 kept `loudness.txt` and `removed.txt` in `%APPDATA%`. The first launch after updating moves them into the `audio` folder, unless the `audio` folder already has one.
 
