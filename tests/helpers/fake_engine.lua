@@ -8,6 +8,8 @@ FakeEngine.__index = FakeEngine
 local MOD_NAME = "MusicReplacer"
 local MISSION_TEMPLATES = "scripts/settings/mission/mission_templates"
 local CIRCUMSTANCE_TEMPLATES = "scripts/settings/circumstance/circumstance_templates"
+local LIVE_EVENTS = "scripts/settings/live_event/live_events"
+local HAVOC = "scripts/utilities/havoc"
 
 -- Every Wwise state group starts at this value in the game.
 local DEFAULT_GROUP_STATE = "None"
@@ -346,6 +348,25 @@ function FakeEngine.new(options)
 		waves_of_specials_01 = { wwise_state = "None" },
 		flash_mission_01 = {},
 		hub_skulls = { wwise_state = "none" },
+		rotten_armor = { wwise_state = "None" },
+		rotten_armor_darkness = { wwise_state = "darkness_01" },
+		saints_grudge_core_gas = { wwise_state = "ventilation_purge_01" },
+		mutator_havoc_enraged = { wwise_state = "None" },
+		mutator_havoc_rotten_armor = { wwise_state = "None" },
+	}
+
+	-- Some of the game's live events by their IDs.
+	package.loaded[LIVE_EVENTS] = { darkness = {}, rotten_armor = {}, saints = {}, saints_grudge = {} }
+
+	-- The game's reader of a Havoc run's data, for its circumstances, which are the text's fifth field.
+	package.loaded[HAVOC] = {
+		parse_data = function(havoc_data)
+			local circumstances = {}
+			for code in havoc_data:match("^[^;]*;[^;]*;[^;]*;[^;]*;([^;]*)"):gmatch("[^:]+") do
+				circumstances[#circumstances + 1] = code
+			end
+			return { circumstances = circumstances }
+		end,
 	}
 
 	for class_name, missing in pairs(engine.missing) do

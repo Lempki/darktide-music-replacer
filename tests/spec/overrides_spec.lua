@@ -462,11 +462,16 @@ describe("context.lua override names", function()
 		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "mission_briefing"), { "fm_cargo", "darkness_01" })
 	end)
 
-	it("names a circumstance only as the game's music does, on the way into the mission and in it", function()
+	it("names a circumstance by its code, its live event, and the game's music, on the way into the mission and in it", function()
 		local circumstances = {
-			{ name = "toxic_gas_01", expected = "fm_cargo ventilation_purge_01" },
-			{ name = "waves_of_specials_01", expected = "fm_cargo" },
-			{ name = "flash_mission_01", expected = "fm_cargo" },
+			{ name = "darkness_01", expected = "fm_cargo darkness_01" },
+			{ name = "toxic_gas_01", expected = "fm_cargo toxic_gas_01 ventilation_purge_01" },
+			{ name = "waves_of_specials_01", expected = "fm_cargo waves_of_specials_01" },
+			{ name = "flash_mission_01", expected = "fm_cargo flash_mission_01" },
+			{ name = "rotten_armor", expected = "fm_cargo rotten_armor" },
+			{ name = "rotten_armor_darkness", expected = "fm_cargo rotten_armor_darkness rotten_armor darkness_01" },
+			{ name = "saints_grudge_core_gas", expected = "fm_cargo saints_grudge_core_gas saints_grudge ventilation_purge_01" },
+			{ name = "default", expected = "fm_cargo" },
 			{ name = "not_a_circumstance", expected = "fm_cargo" },
 		}
 
@@ -485,13 +490,66 @@ describe("context.lua override names", function()
 		end
 	end)
 
-	it("offers no circumstance, without an error, when the game's circumstance templates are gone or changed", function()
+	it("names every circumstance of a Havoc run, in the game's order, from the preparation screen to the score screen", function()
+		local harness = Harness.new()
+		local expected = { "fm_cargo", "mutator_havoc_rotten_armor", "mutator_havoc_enraged", "toxic_gas_01", "ventilation_purge_01", "havoc" }
+		local havoc_data = "fm_cargo;40;toxic_gas;mixed;mutator_havoc_rotten_armor:mutator_havoc_enraged:toxic_gas_01;1.1;5;5"
+		harness:cold_start_to_hub()
+		harness:leave_hub()
+		harness.engine:set_mechanism_mission("fm_cargo", {}, havoc_data)
+		harness:state("music_game_state", "loadout")
+		harness:tick(0)
+		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "mission_preparation"), expected)
+
+		harness:enter_mission("fm_cargo", "zone_3")
+		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "explore"), expected)
+
+		harness:state("music_game_state", "victory")
+		harness:state("music_game_state", "mission")
+		harness:state("music_zone", "None")
+		harness:state("music_game_state", "game_score_win")
+		harness:mission(nil)
+		harness:tick(0)
+		table.insert(expected, 1, "game_score_win")
+		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "victory"), expected)
+	end)
+
+	it("offers havoc without its circumstances, without an error, when the game no longer reads its data as before", function()
+		local HAVOC_PATH = "scripts/utilities/havoc"
+		local changes = {
+			{ name = "no function", havoc = {} },
+			{ name = "an error", havoc = { parse_data = function() error("another format") end } },
+			{ name = "another field", havoc = { parse_data = function() return { conditions = { "darkness_01" } } end } },
+		}
+
+		for _, change in ipairs(changes) do
+			local harness = Harness.new()
+			package.loaded[HAVOC_PATH] = change.havoc
+			harness:cold_start_to_hub()
+			harness:leave_hub()
+			harness.engine:set_mechanism_mission("fm_cargo", {}, "fm_cargo;40;darkness;mixed;darkness_01;1.1;5;5")
+			harness:enter_mission("fm_cargo", "zone_3")
+			assert_equal(table.concat(harness.Context.override_keys(harness.engine.mod, "explore"), " "), "fm_cargo havoc", change.name)
+		end
+	end)
+
+	it("offers the circumstance's other names, without an error, when the game's live events are gone", function()
+		local harness = Harness.new()
+		package.loaded["scripts/settings/live_event/live_events"] = nil
+		harness:cold_start_to_hub()
+		harness:leave_hub()
+		harness.engine:set_mechanism_mission("fm_cargo", {}, nil, "rotten_armor_darkness")
+		harness:enter_mission("fm_cargo", "zone_3")
+
+		assert_deep_equal(harness.Context.override_keys(harness.engine.mod, "explore"), { "fm_cargo", "rotten_armor_darkness", "darkness_01" })
+	end)
+
+	it("offers no circumstance, without an error, when the game's circumstance templates are gone", function()
 		local TEMPLATES_PATH = "scripts/settings/circumstance/circumstance_templates"
 		local changes = {
 			{ name = "no file", templates = nil },
 			{ name = "no table", templates = "templates" },
 			{ name = "no template table", templates = { darkness_01 = "darkness_01" } },
-			{ name = "another field", templates = { darkness_01 = { music_state = "darkness_01" } } },
 		}
 
 		for _, change in ipairs(changes) do

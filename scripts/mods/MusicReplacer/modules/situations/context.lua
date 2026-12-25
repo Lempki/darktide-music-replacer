@@ -6,6 +6,7 @@
 local Context = {}
 
 local Contexts = get_mod("MusicReplacer"):io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/contexts")
+local Circumstances = get_mod("MusicReplacer"):io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/circumstances")
 
 -- ###########################################################################
 -- State
@@ -25,14 +26,14 @@ local mission_is_operation = false -- True while the loaded mission is an Operat
 local mission_mode = nil -- "havoc", "expeditions", or "mortis_trials" while one runs, else nil.
 local upcoming_mission = nil -- The mission a trip into a mission leads to, before its level names it, else nil.
 local upcoming_mode = nil -- That mission's game mode, else nil.
-local upcoming_circumstance = nil -- That mission's circumstance, else nil.
+local upcoming_circumstance_names = {} -- The folder names that mission's circumstances give it, as circumstances.lua lists them.
 local heading_to_mission = false -- True from the Mission Terminal's "mission_ready" until the trip into a mission ends.
 local matchmaking_pass_seconds = 0 -- Seconds left for "mission" after matchmaking to give way to the trip's loading screen, else 0.
 local event_kind = nil -- The music_objective value of the event playing now, kept through its hold, or nil.
 local event_category = nil -- The event_category group's "mid_event" or "end_event", from the game's active objectives, else nil.
 local event_is_end = false -- True once the game marked the event playing now as an end event, kept through its hold.
 local expedition_fight_level = nil -- The music_combat value of the Expedition fight playing now, kept through its hold, or nil.
-local circumstance = nil -- The current mission's circumstance by its name in the game's music, such as "darkness_01", or nil for none.
+local circumstance_names = {} -- The folder names the current mission's circumstances give it, as circumstances.lua lists them.
 local event_intensity = nil -- The event_intensity group's "high" or "low", which the game sets all through a level, else nil.
 
 -- The intensities the mod follows, by name, each "high" or "low" while its situations play, else nil.
@@ -561,14 +562,6 @@ local function read_template(path, name)
 	local ok, templates = pcall(require, path)
 	local template = ok and type(templates) == "table" and name and templates[name]
 	return type(template) == "table" and template or nil
-end
-
--- The circumstance of the mission the mechanism data names, by its name in the game's music, or nil when it has none there.
--- The `circumstance` state group holds the same name, but only from when the level is up until the score screen opens.
-local function read_circumstance()
-	local template = read_template("scripts/settings/circumstance/circumstance_templates", read_mechanism_data().circumstance_name)
-	local state = template and template.wwise_state
-	return state ~= "None" and state or nil
 end
 
 -- The game mode of the mission whose template this is, "havoc" during a Havoc run, else nil.
@@ -1360,7 +1353,7 @@ function Context.skipped()
 end
 
 -- The conditions that hold for `context_name`'s override folders right now, most specific first.
--- They are the moment's kind, the event's or the horde's intensity, the mission's code, its circumstance, and the game mode.
+-- They are the moment's kind, the event's or the horde's intensity, the mission's code, its circumstances' names, and the game mode.
 -- A context the catalog marks as belonging to no one mission gets only the moment's kind.
 -- Menu gets the open views that declare the menu's state, topmost first, the menu's state, and the situation underneath.
 -- MusicReplacer.lua ranks the folders by them, through override_folders.lua.
@@ -1398,7 +1391,12 @@ function Context.override_keys(mod, context_name)
 		keys[#keys + 1] = upcoming_mission
 	end
 
-	keys[#keys + 1] = circumstance or upcoming_circumstance
+	-- Only one of the two lists ever holds names, since a mission is no longer upcoming once its level names it.
+	for _, names in ipairs({ circumstance_names, upcoming_circumstance_names }) do
+		for _, name in ipairs(names) do
+			keys[#keys + 1] = name
+		end
+	end
 	keys[#keys + 1] = mission_mode or upcoming_mode
 
 	return keys
@@ -1587,11 +1585,11 @@ function Context.update(mod, dt)
 		current_mission_is_operation = mission_is_operation
 	end
 
-	-- The game mode and the circumstance are read once per mission.
+	-- The game mode and the circumstances are read once per mission.
 	-- Leaving a mission clears the mechanism data while its level is still up, so a later read would drop both too early.
 	if current_mission_name ~= mission_name then
 		local is_in_mission = current_mission_name ~= nil and not current_mission_is_hub
-		circumstance = is_in_mission and read_circumstance() or nil
+		circumstance_names = is_in_mission and Circumstances.folder_names(read_mechanism_data()) or {}
 
 		local current_mode = is_in_mission and read_mode(template) or nil
 		if current_mode ~= mission_mode then
@@ -1615,15 +1613,17 @@ function Context.update(mod, dt)
 	end
 
 	local next_mode = next_mission and read_mode(next_template) or nil
-	local next_circumstance = next_mission and read_circumstance() or nil
-	if next_mission ~= upcoming_mission or next_mode ~= upcoming_mode or next_circumstance ~= upcoming_circumstance then
+	local next_circumstance_names = next_mission and Circumstances.folder_names(read_mechanism_data()) or {}
+	local names_text = table.concat(next_circumstance_names, ", ")
+	if next_mission ~= upcoming_mission or next_mode ~= upcoming_mode
+		or names_text ~= table.concat(upcoming_circumstance_names, ", ") then
 		upcoming_mission = next_mission
 		upcoming_mode = next_mode
-		upcoming_circumstance = next_circumstance
+		upcoming_circumstance_names = next_circumstance_names
 
 		if next_mission then
-			log_detail(string.format("[mission] heading to %s, game mode: %s, circumstance: %s",
-				next_mission, upcoming_mode or "ordinary", upcoming_circumstance or "none"))
+			log_detail(string.format("[mission] heading to %s, game mode: %s, circumstance names: %s",
+				next_mission, upcoming_mode or "ordinary", names_text ~= "" and names_text or "none"))
 		end
 	end
 

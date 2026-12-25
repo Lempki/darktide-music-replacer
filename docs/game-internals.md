@@ -149,24 +149,26 @@ Both end with `escape_event`, the same value an ordinary mission's escape sets.
 
 Havoc plays the ordinary missions and reports the same music states, so the mission line and the zone are the same as in an ordinary run. The game's mechanism data holds Havoc's own data in `havoc_data`, which is how the mod tells a Havoc run apart for the `havoc` override folders.
 
-A Havoc run's own conditions are part of that data too. The `circumstance` group does not read them, since it only takes the circumstance that the mission itself has.
+A Havoc run's own conditions are part of that data too, as the codes of circumstances. The game reads them with `Havoc.parse_data`, and so does the mod, for the [override folders](override-folders.md#havoc). The `circumstance` group does not read them, since it only takes the circumstance that the mission itself has.
 
-### The circumstance's name
+### The circumstance's names
 
-The mechanism data also names the mission's circumstance, in `circumstance_name`. That is the game's internal name, such as `toxic_gas_01` for Pox Gas.
+The mechanism data also names the mission's circumstance, in `circumstance_name`. That is the game's internal name, or code, such as `toxic_gas_01` for Pox Gas. It is `default` for a mission without a circumstance.
 
-The circumstance's template gives the name for the music in `wwise_state`, such as `ventilation_purge_01`, which is the value the `circumstance` group gets. The mod takes the name for the [override folders](override-folders.md#circumstances) from the template too. A template with no `wwise_state`, or with `None`, gives no name.
+The circumstance's template gives the name for the music in `wwise_state`, such as `ventilation_purge_01`, which is the value the `circumstance` group gets. The mod takes the shared name for the [override folders](override-folders.md#circumstances) from the template too. A template with no `wwise_state`, or with `None`, gives no shared name.
+
+Nothing in the mechanism data names the live event. The mod finds it by its ID in the game's `live_events` settings, since most events' circumstances have codes that start with it, such as `rotten_armor_darkness`. The longest ID that fits wins, so `saints_grudge_core` belongs to `saints_grudge` and not to `saints`. The events `darkness` and `ember` are left out, since ordinary circumstances such as `darkness_01` start with their IDs too.
 
 ### Before the level loads
 
-The mod reads the mission, its circumstance, and its game mode twice, so override folders apply [on the preparation screen and in the briefing](override-folders.md#on-the-way-into-a-mission) too:
+The mod reads the mission, its circumstances, and its game mode twice, so override folders apply [on the preparation screen and in the briefing](override-folders.md#on-the-way-into-a-mission) too:
 
 | When | Where the mod reads them |
 |---|---|
 | Once the client has joined the mission server, before the level loads | From the game's mechanism data. |
-| Once the level names its mission, seconds before the briefing ends | The mission from the level, and the circumstance and the game mode once more. |
+| Once the level names its mission, seconds before the briefing ends | The mission from the level, and the circumstances and the game mode once more. |
 
-The mod then keeps the circumstance and the game mode until the mission is over, the score screen included. The game lets go of them earlier: it sets the `circumstance` group back to `None` before the score screen, and clears the mechanism data when the player leaves a mission, while its level is still up.
+The mod then keeps the circumstances and the game mode until the mission is over, the score screen included. The game lets go of them earlier: it sets the `circumstance` group back to `None` before the score screen, and clears the mechanism data when the player leaves a mission, while its level is still up.
 
 ### What the log says
 
@@ -174,7 +176,7 @@ These lines show up with Detailed Logging on:
 
 | Log line | When it shows |
 |---|---|
-| `[mission] heading to fm_cargo, game mode: ordinary, circumstance: darkness_01` | On the way into a mission, once the mechanism data names it. |
+| `[mission] heading to fm_cargo, game mode: ordinary, circumstance names: toxic_gas_01, ventilation_purge_01` | On the way into a mission, once the mechanism data names it. |
 | `[mission] game mode: havoc` | When the mode changes. |
 
 The mode is `havoc` once a Havoc run starts, `expeditions` in an Expedition, `mortis_trials` in Mortis Trials, and `ordinary` after any of them.

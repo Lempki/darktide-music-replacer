@@ -185,7 +185,7 @@ The mission's condition, which the game calls a circumstance. The game lists onl
 | `none`\* | The hub's conditions `hub_skulls` and `hub_anniversary`. It is in lower case, unlike `None`. |
 | `None` | Any other condition, no condition, and outside a level. |
 
-When Hunting Grounds comes together with Power Supply Interruption, Pox Gas, or Inferno, the game sets the other one's value. A live event's mission sets the value of the condition it comes with, such as `ventilation_purge_01` for Cartel's Favours, whose missions have Pox Gas.
+When Hunting Grounds comes together with Power Supply Interruption, Pox Gas, or Inferno, the game sets the other one's value. A live event's mission sets the value of the condition it comes with, such as `darkness_01` for Rotten Armour with Power Supply Interruption.
 
 ### `event_category`
 

@@ -224,7 +224,7 @@ The settings are in the in-game mod options under Music Replacer, in twelve grou
 
 ## Override folders
 
-Override folders are optional and for advanced use. A folder can hold folders of its own, which play for a moment inside its situation, such as a kind of boss or the score screen, for a mission, its circumstance, or a game mode. They are explained in [docs/override-folders.md](docs/override-folders.md), and `folder-names.txt` in your `audio` folder lists every name they can have.
+Override folders are optional and for advanced use. A folder can hold folders of its own, which play for a moment inside its situation, such as a kind of boss or the score screen, for a mission, its circumstance, a live event, or a game mode. They are explained in [docs/override-folders.md](docs/override-folders.md), and `folder-names.txt` in your `audio` folder lists every name they can have.
 
 ## Share your setup
 
@@ -279,7 +279,7 @@ Fixes for common problems are in [docs/troubleshooting.md](docs/troubleshooting.
 
 * For players:
   * [Settings](docs/settings.md): every setting and its default.
-  * [Override folders](docs/override-folders.md): songs for a moment inside a situation, such as a kind of boss or the score screen, for a mission, its circumstance, or a game mode.
+  * [Override folders](docs/override-folders.md): songs for a moment inside a situation, such as a kind of boss or the score screen, for a mission, its circumstance, a live event, or a game mode.
   * [Debug overlay](docs/debug-overlay.md): what each row of the overlay on the screen means.
   * [Troubleshooting](docs/troubleshooting.md): fixes for common problems, reporting one, and the files the mod writes.
 * For reading `diagnostic.log`:

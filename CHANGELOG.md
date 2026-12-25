@@ -7,6 +7,9 @@ What changes for players in each release of Music Replacer. The format follows [
 ### Features
 
 * `folder-names.txt`, a new file in the `audio` folder, lists every name an override folder can have, such as each mission's code, with the in-game name in your game's language beside it. The mod reads the names from the game at every launch, so a mission, a circumstance, or a boss that a game update adds is listed without an update of the mod.
+* Override folders can be named after one circumstance alone, by the game's code for it, such as `explore\toxic_gas_01\` for Pox Gas. Before, only the names that several circumstances share worked, such as `ventilation_purge_01`, and circumstances without one had no folder.
+* Override folders can be named after a whole live event, such as `explore\rotten_armor\`, which plays in every mission of that event.
+* Override folders follow the conditions of a Havoc run too, such as `explore\mutator_havoc_rotten_armor\`. A folder you already have for a circumstance, such as `explore\darkness_01\`, now also plays in a Havoc run with that condition, and `explore\havoc+darkness_01\` plays only there.
 
 ## [1.6.0] - 2026-12-24
 

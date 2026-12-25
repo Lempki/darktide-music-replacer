@@ -49,7 +49,8 @@ A folder is named after what the game reports, so use the names on this page.
 | Name | When the folder plays |
 |---|---|
 | The mission's code, such as `spillway` | In that mission. [Missions](#missions) lists every code. |
-| The mission's circumstance, such as `darkness_01` | In a mission with that circumstance. [Circumstances](#circumstances) lists them. |
+| The mission's circumstance, such as `darkness_01` | In a mission with that circumstance, or a Havoc run with that condition. [Circumstances](#circumstances) explains their names. |
+| A live event, such as `rotten_armor` | In that [live event's](#live-events) missions. |
 | `havoc`, `expeditions`, or `mortis_trials` | In that game mode. |
 
 These names work in every folder except `menu`, `title_screen`, `character_select`, `hub`, `loading`, and `cutscene`. Those six belong to no one mission, so the mod never looks for these names in them, even while the game already or still names a mission.
@@ -124,7 +125,7 @@ When several folders apply at once, the most specific one that has songs plays. 
 The exact rules:
 
 1. A folder that combines more names wins over one with fewer.
-2. Between folders with the same number of names, the one with the more specific name wins. From the most specific down, the names are the moment's, such as the boss or the kind of event, then the event's or the horde's intensity, the mission's code, the circumstance, and the game mode.
+2. Between folders with the same number of names, the one with the more specific name wins. From the most specific down, the names are the moment's, such as the boss or the kind of event, then the event's or the horde's intensity, the mission's code, the circumstance's code, the live event, the circumstance's shared name, and the game mode.
 3. Between combined folders with the same number of names, their most specific names are compared first, then the next ones.
 
 The names inside `menu` have an order of their own, which [Menus](#menus) explains.
@@ -148,7 +149,7 @@ For example, Rolling Steel goes back and forth between its first two stages, and
 
 ### On the way into a mission
 
-The mission's code, its circumstance, and its game mode already apply on the preparation screen and in the briefing:
+The mission's code, its circumstance's names, and its game mode already apply on the preparation screen and in the briefing:
 
 | Folder | When it plays |
 |---|---|
@@ -206,7 +207,19 @@ Rolling Steel and No Man's Land play `event` all the way through, so use `event\
 
 ## Circumstances
 
-A mission's circumstance is the condition that the Mission Terminal shows for it. These have a folder name:
+A mission's circumstance is the condition that the Mission Terminal or Dukane's Havoc Terminal shows for it. A folder can be named after it in three ways, from the most specific down:
+
+| Named after | When the folder plays | Example |
+|---|---|---|
+| The circumstance's code | In a mission with that one circumstance. | `rotten_armor_darkness` |
+| The live event | In every mission of that event. | `rotten_armor` |
+| The shared name | In a mission with any circumstance that shares the name. | `darkness_01` |
+
+With Debug Overlay on, the Looks for row shows the names that apply.
+
+### Shared names
+
+Circumstances that have the same name in the game's music share a folder. These are the shared names:
 
 | In game | Folder name |
 |---|---|
@@ -217,16 +230,35 @@ A mission's circumstance is the condition that the Mission Terminal shows for it
 | Heretical Disruption | `nurgle_manifestation_01` |
 | Assault | `assault_01` |
 
-* A mission has one of these names at a time. When Hunting Grounds comes together with Power Supply Interruption, Pox Gas, or Inferno, the other one's name applies. So Hunting Grounds (Power Supply Interruption) is `darkness_01`.
-* A live event's mission has the name of the condition it comes with. For example, Cartel's Favours is `ventilation_purge_01`, since its missions have Pox Gas.
-* A Maelstrom mission has several conditions at once. It has a name only when one of them is Power Supply Interruption, Ventilation Purge, or Pox Gas, and the name is that condition's.
-* Some conditions in Expeditions have the name `darkness_01` or `dawn_01`.
-* Some circumstances have no name, such as Shock Troop Gauntlet and Hi-Intensity Engagement Zone, so no folder applies to them.
-* With Debug Overlay on, the Looks for row shows the name that applies.
+* A circumstance has at most one shared name. When Hunting Grounds comes together with Power Supply Interruption, Pox Gas, or Inferno, the other one's name applies. So Hunting Grounds (Power Supply Interruption) has the shared name `darkness_01`.
+* A live event's mission has the shared name of the condition it comes with. For example, Rotten Armour has `darkness_01` in its missions with Power Supply Interruption.
+* A Maelstrom mission has several conditions at once. It has a shared name only when one of them is Power Supply Interruption, Ventilation Purge, or Pox Gas, and the name is that condition's.
+* Some conditions in Expeditions have the shared name `darkness_01` or `dawn_01`.
+* Some circumstances have no shared name, such as Shock Troop Gauntlet and Hi-Intensity Engagement Zone, so only a folder named after their code plays for them.
+
+### Codes
+
+The game has a code for every circumstance, such as `toxic_gas_01` for Pox Gas. So `explore\toxic_gas_01\` plays with Pox Gas, and `explore\ventilation_purge_01\` with both Pox Gas and Ventilation Purge.
+
+Each shared name in the table is also the code of one circumstance, such as `darkness_01` for Power Supply Interruption. That folder still plays for every circumstance that shares the name.
+
+### Live events
+
+A live event's missions come with different conditions, and each of those has a code of its own. Most events' codes start with the game's name for the event. For example, `rotten_armor_darkness` is Rotten Armour with Power Supply Interruption, and a folder named `rotten_armor` plays in all of the event's missions.
+
+Two events have codes that start with something else: Stolen Rations, such as `rations_core`, and Unrelenting Hordes, such as `moebian_21st_01`. They need a folder for each code.
 
 ### Havoc
 
-Havoc's own conditions give no folder name, even one that the table lists, such as Power Supply Interruption. The game keeps them apart from the mission's circumstance, and its music state reports only the mission's circumstance. The `havoc` folder applies in every Havoc run.
+Each condition of a Havoc run gives its names too:
+
+| Folder | When it plays |
+|---|---|
+| `explore\mutator_havoc_rotten_armor\` | In a Havoc run with Rotten Armour. |
+| `explore\darkness_01\` | With Power Supply Interruption, in a Havoc run or an ordinary mission. |
+| `explore\havoc+darkness_01\` | With Power Supply Interruption, in a Havoc run only. |
+
+A Havoc run has several conditions at once. When more than one of them has a folder named after its code, the condition that the game lists first wins.
 
 ## Event kinds
 
