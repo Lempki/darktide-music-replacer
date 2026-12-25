@@ -191,7 +191,7 @@ describe("folder_names.lua", function()
 		assert_equal(section(list(), "Bosses"), "  chaos_spawn  Chaos Spawn")
 	end)
 
-	it("lists each kind of event with its missions, and Mortis Trials' waves on their own", function()
+	it("lists each kind of event with its missions, without Mortis Trials' waves", function()
 		local text = list()
 
 		assert_equal(section(text, "Event kinds"), table.concat({
@@ -199,7 +199,13 @@ describe("folder_names.lua", function()
 			"  hacking_event  Hab Dreyko",
 			"  twins_event    any mission",
 		}, "\n"))
-		assert_equal(section(text, "Mortis Trials waves"), "  horde_mode_wave")
+	end)
+
+	it("lists the names inside Mortis Trials' and Expeditions' own situations in a section for each mode", function()
+		local text = list()
+
+		assert_equal(section(text, "Mortis Trials"), "  high_intensity\n  horde_mode_wave\n  low_intensity")
+		assert_equal(section(text, "Expeditions"), "  high_combat\n  low_combat\n  med_combat")
 	end)
 
 	it("wraps a long list of missions, and keeps it in its column", function()
@@ -238,18 +244,11 @@ describe("folder_names.lua", function()
 			"  Inside event",
 			"    high_intensity",
 			"    low_intensity",
-			"  Inside expedition_combat",
-			"    high_combat",
-			"    low_combat",
-			"    med_combat",
 			"  Inside horde",
 			"    high_intensity",
 			"    low_intensity",
 			"  Inside hub",
 			"    mission_ready",
-			"  Inside mortis_trials_wave",
-			"    high_intensity",
-			"    low_intensity",
 			"  Inside victory",
 			"    game_score_win",
 		}, "\n"))

@@ -30,6 +30,10 @@ local VIEWS = "scripts/ui/views/views"
 local SHARED_OBJECTIVES = "common"
 local ANY_MISSION = "any mission"
 
+-- The situations of one game mode, whose names stand in that mode's section and not among the other moments.
+local MORTIS_TRIALS_SITUATION = "mortis_trials_wave"
+local EXPEDITIONS_SITUATION = "expedition_combat"
+
 -- The longest line of missions beside an event kind, in bytes, so the list needs no scrolling sideways.
 local MAX_MISSIONS_LENGTH = 100
 
@@ -203,7 +207,7 @@ local function wrapped(titles)
 	return table.concat(lines, "\n")
 end
 
--- Each kind of event with the missions whose objectives have it. Mortis Trials' kinds are its waves, which wave_groups() lists.
+-- Each kind of event with the missions whose objectives have it. Mortis Trials' kinds are its waves, which mortis_trials_groups() lists.
 local function event_groups()
 	local titles = titles_by_objectives()
 	local is_wave = wave_objectives()
@@ -227,7 +231,14 @@ local function event_groups()
 	return groups
 end
 
-local function wave_groups()
+-- Adds the names the mod knows for the moments of `situation`.
+local function add_moments(groups, heading, situation)
+	for name in pairs(known.moments[situation]) do
+		add_row(groups, heading, name)
+	end
+end
+
+local function mortis_trials_groups()
 	local objectives = require(OBJECTIVES)
 	local kinds = {}
 	for group_name in pairs(wave_objectives()) do
@@ -242,14 +253,21 @@ local function wave_groups()
 	for kind in pairs(kinds) do
 		add_row(groups, "", kind)
 	end
+	add_moments(groups, "", MORTIS_TRIALS_SITUATION)
+	return groups
+end
+
+local function expeditions_groups()
+	local groups = {}
+	add_moments(groups, "", EXPEDITIONS_SITUATION)
 	return groups
 end
 
 local function moment_groups()
 	local groups = {}
-	for situation, names in pairs(known.moments) do
-		for name in pairs(names) do
-			add_row(groups, "Inside " .. situation, name)
+	for situation in pairs(known.moments) do
+		if situation ~= MORTIS_TRIALS_SITUATION and situation ~= EXPEDITIONS_SITUATION then
+			add_moments(groups, "Inside " .. situation, situation)
 		end
 	end
 	return groups
@@ -305,7 +323,18 @@ local function sections()
 			groups = boss_groups,
 		},
 		{ title = "Event kinds", note = "Inside event, with the missions that have an objective of each kind.", groups = event_groups },
-		{ title = "Mortis Trials waves", note = "Inside mortis_trials_wave.", groups = wave_groups },
+		{
+			title = "Mortis Trials",
+			note = "Inside mortis_trials_wave, which plays during a wave or an objective round, through to the final win.\n"
+				.. "Between waves, mortis_trials_break plays.",
+			groups = mortis_trials_groups,
+		},
+		{
+			title = "Expeditions",
+			note = "Inside expedition_combat, which plays during a fight.\n"
+				.. "The safe room and the extraction have folders of their own, expedition_safe_room and expedition_extraction.",
+			groups = expeditions_groups,
+		},
 		{ title = "Other moments", note = "Inside the folder each heading names.", groups = moment_groups },
 		{ title = "Cutscenes", note = "Inside cutscene.", groups = cutscene_groups },
 		{
