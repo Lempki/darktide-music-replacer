@@ -7,6 +7,7 @@ local Context = {}
 
 local Contexts = get_mod("MusicReplacer"):io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/contexts")
 local Circumstances = get_mod("MusicReplacer"):io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/circumstances")
+local BossKinds = get_mod("MusicReplacer"):io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/boss_kinds")
 
 -- ###########################################################################
 -- State
@@ -58,9 +59,9 @@ local HORDE_INTENSITIES = { horde_high = "high", horde_low = "low" }
 local state_moment = nil -- The moment music_game_state names now, or named less than MOMENT_GRACE_SECONDS ago, else nil.
 local state_moment_grace = 0 -- Seconds left of state_moment once the game state has moved on, else 0.
 local mission_outcome = nil -- "victory" or "defeat" from that game state until the next level starts, else nil.
-local open_bosses = {} -- Boss unit -> { breed, order, weakened, is_lord } for every open encounter window.
+local open_bosses = {} -- Boss unit -> { breed, kind, order, weakened } for every open encounter window.
 local boss_open_order = 0 -- Counts up with every newly opened window, so the earliest one can be found.
-local near_bosses = {} -- Boss unit -> { breed, order, weakened, is_lord } for every boss near enough, until it is far enough away again.
+local near_bosses = {} -- Boss unit -> { breed, kind, order, weakened } for every boss near enough, until it is far enough away again.
 -- Boss unit -> true once its encounter window has closed.
 -- The game sends the end event as the boss dies, a moment before the boss leaves the list of the living, so it must not come near again.
 local finished_bosses = {}
@@ -118,16 +119,13 @@ local active_hold = nil -- The name of the hold the resolved context comes from,
 
 local MISSION_OUTCOME_CONTEXTS = { victory = "victory", defeat = "defeat" }
 
--- Breeds the game's own boss check leaves out, mapped to the setting that makes them count as bosses.
--- The game has several daemonhost breeds, for mutators and other modes, and all of them behave alike.
+-- The kinds of boss, as boss_kinds.lua names them, that count by a setting of their own.
+-- The game's own boss check leaves them out.
+-- Several breeds share a kind, such as the daemonhosts for mutators and other modes, and all breeds of a kind behave alike.
 -- Scripted captains appear during events, which win over bosses, so the captains' setting only matters for random ones.
 local OPT_IN_BOSS_SETTINGS = {
-	chaos_daemonhost = "daemonhost_boss_music",
-	chaos_daemonhost_torment = "daemonhost_boss_music",
-	chaos_mutator_daemonhost = "daemonhost_boss_music",
-	renegade_captain = "captain_boss_music",
-	renegade_twin_captain = "captain_boss_music",
-	renegade_twin_captain_two = "captain_boss_music",
+	witch = "daemonhost_boss_music",
+	captain = "captain_boss_music",
 	cultist_captain = "captain_boss_music",
 }
 
@@ -289,11 +287,11 @@ local MORTIS_TRIALS_ZONE = "horde_mode"
 -- A captain or daemonhost counts by its own setting alone, whether it is weakened or not.
 -- A weakened monstrosity counts by its setting too, since the game's own boss check leaves it out.
 local function counts_as_boss(mod, boss)
-	if boss.is_lord then
+	if boss.kind == "lord" then
 		return false
 	end
 
-	local own_setting = OPT_IN_BOSS_SETTINGS[boss.breed]
+	local own_setting = OPT_IN_BOSS_SETTINGS[boss.kind]
 	if own_setting then
 		return mod:get(own_setting) == true
 	end
@@ -321,10 +319,6 @@ end
 -- An Expedition keeps to its own situations, so no boss fights or comes near there.
 local function is_boss_active(mod)
 	return mission_mode ~= "expeditions" and current_boss_breed(mod) ~= nil
-end
-
-local function is_daemonhost(breed)
-	return OPT_IN_BOSS_SETTINGS[breed] == "daemonhost_boss_music"
 end
 
 -- The first boss to come near that counts as a boss, or nil while none does.
@@ -1532,11 +1526,6 @@ function Context.init(mod, hook, detail_logger, logger)
 		return boss_extension ~= nil and boss_extension.is_weakened ~= nil and boss_extension:is_weakened() == true
 	end
 
-	local function is_lord(boss_extension)
-		local breed = boss_extension and boss_extension._breed
-		return breed ~= nil and breed.tags ~= nil and breed.tags.lord == true
-	end
-
 	-- Managers.event:register needs the callback as a string method name, looked up on the registered object.
 	-- Passing a function registers without error, then crashes the game when the event fires.
 	-- Several bosses can be open at once, so each unit has a window of its own.
@@ -1554,7 +1543,8 @@ function Context.init(mod, hook, detail_logger, logger)
 
 		if unit then
 			boss_open_order = boss_open_order + 1
-			open_bosses[unit] = { breed = breed_name, order = boss_open_order, weakened = weakened, is_lord = is_lord(boss_extension) }
+			local kind = BossKinds.of(boss_extension and boss_extension._breed)
+			open_bosses[unit] = { breed = breed_name, kind = kind, order = boss_open_order, weakened = weakened }
 		end
 
 		recompute(mod)
@@ -1707,18 +1697,18 @@ function Context.on_bosses(mod, bosses)
 	for _, boss in ipairs(bosses) do
 		alive[boss.unit] = true
 		local near_boss = near_bosses[boss.unit]
-		local near_meters = mod:get(is_daemonhost(boss.breed) and "daemonhost_near_meters" or "boss_near_meters")
+		local near_meters = mod:get(boss.kind == "witch" and "daemonhost_near_meters" or "boss_near_meters")
 		local let_go_meters = near_meters + LET_GO_MARGIN_METERS
 
 		if boss.distance and not finished_bosses[boss.unit] then
 			if not near_boss and boss.distance <= near_meters then
 				boss_near_order = boss_near_order + 1
-				local entry = { breed = boss.breed, order = boss_near_order, weakened = boss.weakened, is_lord = boss.kind == "lord" }
+				local entry = { breed = boss.breed, kind = boss.kind, order = boss_near_order, weakened = boss.weakened }
 				near_bosses[boss.unit] = entry
 				changed = true
 				-- A boss whose setting is off is still followed, so turning the setting on mid-fight takes effect at once.
 				local left_out = ""
-				if entry.is_lord then
+				if entry.kind == "lord" then
 					left_out = ", a lord, for which the game reports no boss while it lives"
 				elseif not counts_as_boss(mod, entry) then
 					left_out = ", which does not count as a boss by its setting"

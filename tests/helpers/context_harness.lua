@@ -2,6 +2,7 @@
 -- The sequence methods set the music states in the order the game sets them, so the specs exercise real transitions.
 -- Time only passes through wait() and tick(), and wait() splits its time into steps of at most FRAME_SECONDS.
 
+local BOSS_BREEDS = require("tests.helpers.boss_breeds")
 local FakeEngine = require("tests.helpers.fake_engine")
 
 local Harness = {}
@@ -18,7 +19,8 @@ function Harness.new(settings, logger, detail_logger)
 	local Context = engine:load("modules/situations/context")
 	Context.init(engine.mod, engine.hook, detail_logger, logger)
 
-	local harness = setmetatable({ engine = engine, Context = Context, changes = {}, settings = merged }, Harness)
+	local harness = setmetatable({ engine = engine, Context = Context, changes = {}, settings = merged,
+		boss_kinds = engine:load("modules/situations/boss_kinds") }, Harness)
 
 	Context.on_change(function(new_context)
 		harness.changes[#harness.changes + 1] = tostring(new_context)
@@ -77,13 +79,12 @@ function Harness:set_setting(setting_id, value)
 	self.Context.refresh(self.engine.mod)
 end
 
--- The breeds the game tags as lords.
-local LORD_BREEDS = { renegade_wizard = true }
-
 -- Returns a new fake boss unit for boss_start() and boss_end(), weakened when `options.weakened` is true.
+-- A breed the game has gets its real tags, and `options.tags` gives those of any other.
 function Harness:new_boss(breed_name, options)
-	local weakened = options ~= nil and options.weakened == true
-	local breed = { name = breed_name, tags = { lord = LORD_BREEDS[breed_name] } }
+	options = options or {}
+	local weakened = options.weakened == true
+	local breed = { name = breed_name, tags = options.tags or BOSS_BREEDS[breed_name] }
 	return { extension = { _breed = breed, is_weakened = function() return weakened end } }
 end
 
@@ -102,13 +103,11 @@ end
 
 -- Hands context.lua one read of the bosses alive, as bosses.lua does a few times a second.
 -- Each boss is { unit, breed, distance }, and weakened when given.
--- A lord breed has the kind "lord", as bosses.lua reports it.
+-- Its kind comes from its real tags, or from `tags` for a breed the game does not have.
 function Harness:bosses(bosses)
 	for _, boss in ipairs(bosses) do
 		boss.weakened = boss.weakened == true
-		if boss.kind == nil and LORD_BREEDS[boss.breed] then
-			boss.kind = "lord"
-		end
+		boss.kind = self.boss_kinds.of({ tags = boss.tags or BOSS_BREEDS[boss.breed] })
 	end
 	self.Context.on_bosses(self.engine.mod, bosses)
 end

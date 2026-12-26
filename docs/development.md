@@ -193,7 +193,9 @@ The player gets one message per launch, however many parts are gone, and the mod
 
 ### Override folder names
 
-The mod itself needs no change for a new mission, circumstance, live event, boss, event kind, cutscene, or menu, but [override-folders.md](override-folders.md) lists their names by hand. After a game update, start the game once with the mod, and check the page against the `folder-names.txt` it wrote into the installed mod's `audio` folder:
+The mod itself needs no change for a new mission, circumstance, live event, boss, event kind, cutscene, or menu. A new boss counts by the tags the game gives its breed, such as `captain`, or `witch` for a daemonhost. Only a tag that `boss_kinds.lua` does not list needs a change there.
+
+[override-folders.md](override-folders.md) lists the names by hand. After a game update, start the game once with the mod, and check the page against the `folder-names.txt` it wrote into the installed mod's `audio` folder:
 
 ```powershell
 luajit tools\check_folder_names.lua <folder-names.txt> [<game source>]
@@ -229,6 +231,7 @@ darktide-music-replacer/
 │       │   ├── contexts.lua             # The catalog of contexts: their settings group, silencing, priorities, resume rules, and loading screens.
 │       │   ├── context.lua              # Tracks Wwise music state, boss encounters, and the fights and hordes near the player, resolves one context string.
 │       │   ├── circumstances.lua        # Names the override folders of a mission's circumstances, its live event, and Havoc's conditions.
+│       │   ├── boss_kinds.lua           # Tells what kind of boss a breed is, from the tags the game gives it.
 │       │   ├── bosses.lua               # Reads the bosses alive in the level, with each one's distance and target.
 │       │   ├── dialogue.lua             # Tells whether a line plays that the music lowers for, from the game's lists of playing lines and subtitles.
 │       │   ├── enemies.lua              # Reads each enemy after the team: its distance, its group, and whether the player is its target.
@@ -290,6 +293,7 @@ darktide-music-replacer/
 ├── tests/
 │   ├── run.lua                          # Minimal spec runner, needs only LuaJIT.
 │   ├── helpers/
+│   │   ├── boss_breeds.lua              # The game's boss breeds with their tags.
 │   │   ├── context_harness.lua          # Replays the game's real state sequences through context.lua.
 │   │   ├── fake_engine.lua              # Fakes the game and DMF globals so the mod's modules run outside the game.
 │   │   └── main_harness.lua             # Runs MusicReplacer.lua with stand-ins for the library, the audio client, the loudness measurements, and the Windows modules.

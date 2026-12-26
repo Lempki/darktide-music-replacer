@@ -1,6 +1,7 @@
 -- Checks that bosses.lua reads the game a few times a second, and only where there is a level to read.
 -- The game is stood in for by a reader, since the game reads need a running level.
 
+local BOSS_BREEDS = require("tests.helpers.boss_breeds")
 local FakeEngine = require("tests.helpers.fake_engine")
 
 -- Returns the module, its log lines, and a table whose `bosses` the reader returns.
@@ -12,6 +13,53 @@ local function new_bosses()
 		read = function() return world.bosses end,
 	})
 	return Bosses, lines, world
+end
+
+-- Reads a fake level once, with the real reader, while you watch a teammate at 100 m along a line.
+-- Each boss unit is { x, breed }, with its place on that line and the game's breed table.
+local function read_level(boss_units)
+	local engine = FakeEngine.new()
+	local teammate_unit = { x = 100 }
+	local side = {
+		alive_units_by_tag = function(_, _, tag)
+			local units = { size = 0 }
+			for _, unit in ipairs(boss_units) do
+				if unit.breed.tags[tag] then
+					units.size = units.size + 1
+					units[units.size] = unit
+				end
+			end
+			return units
+		end,
+	}
+	rawset(Managers.state, "extension", {
+		has_system = function() return true end,
+		system = function() return { side_by_unit = { [teammate_unit] = side } } end,
+	})
+	rawset(Managers.state, "player_unit_spawn", { is_player_unit = function(_, unit) return unit == teammate_unit end })
+	rawset(Managers, "player", {
+		local_player = function() return { camera_handler = { camera_follow_unit = function() return teammate_unit end } } end,
+	})
+	local globals = {
+		ScriptUnit = {
+			has_extension = function(unit, system)
+				return system == "unit_data_system" and { breed = function() return unit.breed end } or nil
+			end,
+		},
+		Unit = { world_position = function(unit) return unit.x end },
+		Vector3 = { distance = function(a, b) return math.abs(a - b) end },
+	}
+	for name, global in pairs(globals) do
+		rawset(_G, name, global)
+	end
+	local Bosses = engine:load("modules/situations/bosses")
+	Bosses.init(function() end)
+
+	local bosses = Bosses.update(0.25)
+	for name in pairs(globals) do
+		rawset(_G, name, nil)
+	end
+	return bosses
 end
 
 local function spawn(unit)
@@ -36,40 +84,23 @@ describe("bosses.lua", function()
 	end)
 
 	it("measures a boss's distance from the teammate you watch while you are dead", function()
-		local engine = FakeEngine.new()
-		local teammate_unit = { x = 100 }
-		local boss_unit = { x = 130 }
-		local side = {
-			alive_units_by_tag = function(_, _, tag)
-				return tag == "monster" and { boss_unit, size = 1 } or { size = 0 }
-			end,
-		}
-		rawset(Managers.state, "extension", {
-			has_system = function() return true end,
-			system = function() return { side_by_unit = { [teammate_unit] = side } } end,
-		})
-		rawset(Managers.state, "player_unit_spawn", { is_player_unit = function(_, unit) return unit == teammate_unit end })
-		rawset(Managers, "player", {
-			local_player = function() return { camera_handler = { camera_follow_unit = function() return teammate_unit end } } end,
-		})
-		local globals = {
-			ScriptUnit = { has_extension = function() return nil end },
-			Unit = { world_position = function(unit) return unit.x end },
-			Vector3 = { distance = function(a, b) return math.abs(a - b) end },
-		}
-		for name, global in pairs(globals) do
-			rawset(_G, name, global)
-		end
-		local Bosses = engine:load("modules/situations/bosses")
-		Bosses.init(function() end)
-
-		local bosses = Bosses.update(0.25)
-		for name in pairs(globals) do
-			rawset(_G, name, nil)
-		end
+		local bosses = read_level({ { x = 130, breed = { name = "chaos_spawn", tags = BOSS_BREEDS.chaos_spawn } } })
 
 		assert_equal(#bosses, 1)
 		assert_equal(bosses[1].distance, 30)
+	end)
+
+	-- Boss Near takes the kind from here, and Boss from the breed, so the two have to agree.
+	it("gives each of the game's bosses once, with the kind its breed has", function()
+		for name, tags in pairs(BOSS_BREEDS) do
+			local breed = { name = name, tags = tags }
+
+			local bosses = read_level({ { x = 130, breed = breed } })
+
+			assert_equal(#bosses, 1, name)
+			assert_equal(bosses[1].breed, name)
+			assert_equal(bosses[1].kind, FakeEngine.new():load("modules/situations/boss_kinds").of(breed), name)
+		end
 	end)
 
 	it("returns the bosses and the seconds since the last read", function()

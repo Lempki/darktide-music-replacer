@@ -5,6 +5,7 @@
 -- It borrows context_harness.lua's sequences, so the specs set the music states in the game's real order.
 -- Time only passes through wait() and tick(), which call the mod's own update.
 
+local BOSS_BREEDS = require("tests.helpers.boss_breeds")
 local FakeEngine = require("tests.helpers.fake_engine")
 local Harness = require("tests.helpers.context_harness")
 
@@ -463,7 +464,8 @@ function MainHarness.new(options)
 
 	local harness = setmetatable({ engine = engine, mod = engine.mod, library = library, client = client, loudness = loudness, overlay = overlay,
 		on_screen_message = on_screen_message, lines = lines, settings = settings, audio_files = options.audio_files, boss_read = boss_read,
-		dialogue_read = dialogue_read, enemy_read = enemy_read, read_only_files = read_only_files }, MainHarness)
+		dialogue_read = dialogue_read, enemy_read = enemy_read, read_only_files = read_only_files,
+		boss_kinds = engine:load("modules/situations/boss_kinds") }, MainHarness)
 
 	engine.mod.tooltip_color_error = options.tooltip_color_error
 	engine:load("MusicReplacer")
@@ -483,10 +485,11 @@ function MainHarness:tick(dt)
 end
 
 -- Hands the mod one read of the bosses alive, through its update, as bosses.lua does a few times a second.
--- Each boss is { unit, breed, distance }, and weakened when given.
+-- Each boss is { unit, breed, distance }, and weakened when given. Its kind comes from its breed's real tags.
 function MainHarness:bosses(bosses)
 	for _, boss in ipairs(bosses) do
 		boss.weakened = boss.weakened == true
+		boss.kind = self.boss_kinds.of({ tags = BOSS_BREEDS[boss.breed] })
 	end
 	self.boss_read.bosses = bosses
 	self:tick(0)

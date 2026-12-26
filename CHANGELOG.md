@@ -14,6 +14,7 @@ What changes for players in each release of Music Replacer. The format follows [
 ### Fixes
 
 * The mod still loads when a game update removes the text coloring that the tooltips in the mod options use. The tooltips then show without color. Before, no part of the mod would have loaded.
+* A captain or daemonhost that a game update adds now follows Boss Music for Captains or Boss Music for Daemonhosts from the start. Before, it would have played Boss Near and Boss with those settings off too.
 
 ## [1.6.0] - 2026-12-24
 

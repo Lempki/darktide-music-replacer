@@ -3,16 +3,13 @@
 -- It knows nothing about music, and only reports what the game sends to every player.
 -- Enemy AI runs on the server, so that is the alive enemies, their boss extension, and their target.
 
+local BossKinds = get_mod("MusicReplacer"):io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/boss_kinds")
 local WatchedPlayer = get_mod("MusicReplacer"):io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/watched_player")
 
 local Bosses = {}
 
 -- The bosses are read a few times a second, which is often enough to order arrivals and follow distances.
 local POLL_SECONDS = 0.25
-
--- The tags the game gives its bosses, in the order that names a boss's kind when it has several.
--- A daemonhost is a witch and a monster at once, and the game's boss music leaves witches out.
-local BOSS_TAGS = { "witch", "lord", "captain", "cultist_captain", "monster" }
 
 local log = function() end -- It does nothing unless Bosses.init is given a real logger.
 local read_bosses -- Reads the game, as set below, or stands in for it in the specs.
@@ -93,7 +90,7 @@ local function read_bosses_from_game()
 	-- POSITION_LOOKUP holds vectors that only stay valid within the game's own update, so the mod asks each unit for its position.
 	local player_position = Unit.world_position(player_unit, 1)
 
-	for _, tag in ipairs(BOSS_TAGS) do
+	for _, tag in ipairs(BossKinds.TAGS) do
 		local units = side:alive_units_by_tag("enemy", tag)
 		for index = 1, units.size do
 			local unit = units[index]
