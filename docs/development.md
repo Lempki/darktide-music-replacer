@@ -131,6 +131,7 @@ It calls both from Lua through LuaJIT's ffi, which the mod loader exposes as `Mo
 
 * The mastering voice is created with no device ID, so XAudio2 uses Windows' virtual audio client and follows a change of the default audio device by itself.
 * A voice that has audio queued but plays nothing for 2 seconds counts as a lost device, since XAudio2 does not report that stall itself.
+* A paused song notices nothing of a lost device. A voice that starts after one counts the samples it played from 0 again, which a working engine's voice does only once the song's last buffer has played. So a count that goes back before that counts as a lost device too, and the song keeps the place it had.
 * When the device is lost in a way XAudio2 cannot follow, the mod rebuilds the engine and plays the song on, fading in.
 * Open songs outlive the engine. Each gives up its voice and keeps its decoder and its buffer pool, so nothing is opened again. As it resumes, it gets a voice on the new engine and queues what its pool still holds from the sample it stopped at. So a parked or paused song needs no engine while it waits. A song that was fading out is parked at once.
 * A song that has ended or whose own file failed is freed instead of kept.

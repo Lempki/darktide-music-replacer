@@ -143,16 +143,23 @@ local function apply_volume(self)
 	end
 end
 
--- Samples played since the stream started, across every voice it has had.
+-- Samples played since the stream started, across every voice it has had. It never goes back.
 local function samples_played(self)
 	if not self.voice then
-		return self.detached_at
+		return self.furthest_played
 	end
 	-- XAudio2 counts from 0 again once the file's last buffer has played, so the count is read before the queue tells whether it has.
 	local played = self.detached_at + self.voice:samples_played()
 	if self.finishing and self.voice:queued() == 0 then
-		return self.queued_frames
+		played = self.queued_frames
 	end
+	-- A voice started after its audio output was lost counts from 0 again too, while its queue stays where it was.
+	-- Its count tells nothing about the song's place any more, so the stream needs a new voice.
+	if played < self.furthest_played then
+		self.failed = self.failed or "the voice lost count of what it played"
+		return self.furthest_played
+	end
+	self.furthest_played = played
 	return played
 end
 
@@ -323,6 +330,7 @@ local function open_stream(path, opts)
 		slot_bytes = slot_bytes,
 		slots = slots, -- What each pool slot holds: the frame it starts at, its bytes, and whether it is the file's last buffer.
 		detached_at = 0, -- The samples played through earlier voices.
+		furthest_played = 0, -- The most samples played that samples_played() has found.
 		sample_rate = format.nSamplesPerSec,
 		block_align = format.nBlockAlign,
 		channels = format.nChannels or 2,
@@ -479,6 +487,7 @@ function Stream:pause()
 	if not self.paused then
 		voice_ok(self, self.voice:stop())
 		self.paused = true
+		samples_played(self) -- Keeps the place where it stopped, since the engine can die unnoticed while the stream is paused.
 	end
 end
 
@@ -674,9 +683,10 @@ function Stream:update(dt)
 		self.underruns = self.underruns + 1
 	end
 
+	-- This comes before the refill, so a voice that has lost count gets no more audio.
+	local played = follow_passes(self)
 	fill(self, FILLS_PER_UPDATE)
 
-	local played = follow_passes(self)
 	if queued > 0 and played == self.last_samples_played then
 		self.stalled_seconds = self.stalled_seconds + dt
 		if self.stalled_seconds >= STALL_SECONDS then

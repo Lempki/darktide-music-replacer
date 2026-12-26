@@ -936,6 +936,93 @@ describe("player.lua", function()
 			end
 		end)
 
+		-- A voice that starts after the audio output was lost counts from 0 again, with its queue as it was.
+		local function start_on_dead_engine(stream, voice)
+			local start = voice.start
+			voice.start = function(self)
+				self.played = 0
+				return start(self)
+			end
+			assert_equal(stream:resume(), true)
+		end
+
+		it("keeps the place of a paused stream that starts on a dead engine, on its first voice and on a later one", function()
+			for _, has_moved in ipairs({ false, true }) do
+				local Player, _, voice, _, xaudio = load_player(60)
+				local stream = Player.open("a.mp3")
+				for _ = 1, 7 do
+					stream:update(0.1)
+				end
+				if has_moved then
+					stream:detach()
+					stream:resume()
+					voice = xaudio.voices[2]
+				end
+				voice:play(5)
+				stream:pause()
+
+				start_on_dead_engine(stream, voice)
+
+				assert_equal(stream:position(), 1.25)
+				assert_equal(stream:failure(), "the voice lost count of what it played")
+				local submitted = #voice.submitted
+				stream:update(0.1)
+				assert_equal(#voice.submitted, submitted)
+
+				stream:detach()
+				stream:resume()
+				local moved = xaudio.voices[#xaudio.voices]
+				assert_equal(stream:position(), 1.25)
+				assert_equal(stream:failure(), nil)
+				assert_equal(moved.submitted[1].data, POOL + 5 * SLOT_BYTES)
+				assert_equal(#moved.submitted, 11)
+				moved:play(1)
+				assert_equal(stream:position(), 1.5)
+			end
+		end)
+
+		it("keeps everything that goes by the place when a voice starts on a dead engine", function()
+			local Player, _, voice = load_player(3, nil, function(memory) return (memory - POOL + 200) / 100000 end)
+			local stream = Player.open("a.mp3", { loop = true })
+			for _ = 1, 7 do
+				stream:update(0.1)
+			end
+			voice:play(13)
+			assert_equal(stream:position(), 0.25)
+			local level, seconds_left, queued = stream:level(), stream:seconds_to_next_pass(), stream:queued_seconds()
+			stream:pause()
+
+			start_on_dead_engine(stream, voice)
+
+			assert_equal(stream:position(), 0.25)
+			assert_equal(stream:level(), level)
+			assert_equal(stream:seconds_to_next_pass(), seconds_left)
+			assert_equal(stream:queued_seconds(), queued)
+			assert_equal(stream.duration, 3)
+			assert_equal(stream:ended(), false)
+		end)
+
+		it("counts a voice that lost count as failed, also when the song had queued its end or was to stop looping", function()
+			for _, loop in ipairs({ false, true }) do
+				local Player, _, voice = load_player(3)
+				local stream = Player.open("a.mp3", { loop = loop })
+				for _ = 1, 7 do
+					stream:update(0.1)
+				end
+				voice:play(8)
+				stream:set_loop(false)
+				stream:pause()
+
+				start_on_dead_engine(stream, voice)
+				stream:update(0.1)
+
+				assert_equal(stream:ended(), false, loop)
+				assert_equal(stream:position(), 2, loop)
+				assert_equal(stream:queued_seconds(), 1, loop)
+				assert_equal(stream:failure(), "the voice lost count of what it played", loop)
+			end
+		end)
+
 		it("does nothing while it has no voice, and stays as it was when it is refused one", function()
 			local Player, _, voice, freed, xaudio = load_player(60)
 			local stream = Player.open("a.mp3")
