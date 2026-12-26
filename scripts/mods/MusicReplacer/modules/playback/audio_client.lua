@@ -4,7 +4,7 @@
 -- The Custom Music Volume setting and Lowered Volume scale that gain too, Lowered Volume with a short fade.
 -- Each song also has its own level, from evening out its loudness, which it keeps from its start.
 -- A file that cannot be opened behaves like a track that ended at once, so MusicReplacer.lua's quick-end guard handles it.
--- When the audio device is lost and XAudio2 cannot follow, the engine is rebuilt and the song resumes where it was.
+-- When the audio device is lost and XAudio2 cannot follow, the engine is rebuilt, and every open song moves to it.
 --
 -- A song that fades out is paused and parked rather than freed.
 -- If the mod resumes a parked song, the same stream fades back in from exactly where it stopped.
@@ -310,12 +310,18 @@ function AudioClient.set_lowered_target(target)
 	end
 end
 
-local function fade_out(entry, seconds)
-	entry.stream:fade_to(0, seconds)
+-- Moves the current song to the outgoing list.
+local function let_go_of_current()
 	outgoing[#outgoing + 1] = {
-		stream = entry.stream, file_path = entry.file_path, stopped_at = entry.stream:position(), loop = entry.loop,
-		level = entry.level, share = entry.share, lowered_level = lowered_level, is_parked = false,
+		stream = current.stream, file_path = current.file_path, stopped_at = current.stream:position(), loop = current.loop,
+		level = current.level, share = current.share, lowered_level = lowered_level, is_parked = false,
 	}
+	current = nil
+end
+
+local function fade_out_current(seconds)
+	current.stream:fade_to(0, seconds)
+	let_go_of_current()
 end
 
 -- Frees the oldest parked songs beyond MAX_PARKED. The list is in the order the songs faded out.
@@ -347,15 +353,46 @@ local function destroy_all()
 	outgoing = {}
 end
 
--- Destroys every stream and recreates the engine on next use.
--- Returns false once that has happened more than MAX_RECOVERIES times in a row, and playback gives up until AudioClient.try_again().
-local function rebuild_engine(reason)
-	destroy_all()
+-- Parks a song without a voice, so it needs no engine until it resumes. A fade under way is cut short.
+local function detach(entry)
+	entry.stream:detach()
+	entry.is_parked = true
+end
+
+-- Lets go of the engine, which is made again on next use.
+-- Every open song is parked, the current one too, and gets a voice on the new engine as it resumes.
+-- A song that has ended or whose own file failed is freed instead, since a new engine would not help it.
+local function release_engine()
+	if current and current.stream then
+		let_go_of_current()
+	end
+	for index = #outgoing, 1, -1 do
+		local entry = outgoing[index]
+		if entry.stream:ended() or entry.stream:file_failure() then
+			entry.stream:destroy()
+			table.remove(outgoing, index)
+		else
+			detach(entry)
+		end
+	end
 	Player.reset()
 	engine_suspect = nil
+end
 
+-- Releases the engine after a failure, to be made again on next use.
+-- Returns false once that has happened more than MAX_RECOVERIES times in a row, and playback gives up until AudioClient.try_again().
+local function rebuild_engine(reason)
 	recoveries = recoveries + 1
-	if recoveries > MAX_RECOVERIES then
+	healthy_elapsed = 0 -- The time played before a failure does not show that the next engine works.
+	local gives_up = recoveries > MAX_RECOVERIES
+	-- The song that failed on every engine can be the cause, so it is opened again if playback is tried again.
+	if gives_up and current and current.stream then
+		current.stream:destroy()
+		current = nil
+	end
+	release_engine()
+
+	if gives_up then
 		broken = string.format("gave up after %d recoveries in a row, the last after: %s", MAX_RECOVERIES, reason)
 		log("[player] " .. broken)
 		return false
@@ -382,8 +419,7 @@ local function find_outgoing(file_path, position)
 		local entry = outgoing[index]
 		local stream = entry.stream
 		local distance = math.abs(entry.stopped_at - position)
-		if entry.file_path == file_path and distance < closest_distance
-			and not stream:ended() and not stream:failure() and not stream:file_failure() then
+		if entry.file_path == file_path and distance < closest_distance and not stream:ended() and not stream:file_failure() then
 			closest, closest_distance = index, distance
 		end
 	end
@@ -403,7 +439,7 @@ local function find_resumable_entries()
 end
 
 -- Seconds of the looping song `file_path` left until it repeats if it resumed at `position`, or nil while that is not known.
--- A song still open continues where it faded out, so only its own real end counts.
+-- A song still open continues where it stopped, so only its own real end counts.
 -- One that has to be opened again goes by `duration`, the library's length, which can be nil.
 function AudioClient.seconds_left_on_resume(file_path, position, duration)
 	local index = find_outgoing(file_path, position)
@@ -455,10 +491,23 @@ end
 -- parked_path is the path a resumed song last played from, when a copy of it in another folder played last.
 -- fade_seconds sets this switch's crossfade instead of the Fade Length, as for the playback keys.
 -- The song's own fade at its end still takes the Fade Length.
--- Returns false when playback is unavailable.
+-- Returns false when playback is unavailable. A song that was to resume then stays open for as long as the mod lists it.
 function AudioClient.play(file_path, opts)
 	if not AudioClient.available() then
 		return false
+	end
+
+	opts = opts or {}
+
+	-- Only a resume continues a parked song. A fresh pick of the same file starts it over, as the resume rules want.
+	-- It takes its new path first, which the mod lists it by if there turns out to be no engine to play it.
+	local resuming_index = opts.start_position and find_outgoing(opts.parked_path or file_path, opts.start_position)
+	local revived = resuming_index and outgoing[resuming_index]
+	if revived then
+		revived.file_path = file_path
+		if revived.stream:failure() then
+			detach(revived)
+		end
 	end
 
 	-- A failure that outlived its stream means the engine stopped working while no song needed it, so it is rebuilt first.
@@ -470,20 +519,16 @@ function AudioClient.play(file_path, opts)
 		end
 	end
 
-	opts = opts or {}
-
-	-- Only a resume continues a parked song. A fresh pick of the same file starts it over, as the resume rules want.
-	local resuming_index = opts.start_position and find_outgoing(opts.parked_path or file_path, opts.start_position)
-	local revived = resuming_index and table.remove(outgoing, resuming_index)
 	local switch_seconds = opts.fade_seconds or fade_seconds
 
 	if current and current.stream then
 		if opts.fade_in then
-			fade_out(current, switch_seconds)
+			fade_out_current(switch_seconds)
 		else
 			current.stream:destroy() -- A continuation follows a track that has already ended.
 		end
 	end
+	current = nil
 
 	used = true
 	finished_elapsed = 0
@@ -497,60 +542,77 @@ function AudioClient.play(file_path, opts)
 	local loop = opts.loop == true
 	local effects = opts.effects
 	local speed = opts.speed or 1
-	local stream, err
+
+	-- Repeat Song can have changed since the song stopped.
+	-- A song whose last buffer is queued can no longer loop, so it plays to its end.
+	if revived and loop ~= revived.loop then
+		loop = revived.stream:set_loop(loop) and loop
+		revived.loop = loop
+	end
+
+	local open_opts = {
+		start_position = opts.start_position,
+		loop = loop,
+		gain = gain * level * share,
+		fade = opts.fade_in and 0 or 1,
+		effects = effects,
+		speed = speed,
+	}
+	-- Resumes the revived song or opens the file. Returns the stream, or nil, why, and whether XAudio2 refused the voice.
+	local function start_stream()
+		if not revived then
+			return Player.open(disk_path(file_path), open_opts)
+		end
+		local resumed, reason, refused_voice = revived.stream:resume()
+		return resumed and revived.stream or nil, reason, refused_voice
+	end
+
+	local stream, err, refused_voice = start_stream()
+
+	-- A dead engine refuses every voice, and so can one file's format.
+	-- The engine is rebuilt and the file gets one more try when the refusal was an engine failure.
+	-- It also is with no song fading out, since a fading song that plays on shows the engine works.
+	-- That is not counted as a recovery, since a file the engine refuses again was the cause.
+	if not stream and refused_voice and (Player.engine_failure() or not has_live_stream()) then
+		log(string.format("[player] %s was refused a voice (%s), rebuilding the engine and trying once more", file_path, tostring(err)))
+		release_engine()
+		-- Without an audio output, the song waits with the others, and update() tries again.
+		if not AudioClient.available() then
+			return false
+		end
+		stream, err = start_stream()
+	end
 
 	if revived then
-		stream = revived.stream
-		-- Repeat Song can have changed since the song stopped.
-		-- A song whose last buffer is queued can no longer loop, so it plays to its end.
-		if loop ~= revived.loop and not stream:set_loop(loop) then
-			loop = false
+		for index, entry in ipairs(outgoing) do
+			if entry == revived then
+				table.remove(outgoing, index)
+				break
+			end
 		end
-		stream:resume()
+		if not stream then
+			revived.stream:destroy()
+		end
+	end
+
+	if revived and stream then
 		stream:set_effects(effects)
 		stream:set_speed(speed)
 		stream:set_gain(gain * level * share)
 		stream:fade_to(1, opts.fade_in and song_fade_seconds(song_seconds(stream, loop, opts.duration_seconds), switch_seconds) or 0)
-		log(string.format("[player] continuing %s from %.1fs, where it faded out", file_path, stream:position()))
-	else
-		local open_opts = {
-			start_position = opts.start_position,
-			loop = loop,
-			gain = gain * level * share,
-			fade = opts.fade_in and 0 or 1,
-			effects = effects,
-			speed = speed,
-		}
-		local refused_voice
-		stream, err, refused_voice = Player.open(disk_path(file_path), open_opts)
-
+		log(string.format("[player] continuing %s from %.1fs, where it stopped", file_path, stream:position()))
+	elseif stream then
 		if Player.last_open_ms() >= SLOW_OPEN_MS then
 			log(string.format("[timing] opening %s took %d ms", file_path, Player.last_open_ms()))
 		end
-
-		-- A dead engine refuses every voice, and so can one file's format.
-		-- The engine is rebuilt and the file gets one more try when the refusal was an engine failure.
-		-- It also is with no song fading out, since a fading song that plays on shows the engine works.
-		-- That is not counted as a recovery, since a file the engine refuses again was the cause.
-		if not stream and refused_voice and (Player.engine_failure() or not has_live_stream()) then
-			log(string.format("[player] %s was refused a voice (%s), rebuilding the engine and trying once more", file_path, tostring(err)))
-			destroy_all()
-			Player.reset()
-			if AudioClient.available() then
-				stream, err = Player.open(disk_path(file_path), open_opts)
-			end
+		if stream.refused_position then
+			log(string.format("[player] %s starts over, since Windows cannot open it at %.1fs", file_path, stream.refused_position))
 		end
-
-		if stream then
-			if stream.refused_position then
-				log(string.format("[player] %s starts over, since Windows cannot open it at %.1fs", file_path, stream.refused_position))
-			end
-			if opts.fade_in then
-				stream:fade_to(1, song_fade_seconds(song_seconds(stream, loop, opts.duration_seconds), switch_seconds))
-			end
-		else
-			log(string.format("[player] %s could not be played: %s", file_path, tostring(err)))
+		if opts.fade_in then
+			stream:fade_to(1, song_fade_seconds(song_seconds(stream, loop, opts.duration_seconds), switch_seconds))
 		end
+	else
+		log(string.format("[player] %s could not be played: %s", file_path, tostring(err)))
 	end
 
 	if effects then
@@ -667,7 +729,7 @@ end
 -- `seconds` sets the fade instead, as for the Pause key and for silence.
 function AudioClient.stop(seconds)
 	if current and current.stream then
-		fade_out(current, seconds or STOP_FADE_SECONDS)
+		fade_out_current(seconds or STOP_FADE_SECONDS)
 	end
 	current = nil
 	finished_elapsed = 0
@@ -690,7 +752,8 @@ local function finish(file_failed)
 	end
 end
 
--- Rebuilds the engine after a failure and resumes the current song where it was.
+-- Rebuilds the engine after a failure and plays the current song on from the same sample.
+-- With no audio output, the song waits with the parked ones instead, for as long as the mod lists it as one that can resume.
 local function recover(reason)
 	local resume = current
 	local position = resume and resume.stream and resume.stream:position() or 0
@@ -779,7 +842,7 @@ local function update_current(dt)
 
 	stream:update(dt)
 
-	if stream:failure() then
+	if stream:failure() and not stream:ended() then
 		recover(stream:failure())
 		return
 	end
@@ -842,19 +905,6 @@ function AudioClient.update(dt)
 		apply_gain()
 	end
 
-	if current then
-		update_current(dt)
-	end
-
-	if current and current.stream and not current.stream:failure() then
-		healthy_elapsed = healthy_elapsed + dt
-		if healthy_elapsed >= HEALTHY_SECONDS then
-			recoveries = 0
-		end
-	else
-		healthy_elapsed = 0
-	end
-
 	local resumable_entries = #outgoing > 0 and find_resumable_entries()
 	for index = #outgoing, 1, -1 do
 		local entry = outgoing[index]
@@ -870,9 +920,12 @@ function AudioClient.update(dt)
 
 		-- A song that cannot resume any more still finishes its fade first.
 		local is_done = not stream:fading() and not resumable_entries[entry]
-		if stream:ended() or stream:failure() or stream:file_failure() or is_done then
+		if stream:ended() or stream:file_failure() or is_done or (stream:failure() and not resumable_entries[entry]) then
 			stream:destroy()
 			table.remove(outgoing, index)
+		elseif stream:failure() then
+			-- Its voice is lost, not its place, so it continues on a new voice.
+			detach(entry)
 		elseif not entry.is_parked and not stream:fading() then
 			stream:pause()
 			-- XAudio2 runs a voice's effects for as long as a stream sends to them, even a paused one.
@@ -880,6 +933,20 @@ function AudioClient.update(dt)
 			stream:set_effects(nil)
 			entry.is_parked = true
 		end
+	end
+
+	-- The current song comes last, so a song that a lost output parks here is on the mod's list before the loop above looks at it.
+	if current then
+		update_current(dt)
+	end
+
+	if current and current.stream and not current.stream:failure() then
+		healthy_elapsed = healthy_elapsed + dt
+		if healthy_elapsed >= HEALTHY_SECONDS then
+			recoveries = 0
+		end
+	else
+		healthy_elapsed = 0
 	end
 
 	free_extra_parked()

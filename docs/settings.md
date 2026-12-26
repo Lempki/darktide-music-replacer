@@ -130,7 +130,7 @@ The mod keeps a song open for as long as it can continue, so it continues exactl
 * The memory is freed once the song can no longer continue, at the latest at the next loading screen.
 * Every folder whose song can continue adds one, such as each folder in `menu` whose menu you opened.
 * At most 12 songs wait at once. Beyond that, the mod closes the one that has waited longest, and opens it again if it continues. Some songs then continue seconds away from where they stopped.
-* With Resume Songs off, only a song you paused is kept.
+* With Resume Songs off, the mod keeps only a song you paused and the song that played when Windows lost its audio output.
 
 ### Fade Length
 

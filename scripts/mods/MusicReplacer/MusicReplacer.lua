@@ -102,10 +102,8 @@ local paused = false
 -- The current context stays the one whose song plays, so the keys and the overlay still speak about that song.
 local context_after_song = nil
 
--- The song that was playing when playback stopped working, as when the only headset is unplugged: context_name, file_path, place.
--- It continues where it was once playback works again, if its context is still the one playing.
-local lost_track = nil
-local was_playing = false -- Whether a custom song played on the last tick, so a song that had already stopped is never taken as lost.
+-- Whether a custom song played on the last tick or has started since, so a song that had already stopped is never taken as lost.
+local was_playing = false
 
 -- The folder the current context's songs come from: its own, or an override folder inside it, such as "boss/chaos_spawn".
 -- Nil while the context plays no custom music by its setting, so no override is looked for.
@@ -575,7 +573,7 @@ end
 
 -- The remembered song if `folder` still has that file, else the next song from Playlist.next().
 -- Returns file_path, duration, is_only_file, and the place a resumed song starts from.
--- A song that a rescan took out of the folder, or a lost one from another folder, gives way to a new pick.
+-- A song that a rescan took out of the folder gives way to a new pick.
 local function choose_file(folder, resume_path, resume_place)
 	if resume_path then
 		local file_path, duration, is_only_file = Library.find_file(folder, resume_path)
@@ -744,9 +742,14 @@ play_track = function(context_name, folder, track)
 		describe_effects(opts.effects, opts.speed)))
 
 	ResumePoints.start(file_path, track.is_only_file, track.place)
-	playing_track = { context_name = context_name, file_path = file_path, duration = track.duration, is_only_file = track.is_only_file }
+	playing_track = { context_name = context_name, file_path = file_path, duration = track.duration, is_only_file = track.is_only_file,
+		position = start_position }
 
-	AudioClient.play(file_path, opts)
+	was_playing = AudioClient.play(file_path, opts)
+	-- The engine can turn out to be gone as a song resumes, and the song then waits for playback to work again.
+	if not was_playing and start_position then
+		ResumePoints.interrupt(context_name, file_path, start_position)
+	end
 end
 
 -- is_new_context separates a real context change from advancing within the same context.
@@ -808,9 +811,6 @@ play_context = function(context_name, is_new_context)
 		return
 	end
 
-	local lost_song = lost_track and lost_track.context_name == context_name and lost_track or nil
-	lost_track = nil
-
 	local candidates = folders_for(context_name)
 
 	-- A song from the folder the new situation plays too keeps playing, as when Boss takes over Boss Near that played Boss's songs.
@@ -841,9 +841,6 @@ play_context = function(context_name, is_new_context)
 		local resume_path, resume_place = nil, nil
 		if is_new_context then
 			resume_path, resume_place = ResumePoints.take(context_name, folder)
-		end
-		if lost_song and not resume_path then
-			resume_path, resume_place = lost_song.file_path, lost_song.place
 		end
 		file_path, duration, is_only_file, start_place = choose_file(folder, resume_path, resume_place)
 		if file_path or index == #candidates then
@@ -2290,8 +2287,7 @@ mod.update = function(dt)
 	if not playback_lost and not available then
 		playback_lost = true
 		if was_playing and playing_track and playing_track.position then
-			lost_track = { context_name = playing_track.context_name, file_path = playing_track.file_path,
-				place = ResumePoints.stop(playing_track.position) }
+			ResumePoints.interrupt(playing_track.context_name, playing_track.file_path, playing_track.position)
 		end
 		Suppression.release()
 		context_status = NO_OUTPUT_STATUS

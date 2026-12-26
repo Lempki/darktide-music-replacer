@@ -2,6 +2,8 @@
 -- A stream decodes into a fixed pool of buffers on the Windows heap, allocated once per stream, so playing never grows the Lua heap.
 -- The pool keeps several seconds queued, so the music plays on while the game's thread stalls, as it can during loading.
 -- A stream's volume is its gain times its fade. The gain follows settings such as the sliders, and the fade shapes fades and crossfades.
+-- A stream outlives the engine it plays on.
+-- Stream:detach() gives up its voice, and Stream:resume() then plays on from the same sample through a new one.
 
 local Player = {}
 
@@ -52,7 +54,7 @@ function Player.error()
 	return MediaDecoder.error() or XAudio.error()
 end
 
--- Recreates the XAudio2 engine on next use, after a stream failed. Destroy every stream first.
+-- Recreates the XAudio2 engine on next use, after a stream failed. Detach or destroy every stream first.
 function Player.reset()
 	XAudio.shutdown()
 end
@@ -134,8 +136,24 @@ local function voice_ok(self, ok)
 	return false
 end
 
+-- A detached stream has no voice to set, and gets its volume with its next one.
 local function apply_volume(self)
-	voice_ok(self, self.voice:set_volume(self.gain * self.fade))
+	if self.voice then
+		voice_ok(self, self.voice:set_volume(self.gain * self.fade))
+	end
+end
+
+-- Samples played since the stream started, across every voice it has had.
+local function samples_played(self)
+	if not self.voice then
+		return self.detached_at
+	end
+	-- XAudio2 counts from 0 again once the file's last buffer has played, so the count is read before the queue tells whether it has.
+	local played = self.detached_at + self.voice:samples_played()
+	if self.finishing and self.voice:queued() == 0 then
+		return self.queued_frames
+	end
+	return played
 end
 
 -- Measures a decoded buffer's peaks block by block, continuing the block the last buffer left open.
@@ -167,7 +185,7 @@ end
 -- Frames count from the stream's start, as the voice's samples played do.
 -- A pass read from the file's start to its end also gives the song's real length, in place of the one Windows gives.
 local function follow_passes(self)
-	local played = self.voice:samples_played()
+	local played = samples_played(self)
 	while self.pass_ends[1] and self.pass_ends[1] <= played do
 		local pass_end = table.remove(self.pass_ends, 1)
 		if self.pass_start_position == 0 then
@@ -224,9 +242,9 @@ local function fill(self, max_fills)
 
 		if bytes > 0 then
 			measure(self, slot, bytes)
-			if not voice_ok(self, self.voice:submit(slot, bytes, last)) then
-				break
-			end
+			-- The buffer counts as queued even when a dead engine refuses it, since the next voice gets it then.
+			local queued_slot = self.slots[self.submitted % SLOT_COUNT + 1]
+			queued_slot.frame, queued_slot.bytes, queued_slot.last = self.queued_frames, bytes, last
 			self.submitted = self.submitted + 1
 			self.queued_frames = self.queued_frames + bytes / self.block_align
 			if pass_end then
@@ -235,10 +253,9 @@ local function fill(self, max_fills)
 				self.pass_ends[#self.pass_ends + 1] = pass_end
 			end
 		end
+		self.finishing = last
 
-		if last then
-			self.finishing = true
-		elseif bytes == 0 then
+		if bytes == 0 or not voice_ok(self, self.voice:submit(slot, bytes, last)) then
 			break
 		end
 
@@ -289,6 +306,11 @@ local function open_stream(path, opts)
 
 	pool_bytes = pool_bytes + slot_bytes * SLOT_COUNT
 
+	local slots = {}
+	for index = 1, SLOT_COUNT do
+		slots[index] = { frame = 0, bytes = 0, last = false }
+	end
+
 	local meter_ring = {}
 	for index = 1, METER_RING do
 		meter_ring[index] = 0
@@ -299,6 +321,8 @@ local function open_stream(path, opts)
 		voice = voice,
 		pool = pool,
 		slot_bytes = slot_bytes,
+		slots = slots, -- What each pool slot holds: the frame it starts at, its bytes, and whether it is the file's last buffer.
+		detached_at = 0, -- The samples played through earlier voices.
 		sample_rate = format.nSamplesPerSec,
 		block_align = format.nBlockAlign,
 		channels = format.nChannels or 2,
@@ -458,12 +482,66 @@ function Stream:pause()
 	end
 end
 
+-- Takes a stream off its voice, so the engine can be made again. It stays paused and silent until Stream:resume().
+-- Its engine's failure goes with the voice, and so do its effects and the fades under way.
+function Stream:detach()
+	if not self.voice then
+		return
+	end
+
+	self.detached_at = samples_played(self)
+	self.voice:destroy()
+	self.voice = nil
+	self.paused = true
+	self.failed = nil
+	self.fade = 0
+	self.ramp = nil
+	self.effects = nil
+	self.effects_ramp = nil
+	self.speed_ramp = nil
+	self.speed_now = self.speed_ratio
+end
+
+-- Gives a detached stream a voice, and queues what its pool still holds from the sample it stopped at.
+-- Returns whether it worked, and if not, why and whether XAudio2 refused the voice.
+local function attach(self)
+	local voice, err, refused_voice = XAudio.create_voice(self.decoder.format)
+	if not voice then
+		return false, err, refused_voice
+	end
+
+	self.voice = voice
+	apply_volume(self)
+	if self.speed_now ~= 1 then
+		voice_ok(self, voice:set_speed(self.speed_now))
+	end
+	for index = math.max(0, self.submitted - SLOT_COUNT), self.submitted - 1 do
+		local slot = self.slots[index % SLOT_COUNT + 1]
+		local played_bytes = math.max(0, self.detached_at - slot.frame) * self.block_align
+		if played_bytes < slot.bytes then
+			local memory = self.pool + (index % SLOT_COUNT) * self.slot_bytes
+			voice_ok(self, voice:submit(memory + played_bytes, slot.bytes - played_bytes, slot.last))
+		end
+	end
+	return true
+end
+
+-- Plays a paused stream on from where it stopped, on a new voice when it was detached.
+-- Returns false, why, and whether XAudio2 refused the voice when it gets none, and the stream then stays as it was.
 function Stream:resume()
+	if not self.voice then
+		local attached, err, refused_voice = attach(self)
+		if not attached then
+			return false, err, refused_voice
+		end
+	end
+
 	if self.paused then
 		voice_ok(self, self.voice:start())
 		self.paused = false
 		self.stalled_seconds = 0
 	end
+	return true
 end
 
 -- Makes the stream loop or play to its end from the buffer it queues next.
@@ -494,7 +572,7 @@ end
 -- The peak of the music playing now, as a share of full scale, before the stream's volume.
 -- It is 0 for a block not measured yet, such as the last part of a song.
 function Stream:level()
-	local block = math.floor(self.voice:samples_played() / self.meter_block_frames)
+	local block = math.floor(samples_played(self) / self.meter_block_frames)
 	if block >= self.meter_blocks or block < self.meter_blocks - METER_RING then
 		return 0
 	end
@@ -513,7 +591,7 @@ end
 -- With the end among them, this is exactly how long the song still plays at its own speed, whatever length Windows gives.
 function Stream:queued_seconds()
 	local last_frame = self.end_frame or self.queued_frames
-	local seconds = math.max(0, last_frame - self.voice:samples_played()) / self.sample_rate
+	local seconds = math.max(0, last_frame - samples_played(self)) / self.sample_rate
 	return seconds, self.finishing or self.end_frame ~= nil
 end
 
@@ -523,7 +601,7 @@ end
 function Stream:seconds_to_next_pass()
 	local pass_end = queued_pass_end(self)
 	if pass_end then
-		return (pass_end - self.voice:samples_played()) / self.sample_rate
+		return (pass_end - samples_played(self)) / self.sample_rate
 	end
 	if self.finishing then
 		return (self:queued_seconds())
@@ -531,13 +609,13 @@ function Stream:seconds_to_next_pass()
 	return self.duration_is_real and self.duration - self:position() or nil
 end
 
--- True once a stream that does not loop has played its last sample.
+-- True once a stream that does not loop has played its last sample. An ended stream is never detached, since it has nothing left to play.
 -- A stream whose looping was turned off after its next pass was queued ends with the pass it was in, and the queued rest does not play.
 function Stream:ended()
 	if self.end_frame then
-		return self.voice:samples_played() >= self.end_frame
+		return samples_played(self) >= self.end_frame
 	end
-	return self.finishing and self.voice:queued() == 0
+	return self.finishing and self.voice ~= nil and self.voice:queued() == 0
 end
 
 -- Why the stream stopped working, or nil. The engine has failed, so recovering means rebuilding it.
@@ -616,12 +694,14 @@ end
 
 -- Stops the stream at once and frees everything it holds.
 function Stream:destroy()
-	if not self.voice then
+	if not self.pool then
 		return
 	end
 
-	self.voice:destroy()
-	self.voice = nil
+	if self.voice then
+		self.voice:destroy()
+		self.voice = nil
+	end
 	self.decoder:close()
 	NativeFfi.free(self.pool)
 	self.pool = nil

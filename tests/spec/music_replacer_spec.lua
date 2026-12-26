@@ -3673,6 +3673,105 @@ describe("MusicReplacer.lua when playback stops working", function()
 		assert_equal(harness:last_play().opts.start_position, 64)
 	end)
 
+	-- Loses the audio output with a song playing at `position`.
+	local function lose_output(harness, position)
+		harness.client.position = position
+		harness:tick(0.1)
+		harness.client.available = false
+		harness.client.current = nil
+		harness:tick(0.1)
+	end
+
+	local function output_returns(harness)
+		harness.client.engine_gone = false
+		harness.client.available = true
+		harness:tick(0.1)
+	end
+
+	it("keeps the lost song open until a loading screen, with the mod turned off too", function()
+		for _, is_off in ipairs({ false, true }) do
+			local harness = in_mission()
+			lose_output(harness, 64)
+			harness:wait(600)
+			if is_off then
+				harness.mod.on_disabled(false)
+			end
+			assert_deep_equal(kept_open(harness), { ["explore/x.mp3"] = 64 })
+
+			harness.mod.on_game_state_changed("enter", "StateLoading")
+
+			assert_deep_equal(kept_open(harness), {})
+		end
+	end)
+
+	it("continues the lost song when its situation comes back later", function()
+		local harness = in_mission({ combat_hold_seconds = 0 })
+		lose_output(harness, 64)
+		harness:fight(true)
+		harness:settle()
+		output_returns(harness)
+		assert_equal(harness:playing(), "combat/c.mp3")
+
+		harness:fight(false)
+		harness:settle()
+
+		assert_equal(harness:playing(), "explore/x.mp3")
+		assert_equal(harness:last_play().opts.start_position, 64)
+	end)
+
+	it("continues a paused song that the engine turns out to be gone for as it resumes", function()
+		local harness = in_hub()
+		local song = harness:playing()
+		harness.client.position = 64
+		harness.mod.pause_song()
+		harness:wait(5)
+		harness.client.engine_gone = true
+		harness.mod.pause_song()
+		harness:tick(0.1)
+		assert_deep_equal(kept_open(harness), { [song] = 64 })
+
+		output_returns(harness)
+
+		assert_equal(harness:playing(), song)
+		assert_equal(harness:last_play().opts.start_position, 64)
+		assert_deep_equal(kept_open(harness), {})
+	end)
+
+	it("keeps a paused song paused through a lost output", function()
+		local harness = in_hub()
+		harness.client.position = 64
+		harness.mod.pause_song()
+		harness.client.available = false
+		harness:wait(5)
+		output_returns(harness)
+		assert_equal(harness:playing(), nil)
+
+		harness.mod.pause_song()
+
+		assert_equal(harness:last_play().opts.start_position, 64)
+	end)
+
+	it("continues a song that is lost in the moment it resumes", function()
+		local harness = in_mission({ combat_hold_seconds = 0 })
+		harness.client.position = 64
+		harness:fight(true)
+		harness:settle()
+		harness:set_setting("source_combat", "game")
+		harness:tick(0.1)
+		harness:fight(false)
+		while harness:playing() ~= "explore/x.mp3" do
+			harness:tick(0.1)
+		end
+		harness.client.available = false
+		harness.client.current = nil
+		harness:tick(0.1)
+
+		output_returns(harness)
+
+		assert_equal(harness:playing(), "explore/x.mp3")
+		assert_equal(harness:last_play().opts.start_position, 64)
+	end)
+
 	it("starts a new song once playback works again when none was playing as it stopped", function()
 		local harness = in_hub()
 		harness:set_setting("source_hub", "game")

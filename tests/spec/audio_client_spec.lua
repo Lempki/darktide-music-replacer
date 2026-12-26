@@ -27,7 +27,18 @@ local function new_stream(path, opts)
 	function stream.set_speed(self, speed) self.current_speed = speed end
 	function stream.speed(self) return self.current_speed end
 	function stream.pause(self) self.paused = true end
-	function stream.resume(self) self.paused = false end
+	-- `refused_voices` is how many voices XAudio2 refuses the stream once it is detached.
+	function stream.detach(self)
+		self.detached, self.paused, self.failed, self.fade, self.ramp_left, self.effects = true, true, nil, 0, 0, nil
+	end
+	function stream.resume(self)
+		if self.detached and (self.refused_voices or 0) > 0 then
+			self.refused_voices = self.refused_voices - 1
+			return false, "creating a voice failed", true
+		end
+		self.detached, self.paused = false, false
+		return true
+	end
 
 	function stream.fade_to(self, target, seconds)
 		self.fades[#self.fades + 1] = { target, seconds }
@@ -222,7 +233,7 @@ describe("audio_client.lua", function()
 		assert_deep_equal(streams[1].fades[#streams[1].fades], { 1, 2 })
 		assert_deep_equal(streams[2].fades[#streams[2].fades], { 0, 2 })
 		assert_equal(AudioClient.position(), 95)
-		assert_equal(lines[#lines], "[player] continuing explore/a.mp3 from 95.0s, where it faded out")
+		assert_equal(lines[#lines], "[player] continuing explore/a.mp3 from 95.0s, where it stopped")
 	end)
 
 	it("continues the copy of a song that stopped where it resumes, and frees one it was started over from", function()
@@ -242,7 +253,7 @@ describe("audio_client.lua", function()
 
 		assert_equal(#streams, 2)
 		assert_equal(AudioClient.position(), 2.5)
-		assert_equal(lines[#lines], "[player] continuing loading/a.mp3 from 2.5s, where it faded out")
+		assert_equal(lines[#lines], "[player] continuing loading/a.mp3 from 2.5s, where it stopped")
 	end)
 
 	it("keeps two copies of a file apart that two situations stopped at different places", function()
@@ -833,7 +844,7 @@ describe("audio_client.lua", function()
 		assert_equal(streams[1].destroyed, true)
 	end)
 
-	it("rebuilds the engine after a failure and resumes the song where it was", function()
+	it("rebuilds the engine after a failure and plays the song on in the same stream", function()
 		local AudioClient, player, streams = load_client()
 		AudioClient.play("hub/a.mp3", { fade_in = true, duration_seconds = 199 })
 		streams[1].current_position = 42
@@ -842,12 +853,15 @@ describe("audio_client.lua", function()
 		AudioClient.update(0.1)
 
 		assert_equal(player.resets, 1)
-		assert_equal(streams[1].destroyed, true)
-		assert_equal(streams[2].path, "audio/hub/a.mp3")
-		assert_equal(streams[2].opts.start_position, 42)
+		assert_equal(#streams, 1)
+		assert_equal(streams[1].destroyed, false)
+		assert_equal(streams[1].paused, false)
+		assert_deep_equal(streams[1].fades[#streams[1].fades], { 1, 2 })
+		assert_equal(AudioClient.position(), 42)
+		assert_equal(AudioClient.is_playing(), true)
 	end)
 
-	it("starts a song over that Windows cannot open where it stopped, also after rebuilding the engine, and does not count it as failed", function()
+	it("starts a song over that Windows cannot open where it stopped, but plays it on there after rebuilding the engine", function()
 		local AudioClient, player, streams, _, lines = load_client()
 		local finished = 0
 		local opts = { fade_in = true, loop = true, start_position = 250, on_finished = function() finished = finished + 1 end }
@@ -864,9 +878,8 @@ describe("audio_client.lua", function()
 		AudioClient.update(0.1)
 		AudioClient.update(0.1)
 
-		assert_equal(#streams, 2)
-		assert_equal(AudioClient.position(), 0)
-		assert_equal(lines[#lines], "[player] hub/a.mp3 starts over, since Windows cannot open it at 230.0s")
+		assert_equal(#streams, 1)
+		assert_equal(AudioClient.position(), 230)
 		assert_equal(finished, 0)
 	end)
 
@@ -877,7 +890,8 @@ describe("audio_client.lua", function()
 
 		AudioClient.update(0.1)
 
-		assert_equal(streams[2].opts.effects, true)
+		assert_equal(#streams, 1)
+		assert_equal(streams[1].effects, true)
 	end)
 
 	it("resumes the song at its situation's share and with its own end fade", function()
@@ -889,13 +903,13 @@ describe("audio_client.lua", function()
 
 		AudioClient.update(0.1)
 
-		assert_equal(streams[2].opts.gain, streams[1].opts.gain)
-		streams[2].current_position = 198.5
+		assert_equal(streams[1].gains[#streams[1].gains], streams[1].opts.gain)
+		streams[1].current_position = 198.5
 		AudioClient.update(0.1)
-		assert_equal(#streams[2].fades, 1)
-		streams[2].current_position = 199.5
+		assert_equal(#streams[1].fades, 2)
+		streams[1].current_position = 199.5
 		AudioClient.update(0.1)
-		assert_equal(streams[2].fades[#streams[2].fades][1], 0)
+		assert_equal(streams[1].fades[#streams[1].fades][1], 0)
 	end)
 
 	it("gives up for the session after 3 recoveries in a row", function()
@@ -1045,6 +1059,20 @@ describe("audio_client.lua", function()
 		assert_equal(failed_open, nil)
 	end)
 
+	-- The time a song played before the engine failed must not count as good playback of the engines after it.
+	it("gives up on an engine that keeps failing after a song played well for long", function()
+		local AudioClient, _, streams = load_client()
+		AudioClient.play("hub/a.mp3", { fade_in = true })
+		AudioClient.update(60)
+
+		for _ = 1, 4 do
+			streams[#streams].failed = "lost"
+			AudioClient.update(2)
+		end
+
+		assert_equal(AudioClient.available(), false)
+	end)
+
 	it("starts counting recoveries afresh after 30 seconds of healthy playing", function()
 		local AudioClient, _, streams = load_client()
 		AudioClient.play("hub/a.mp3", { fade_in = true })
@@ -1077,19 +1105,22 @@ describe("audio_client.lua", function()
 		assert_equal(player.resets, 0)
 	end)
 
-	it("does not take back a parked song that has ended or failed", function()
-		local AudioClient, player, streams = load_client()
-		player.resumable = { { file_path = "explore/a.mp3", position = 0 } }
-		AudioClient.play("explore/a.mp3", { fade_in = true })
-		AudioClient.play("combat/b.mp3", { fade_in = true })
-		AudioClient.update(2.1)
-		streams[1].failed = "lost"
+	it("takes back a parked song whose voice failed on a new voice, but not one that has ended or whose file failed", function()
+		for _, case in ipairs({ "failed", "file_failed", "is_ended" }) do
+			local AudioClient, player, streams = load_client()
+			player.resumable = { { file_path = "explore/a.mp3", position = 0 } }
+			AudioClient.play("explore/a.mp3", { fade_in = true })
+			AudioClient.play("combat/b.mp3", { fade_in = true })
+			AudioClient.update(2.1)
+			streams[1][case] = case == "is_ended" or "lost"
 
-		player.resumable = {}
-		AudioClient.play("explore/a.mp3", { fade_in = true, start_position = 93 })
+			player.resumable = {}
+			AudioClient.play("explore/a.mp3", { fade_in = true, start_position = 93 })
 
-		assert_equal(#streams, 3)
-		assert_equal(streams[3].opts.start_position, 93)
+			assert_equal(#streams, case == "failed" and 2 or 3, case)
+			assert_equal(case == "failed" or streams[3].opts.start_position == 93, true, case)
+			assert_equal(streams[1].failed, nil, case)
+		end
 	end)
 
 	it("fades out at once when a song resumes within its last 2 seconds", function()
@@ -1120,6 +1151,202 @@ describe("audio_client.lua", function()
 		assert_equal(streams[1].destroyed, true)
 		assert_equal(streams[2].destroyed, true)
 		assert_equal(player.resets, 1)
+	end)
+end)
+
+-- A fake stream keeps its place across engines by itself, so these check which streams are kept, moved, and freed.
+describe("audio_client.lua open songs and a rebuilt engine", function()
+	local STALL = "the voice stopped playing with audio queued"
+
+	-- Explore's song is parked, Boss's still fades out, and Combat's plays. The mod can resume the songs in `resumable`.
+	local function with_three_songs(resumable)
+		local AudioClient, player, streams, sliders, lines = load_client()
+		player.resumable = resumable or { { file_path = "explore/a.mp3", position = 70 }, { file_path = "boss/b.mp3", position = 80 } }
+		AudioClient.play("explore/a.mp3", { fade_in = true })
+		streams[1].current_position = 70
+		AudioClient.play("boss/b.mp3", { fade_in = true })
+		AudioClient.update(2.1)
+		streams[2].current_position = 80
+		AudioClient.play("combat/c.mp3", { fade_in = true, loop = true, speed = 1.5, effects = "2/eq" })
+		streams[3].current_position = 90
+		return AudioClient, player, streams, sliders, lines
+	end
+
+	local function open_streams(streams)
+		local paths = {}
+		for _, stream in ipairs(streams) do
+			if not stream.destroyed then
+				paths[#paths + 1] = stream.path:match("[^/]+$")
+			end
+		end
+		return table.concat(paths, " ")
+	end
+
+	it("keeps the parked and the fading songs, and continues each in its own stream", function()
+		local AudioClient, player, streams = with_three_songs()
+		streams[3].failed = STALL
+
+		AudioClient.update(0.1)
+		AudioClient.update(0.1)
+
+		assert_equal(player.resets, 1)
+		assert_equal(open_streams(streams), "a.mp3 b.mp3 c.mp3")
+		assert_equal(streams[1].detached and streams[2].detached, true)
+		assert_equal(streams[3].detached, false)
+
+		player.resumable = {}
+		AudioClient.play("boss/b.mp3", { fade_in = true, start_position = 80, effects = "1/reverb", speed = 1.2 })
+		assert_equal(#streams, 3)
+		assert_equal(AudioClient.position(), 80)
+		assert_equal(streams[2].effects, "1/reverb")
+		assert_equal(streams[2].current_speed, 1.2)
+		assert_equal(streams[2].paused, false)
+	end)
+
+	it("frees the songs that cannot resume, and those that ended or whose own file failed", function()
+		for _, case in ipairs({ "cannot resume", "ended", "file failed" }) do
+			local AudioClient, _, streams = with_three_songs(case == "cannot resume" and {} or nil)
+			if case == "ended" then
+				streams[2].is_ended = true
+			elseif case == "file failed" then
+				streams[2].file_failed = "it decodes to no audio"
+			end
+			streams[3].failed = STALL
+
+			AudioClient.update(0.1)
+			AudioClient.update(0.1)
+
+			assert_equal(streams[2].destroyed, true, case)
+			assert_equal(streams[3].destroyed, false, case)
+		end
+	end)
+
+	it("keeps every song through minutes without an audio output, and frees them once the mod can resume none", function()
+		local AudioClient, player, streams = with_three_songs()
+		streams[3].failed = STALL
+		player.output = false
+
+		AudioClient.update(0.1)
+		-- The mod lists the lost song as soon as it finds that playback stopped.
+		player.resumable[3] = { file_path = "combat/c.mp3", position = 90 }
+		for _ = 1, 120 do
+			AudioClient.update(5)
+		end
+		assert_equal(open_streams(streams), "a.mp3 b.mp3 c.mp3")
+		assert_equal(AudioClient.is_playing(), false)
+
+		player.output = true
+		AudioClient.update(5)
+		player.resumable[3] = nil
+		AudioClient.play("combat/c.mp3", { fade_in = true, start_position = 90 })
+		assert_equal(#streams, 3)
+		assert_equal(AudioClient.position(), 90)
+
+		streams[3].failed = STALL
+		player.output = false
+		AudioClient.update(0.1)
+		player.resumable = {}
+		AudioClient.update(0.1)
+		assert_equal(open_streams(streams), "")
+	end)
+
+	it("keeps a song that was to resume when there turns out to be no output, under the path it was to play from", function()
+		for _, sign in ipairs({ "refused voice", "engine failure" }) do
+			local AudioClient, player, streams = load_client()
+			player.resumable = { { file_path = "explore/a.mp3", position = 70 } }
+			AudioClient.play("explore/a.mp3", { fade_in = true })
+			streams[1].current_position = 70
+			AudioClient.stop()
+			AudioClient.update(1)
+			-- The mod only learns that the output is gone as it makes the engine again.
+			local reset = player.reset
+			player.reset = function()
+				player.output = false
+				reset()
+			end
+			if sign == "refused voice" then
+				streams[1].detached, streams[1].refused_voices = true, 1
+			else
+				player.engine_failure_reason = "submitting audio failed with 0x88960004"
+			end
+
+			player.resumable = {}
+			assert_equal(AudioClient.play("combat/a.mp3", { fade_in = true, start_position = 70, parked_path = "explore/a.mp3" }), false, sign)
+			player.resumable = { { file_path = "combat/a.mp3", position = 70 } }
+			AudioClient.update(0.1)
+			assert_equal(streams[1].destroyed, false, sign)
+			assert_equal(AudioClient.is_playing(), false, sign)
+		end
+	end)
+
+	it("rebuilds the engine once more for a parked song that is refused a voice, and frees it when it is refused again", function()
+		for refusals = 1, 2 do
+			local AudioClient, player, streams = with_three_songs()
+			streams[3].failed = STALL
+			AudioClient.update(0.1)
+			AudioClient.stop(0)
+			AudioClient.update(0.1)
+			streams[1].refused_voices = refusals
+			local failed = nil
+
+			player.resumable = {}
+			AudioClient.play("explore/a.mp3", { fade_in = true, start_position = 70, on_finished = function(has_failed) failed = has_failed end })
+			AudioClient.update(0.1)
+
+			assert_equal(player.resets, 2, refusals)
+			assert_equal(failed, refusals == 2 or nil, refusals)
+			assert_equal(streams[1].destroyed, refusals == 2, refusals)
+		end
+	end)
+
+	it("keeps the place of a fading song whose voice fails while another one plays, and moves it off that voice", function()
+		local AudioClient, player, streams = with_three_songs()
+		streams[2].failed = STALL
+
+		AudioClient.update(0.1)
+
+		assert_equal(player.resets, 0)
+		assert_equal(streams[2].destroyed, false)
+		assert_equal(streams[2].detached, true)
+	end)
+
+	it("opens the song that failed on every engine again after giving up, and keeps the others", function()
+		local AudioClient, player, streams = with_three_songs()
+		for _ = 1, 4 do
+			streams[3].failed = STALL
+			AudioClient.update(0.1)
+		end
+		assert_equal(AudioClient.available(), false)
+		AudioClient.update(0.1)
+		assert_equal(open_streams(streams), "a.mp3 b.mp3")
+
+		AudioClient.try_again()
+		player.resumable = {}
+		AudioClient.play("combat/c.mp3", { fade_in = true, start_position = 90 })
+		assert_equal(#streams, 4)
+		assert_equal(streams[4].opts.start_position, 90)
+	end)
+
+	it("plays the next song when the engine fails as a song ends", function()
+		local AudioClient, _, streams = load_client()
+		local ended = 0
+		AudioClient.play("hub/a.mp3", { fade_in = true, on_finished = function() ended = ended + 1 end })
+		streams[1].failed, streams[1].is_ended = STALL, true
+
+		AudioClient.update(0.1)
+
+		assert_equal(ended, 1)
+		assert_equal(streams[1].destroyed, true)
+	end)
+
+	it("frees every open song on shutdown, also those without a voice", function()
+		local AudioClient, _, streams = with_three_songs()
+		streams[3].failed = STALL
+		AudioClient.update(0.1)
+
+		AudioClient.shutdown()
+
+		assert_equal(open_streams(streams), "")
 	end)
 end)
 

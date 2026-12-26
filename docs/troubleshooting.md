@@ -83,7 +83,7 @@ Set Spectating to Custom under Music per Situation. It is set to Skip by default
 
 ### Your music stops after you unplug your headset
 
-1. Connect an audio output, and your music comes back by itself. While Windows has none at all, the game's music takes over, and the mod tries again every 5 seconds.
+1. Connect an audio output, and your music comes back by itself. The song that played continues from where it stopped if its situation still plays. While Windows has none at all, the game's music takes over, and the mod tries again every 5 seconds.
 2. If your music does not come back, press Rescan Audio Folders, or turn the mod off and on, to let the mod try again.
 
 The second step is for when the mod has given up. If an audio device is lost in a way Windows cannot recover from by itself, the mod restarts its audio and continues the song where it was. If it still fails after three restarts in a row, the mod gives up and the game's music plays.

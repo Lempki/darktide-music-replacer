@@ -321,6 +321,47 @@ describe("resume_points.lua", function()
 		assert_deep_equal({ position_of(ResumePoints.take("hub", "hub")) }, { "hub/a.mp3", 30 })
 	end)
 
+	describe("a song that playback lost", function()
+		it("continues in its own situation, also one that starts fresh on its other returns and with Resume Songs off", function()
+			for _, resume_songs in ipairs({ true, false }) do
+				local ResumePoints = load_resume_points({ resume_songs = resume_songs })
+				ResumePoints.enter("hub")
+				ResumePoints.interrupt("hub", "hub/a.mp3", 195)
+				ResumePoints.enter("menu")
+				ResumePoints.enter("hub")
+
+				assert_deep_equal({ position_of(ResumePoints.take("hub", "hub")) }, { "hub/a.mp3", 195 })
+			end
+		end)
+
+		it("follows the rules of its situation once another one comes, which starts it fresh with Resume Songs off", function()
+			for _, case in ipairs({
+				{ context = "explore", next = "combat", resume_songs = true, continues = true },
+				{ context = "explore", next = "combat", resume_songs = false, continues = false },
+				{ context = "horde", next = "explore", resume_songs = true, continues = false },
+				{ context = "horde", next = "boss", resume_songs = true, continues = true },
+				{ context = "last_stand", next = "explore", resume_songs = true, continues = false },
+			}) do
+				local ResumePoints = load_resume_points({ resume_songs = case.resume_songs })
+				ResumePoints.enter(case.context)
+				ResumePoints.interrupt(case.context, case.context .. "/a.mp3", 30)
+				ResumePoints.enter(case.next)
+
+				assert_equal(#ResumePoints.all(), case.continues and 1 or 0, case.context .. " " .. case.next)
+			end
+		end)
+
+		it("is not kept from a loading screen", function()
+			local ResumePoints = load_resume_points()
+			ResumePoints.enter("explore")
+			ResumePoints.on_state_change("music_game_state", "loading")
+
+			ResumePoints.interrupt("explore", "explore/a.mp3", 30)
+
+			assert_deep_equal(ResumePoints.all(), {})
+		end)
+	end)
+
 	it("forgets everything on request, as when the setting is turned off", function()
 		local ResumePoints = load_resume_points()
 		ResumePoints.remember("explore", "explore/a.mp3", 30, 200, false)

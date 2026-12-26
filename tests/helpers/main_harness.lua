@@ -194,7 +194,11 @@ local function new_audio_client()
 	end
 	function module.fades() return client.fading_in, client.fading_out end
 
+	-- `engine_gone` stands for an engine that turns out to be gone as a song starts, with no audio output to make it again.
 	function module.play(file_path, opts)
+		if client.engine_gone then
+			client.available, client.current = false, nil
+		end
 		if not client.available then
 			return false
 		end

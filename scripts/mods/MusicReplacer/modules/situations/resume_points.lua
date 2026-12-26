@@ -55,6 +55,10 @@ local function point_key(context_name, folder)
 	return context_name .. "|" .. folder
 end
 
+local function folder_of(file_path)
+	return file_path:match("^(.*)/[^/]+$")
+end
+
 -- `is_same_song(file_path, other_path)` tells whether two files are copies of one song.
 function ResumePoints.init(dmf_mod, is_same_song)
 	mod = dmf_mod
@@ -133,6 +137,7 @@ end
 
 -- Call on every context change, before take(), to forget the sequences that the new context ends.
 -- It also forgets the songs of any other context that starts fresh, such as the hub, whose points only last through a menu.
+-- With Resume Songs off, every context starts fresh.
 function ResumePoints.enter(context_name)
 	-- The loading and briefing contexts are part of the loading screen, not the next level.
 	-- The preparation screen comes after its loading screen, so a menu over it keeps its song from the first menu on.
@@ -142,7 +147,8 @@ function ResumePoints.enter(context_name)
 	end
 
 	for key, point in pairs(points) do
-		local starts_fresh = not RESUMABLE_CONTEXTS[point.context_name] and point.context_name ~= context_name and not ON_TOP[context_name]
+		local continues = RESUMABLE_CONTEXTS[point.context_name] and mod and mod:get("resume_songs")
+		local starts_fresh = not continues and point.context_name ~= context_name and not ON_TOP[context_name]
 		if starts_fresh or ends_sequence(point.context_name, context_name) then
 			points[key] = nil
 		end
@@ -192,10 +198,19 @@ function ResumePoints.remember(context_name, file_path, position, duration, is_l
 		return nil
 	end
 
-	local key = point_key(context_name, file_path:match("^(.*)/[^/]+$"))
+	local key = point_key(context_name, folder_of(file_path))
 	points[key] = place.position and { context_name = context_name, file_path = file_path, place = place } or nil
 
 	return place.position
+end
+
+-- Remembers the song that played for `context_name` as playback stopped working, so the context continues it once playback works again.
+-- It counts with Resume Songs off too, since no other music took over.
+function ResumePoints.interrupt(context_name, file_path, position)
+	local place = move_place(file_path, position)
+	if not is_loading then
+		points[point_key(context_name, folder_of(file_path))] = { context_name = context_name, file_path = file_path, place = place }
+	end
 end
 
 -- Returns and forgets the point of `context_name` in `folder` as its file_path and place.

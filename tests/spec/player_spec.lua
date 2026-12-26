@@ -109,6 +109,7 @@ end
 
 -- Returns player.lua initialized with fakes, and the fakes: the decoder `seconds` long, the voice, and freed pools.
 -- `voice_error`, if given, makes XAudio2 refuse the voice with that error.
+-- A voice made after the first one was destroyed is a new one, and `xaudio.voices` keeps them all.
 -- The returned `xaudio` fake takes `engine_failure`, as XAudio2's engine-wide failure, and `format_error`.
 -- `peak`, if given, stands in for NativeFfi.peak_int16(memory, count), so the level meter measures.
 local function load_player(seconds, voice_error, peak)
@@ -116,17 +117,24 @@ local function load_player(seconds, voice_error, peak)
 	local Player = engine:load("modules/playback/player")
 	local decoder = new_decoder(seconds)
 	local voice = new_voice()
+	local voices = { voice }
 	local freed = {}
-	local xaudio = {
+	local xaudio
+	xaudio = {
 		create_voice = function(_, opts)
-			if voice_error then
-				return nil, voice_error, true
+			if voice_error or xaudio.refuses_voices then
+				return nil, voice_error or "creating a voice failed", true
+			end
+			if voice.destroyed then
+				voice = new_voice()
+				voices[#voices + 1] = voice
 			end
 			voice.created_with = opts
 			return voice
 		end,
 		available = function() return true end,
 	}
+	xaudio.voices = voices
 	function xaudio.failure() return xaudio.engine_failure end
 	function xaudio.format_error() return xaudio.unplayable end
 
@@ -283,6 +291,17 @@ describe("player.lua", function()
 		voice:play(4)
 
 		assert_equal(stream:ended(), true)
+	end)
+
+	it("stands at the song's end once it has ended, although XAudio2 then counts from 0 again", function()
+		local Player, _, voice = load_player(0.75)
+		local stream = Player.open("a.mp3")
+		stream:update(0.1)
+		voice:play(3)
+		voice.played = 0
+
+		assert_equal(stream:position(), 0.75)
+		assert_deep_equal({ stream:queued_seconds() }, { 0, true })
 	end)
 
 	it("tells how much of the song is queued, and that its end is among it once the last buffer is", function()
@@ -788,6 +807,156 @@ describe("player.lua", function()
 
 		assert_equal(stream.fade, 0)
 		assert_equal(stream:fading(), false)
+	end)
+
+	describe("on a rebuilt engine", function()
+		-- Opens a stream of `seconds`, fills its queue, plays `frames` of it, and moves it to a new voice.
+		-- Returns the stream, the new voice, the player's fakes, and the decoder.
+		local function moved_stream(seconds, frames, opts)
+			local Player, decoder, voice, freed, xaudio = load_player(seconds)
+			local stream = Player.open("a.mp3", opts)
+			for _ = 1, 7 do
+				stream:update(0.1)
+			end
+			voice.played = frames
+			voice.queue = voice.queue - math.floor(frames / 250)
+			stream:detach()
+			assert_equal(voice.destroyed, true)
+			assert_equal(stream:position(), frames / 1000 + (opts and opts.start_position or 0))
+			assert_equal(stream:resume(), true)
+			return stream, xaudio.voices[2], xaudio, decoder, freed
+		end
+
+		it("queues what it had left from the very sample it stopped at, in the middle of a buffer and on its edge", function()
+			for _, case in ipairs({ { 600, 2, 400 }, { 500, 2, 0 }, { 0, 0, 0 } }) do
+				local frames, first_slot, skipped_bytes = case[1], case[2], case[3]
+				local stream, voice, _, decoder = moved_stream(60, frames)
+
+				assert_equal(#voice.submitted, 16 - first_slot, frames)
+				assert_equal(voice.submitted[1].data, POOL + first_slot * SLOT_BYTES + skipped_bytes, frames)
+				assert_equal(voice.submitted[1].bytes, SLOT_BYTES - skipped_bytes, frames)
+				assert_equal(voice.submitted[2].data, POOL + (first_slot + 1) * SLOT_BYTES, frames)
+				assert_equal(voice.submitted[2].bytes, SLOT_BYTES, frames)
+				assert_equal(voice.started, true)
+				assert_deep_equal(decoder.seeks, {})
+				assert_equal(stream:position(), frames / 1000)
+			end
+		end)
+
+		it("goes on counting its position, its passes, and its real length from the song's start", function()
+			-- Windows gives this 3-second song a length of 2 seconds.
+			local Player, decoder, voice, _, xaudio = load_player(3)
+			decoder.duration = 2
+			local stream = Player.open("a.mp3", { loop = true })
+			for _ = 1, 7 do
+				stream:update(0.1)
+			end
+			voice:play(5)
+			for _ = 1, 3 do
+				stream:detach()
+				assert_equal(stream:resume(), true)
+			end
+			assert_equal(#xaudio.voices, 4)
+			assert_equal(stream:position(), 1.25)
+			assert_equal(stream:seconds_to_next_pass(), 1.75)
+
+			xaudio.voices[4]:play(9)
+
+			assert_equal(stream:position(), 0.5)
+			assert_equal(stream.duration, 3)
+		end)
+
+		it("still ends with the file's last buffer, or with the pass it was in once looping is off", function()
+			local stream, voice = moved_stream(1, 500)
+			assert_equal(voice.submitted[#voice.submitted].last, true)
+			assert_equal(voice.submitted[1].last, false)
+			assert_equal(stream:ended(), false)
+			assert_deep_equal({ stream:queued_seconds() }, { 0.5, true })
+			voice:play(2)
+			assert_equal(stream:ended(), true)
+
+			local looping, new_voice_of_it = moved_stream(3, 1000, { loop = true })
+			looping:set_loop(false)
+			new_voice_of_it:play(7)
+			assert_equal(looping:ended(), false)
+			new_voice_of_it:play(1)
+			assert_equal(looping:ended(), true)
+		end)
+
+		it("starts silent at its speed and without effects, and forgets the old engine's failure", function()
+			local Player, _, voice, _, xaudio = load_player(60)
+			local stream = Player.open("a.mp3", { gain = 0.5, speed = 1, effects = "2/eq" })
+			stream:fade_to(0.5, 10)
+			stream:set_speed(1.5, 10)
+			xaudio.engine_failure = "submitting audio failed with 0x88960004"
+			stream:update(0.1)
+			assert_equal(stream:failure(), xaudio.engine_failure)
+
+			stream:detach()
+			xaudio.engine_failure = nil
+			stream:set_gain(0.8)
+			stream:resume()
+
+			local moved = xaudio.voices[2]
+			assert_equal(voice.destroyed, true)
+			assert_equal(stream:failure(), nil)
+			assert_deep_equal(moved.volumes, { 0 })
+			assert_equal(moved.started_at_speed, 1.5)
+			assert_equal(moved.created_with, nil)
+			assert_equal(stream:effects_setup(), nil)
+			assert_equal(stream:fading(), false)
+
+			stream:fade_to(1, 0)
+			assert_equal(moved.volumes[2], 0.8)
+		end)
+
+		it("queues the buffer that the dead engine refused, so none of the song is skipped", function()
+			for _, seconds in ipairs({ 60, 0.75 }) do
+				local Player, _, voice, _, xaudio = load_player(seconds)
+				local stream = Player.open("a.mp3")
+				local submit = voice.submit
+				voice.submit = function(self, data, bytes, last)
+					if #self.submitted == 2 then
+						xaudio.engine_failure = "submitting audio failed with 0x88960004"
+						return false
+					end
+					return submit(self, data, bytes, last)
+				end
+				stream:update(0.1)
+				assert_equal(stream:failure(), xaudio.engine_failure)
+				voice:play(1)
+
+				stream:detach()
+				xaudio.engine_failure = nil
+				stream:resume()
+
+				local moved = xaudio.voices[2].submitted
+				assert_equal(#moved, 2, seconds)
+				assert_deep_equal(moved[2], { data = POOL + 2 * SLOT_BYTES, bytes = SLOT_BYTES, last = seconds == 0.75 }, seconds)
+			end
+		end)
+
+		it("does nothing while it has no voice, and stays as it was when it is refused one", function()
+			local Player, _, voice, freed, xaudio = load_player(60)
+			local stream = Player.open("a.mp3")
+			voice:play(1)
+			stream:detach()
+			stream:detach()
+			stream:update(5)
+			xaudio.refuses_voices = true
+
+			local resumed, reason, refused_voice = stream:resume()
+
+			assert_deep_equal({ resumed, reason, refused_voice }, { false, "creating a voice failed", true })
+			assert_equal(stream:position(), 0.25)
+			assert_equal(stream:audible_level(), 0)
+			assert_equal(stream:failure() or stream:file_failure(), nil)
+			assert_equal(#freed, 0)
+
+			stream:destroy()
+			assert_deep_equal(freed, { POOL })
+			assert_equal(Player.pool_bytes(), 0)
+		end)
 	end)
 
 	it("frees everything once when destroyed twice", function()

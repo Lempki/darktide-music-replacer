@@ -30,6 +30,8 @@ What changes for players in each release of Music Replacer. The format follows [
 * A song that continues where it stopped, such as when its situation comes back or after a pause, continues exactly there, however long it was away. Before, some songs continued seconds away after more than a minute, most of all FLAC files without a seek table, `.aac` files, and MP3 files with a variable bit rate.
 * A song that is the only one in the folders of several situations continues where it last stopped, whichever of them played it. Before, each situation went back to where it had last played the song itself, such as Explore after a fight that a horde interrupted.
 * Each override folder continues its own song when its situation comes back. Before, a song started over when another folder of the same situation had played first, such as the `menu` folder's song after a menu with a folder of its own.
+* Songs continue exactly where they stopped after your audio output was lost, such as when you unplug your headset. So do paused songs and songs that wait for their situation. Before, some continued seconds away.
+* The mod gives up on an audio device that keeps failing, and the game's music plays, also when your music had played for a while before. Before, it restarted its audio again and again.
 
 ## [1.6.0] - 2026-12-24
 
