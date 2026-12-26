@@ -105,6 +105,7 @@ It calls both from Lua through LuaJIT's ffi, which the mod loader exposes as `Mo
 * `media_decoder.lua` asks Media Foundation for 16-bit PCM and reads it synchronously on the game's thread, a chunk at a time, so no Windows thread ever calls back into Lua.
 * A piece of a song that Windows has no memory for is left out, so the song skips ahead there instead of stopping. The first such piece of a launch is logged on a `[decoder]` line, with Detailed Logging off too.
 * Windows refuses a `.flac` file with more than about 4 MB in front of its audio, and an `.aac` file with more than about 2 KB, which a cover image inside the file easily exceeds. `song_file.lua` then reads the song into memory without its cover image and tags, and Media Foundation opens it from there. The whole song stays in memory while it plays, so a song over 512 MB is skipped.
+* A song's length is the one Windows gives, except for FLAC. Windows rounds a FLAC song down to a whole second, so `song_file.lua` reads the exact length that the file states. Windows still opens no song past the length it gives itself, so `media_decoder.lua` refuses such a position without asking.
 * `player.lua` gives each stream a fixed pool of 16 slots of 0.25 seconds each, on the Windows heap and outside the game's Lua memory. That keeps 4 seconds queued, so the music plays on through a stalled frame or a busy loading screen.
 * The pool is allocated once per stream, about 0.7 MB for 44.1 kHz stereo, and grows with the rate and the channels.
 * A stream queues 2 slots before it starts, and each update refills at most 2, so no single frame pays for a whole refill.
@@ -302,7 +303,7 @@ darktide-music-replacer/
 │       ├── windows/
 │       │   ├── native_ffi.lua           # Shared ffi plumbing for Windows APIs: GUIDs, COM calls and setup, UTF-16 strings, heap memory, files.
 │       │   ├── audio_folders.lua        # Lists, checks, and creates the audio folders through Windows, and measures durations.
-│       │   ├── song_file.lua            # Reads a FLAC or AAC song into memory without its cover image, for files Windows refuses.
+│       │   ├── song_file.lua            # Reads a FLAC or AAC song into memory without its cover image, for files Windows refuses, and a FLAC song's length.
 │       │   ├── media_decoder.lua        # Decodes audio files to PCM with Windows Media Foundation.
 │       │   └── xaudio.lua               # Plays PCM through XAudio2 voices with live volume control, and through one effects voice per profile and setup.
 │       ├── interface/

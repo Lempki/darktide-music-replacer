@@ -1,5 +1,5 @@
 -- Pins media_decoder.lua's own logic with a fake Media Foundation source reader: where reading starts after a seek.
--- It also pins how a file Windows refuses plays from memory instead.
+-- It also pins how a file Windows refuses plays from memory instead, and which length a song has.
 -- The Windows calls underneath are checked outside the specs with tools/player_demo.lua.
 
 local ffi = require("ffi")
@@ -40,12 +40,15 @@ typedef struct {
 -- With `windows.refuses` set, no file opens by its path. `windows.calls` lists what the decoder tried.
 -- With `windows.no_memory` set, no memory can be allocated, and with `windows.sample_error`, no sample hands over its audio.
 -- `windows.lines` lists what the decoder logged.
+-- `windows.asked_positions` lists the positions the decoder asked for, in seconds.
+-- `windows.stated_seconds` is the length a FLAC file states, as song_file.lua reads it.
 -- `windows.has_cover` lets the stand-in for song_file.lua hand over a song, and `windows.reason` is why it cannot.
 local function load_decoder(seconds, windows)
 	declare(NATIVE_TYPES)
 	windows = windows or {}
 	windows.calls = {}
 	windows.lines = {}
+	windows.asked_positions = {}
 	local function note(call)
 		windows.calls[#windows.calls + 1] = call
 	end
@@ -113,6 +116,7 @@ local function load_decoder(seconds, windows)
 		[6] = function(_, out) out[0] = new_object({}) return 0 end, -- GetCurrentMediaType
 		[7] = succeed, -- SetCurrentMediaType
 		[8] = function(_, position) -- SetCurrentPosition
+			windows.asked_positions[#windows.asked_positions + 1] = tonumber(position.value) / HUNDRED_NANOSECONDS
 			if tonumber(position.value) > seconds * HUNDRED_NANOSECONDS then
 				return -1
 			end
@@ -214,6 +218,7 @@ local function load_decoder(seconds, windows)
 			end
 			return nil, windows.reason
 		end,
+		flac_seconds = function() return windows.stated_seconds end,
 	}, function(line) windows.lines[#windows.lines + 1] = line end)
 	return MediaDecoder
 end
@@ -266,6 +271,24 @@ describe("media_decoder.lua", function()
 		assert_equal(decoder:read_failure(), nil)
 	end)
 
+	it("refuses a position past the length Windows gives without asking Windows, whatever length the file states", function()
+		-- Windows gives a FLAC song that states no length 0 seconds, and never returns from reading on after refusing a position in it.
+		local cases = {
+			{ windows_gives = 3, states = 3.7, asks_for = 3.5, opens_at = 3 },
+			{ windows_gives = 0, states = nil, asks_for = 0.5, opens_at = 0 },
+		}
+		for index, case in ipairs(cases) do
+			local windows = { stated_seconds = case.states }
+			local decoder = load_decoder(case.windows_gives, windows).open("a.flac")
+
+			assert_equal(decoder:seek(case.asks_for), false, index)
+			assert_deep_equal(windows.asked_positions, {})
+
+			assert_equal(decoder:seek(case.opens_at), true, index)
+			assert_deep_equal(windows.asked_positions, { case.opens_at })
+		end
+	end)
+
 	it("opens a file by its path when Windows takes it", function()
 		local windows = { has_cover = true }
 
@@ -313,6 +336,19 @@ describe("media_decoder.lua", function()
 
 	it("gives the duration of a refused file from its start", function()
 		assert_equal(load_decoder(3, { refuses = true, has_cover = true }).duration("a.flac"), 3)
+	end)
+
+	it("takes the exact length a FLAC file states over the one Windows rounds down", function()
+		local MediaDecoder = load_decoder(3, { stated_seconds = 3.7 })
+
+		assert_deep_equal({ MediaDecoder.open("a.flac").duration, MediaDecoder.duration("a.flac") }, { 3.7, 3.7 })
+	end)
+
+	it("knows no length for a song that Windows gives 0 seconds, and still opens it", function()
+		local MediaDecoder = load_decoder(0)
+
+		assert_equal(MediaDecoder.open("a.flac").duration, nil)
+		assert_deep_equal({ MediaDecoder.duration("a.flac") }, {})
 	end)
 
 	it("says why a file cannot be opened", function()

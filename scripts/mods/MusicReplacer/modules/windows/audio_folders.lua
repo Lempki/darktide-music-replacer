@@ -2,7 +2,7 @@
 -- It also compares two files byte for byte.
 -- Names go through the wide-character functions, so files named in any script work.
 -- Media Foundation's durations are seconds off for `.aac` files and for MP3 files with a variable bit rate and no length in the file.
--- For FLAC files, they are rounded down to a whole second.
+-- For FLAC files, media_decoder.lua reads the exact one that the file states, since Media Foundation rounds it down to a whole second.
 
 local AudioFolders = {}
 

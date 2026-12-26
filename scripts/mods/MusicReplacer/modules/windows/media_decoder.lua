@@ -205,12 +205,24 @@ local function configure_pcm(reader)
 	return read_format(reader)
 end
 
-local function read_duration(reader)
+-- The length in seconds that Windows gives, or nil.
+local function read_windows_duration(reader)
 	local value = ffi.new("MusicReplacer_PROPVARIANT")
 	if NativeFfi.succeeded(call(reader, GET_PRESENTATION_ATTRIBUTE, MEDIA_SOURCE, guids.duration, value)) then
 		return tonumber(value.value) / HUNDRED_NANOSECONDS
 	end
 	return nil
+end
+
+-- The length in seconds of the song at `path`, or nil when it is not known.
+-- Windows rounds a FLAC song's length down to a whole second, so the exact one its file states counts first.
+-- For a FLAC song that states none, Windows gives 0, which is no length either.
+local function song_duration(path, windows_duration)
+	local stated = SongFile.flac_seconds(path)
+	if stated then
+		return stated
+	end
+	return windows_duration ~= 0 and windows_duration or nil
 end
 
 -- Tells Windows what a byte stream holds. A file's name does so by its extension, and a stream has no name.
@@ -304,6 +316,7 @@ local function open_decoder(path, max_flac_bytes)
 		return nil, format_error
 	end
 
+	local windows_duration = read_windows_duration(reader)
 	local decoder = setmetatable({
 		path = path,
 		only_reads_duration = max_flac_bytes ~= nil, -- Nothing it decodes is ever used.
@@ -311,7 +324,8 @@ local function open_decoder(path, max_flac_bytes)
 		-- Read many times a second, so it is fetched from the reader once.
 		read_sample = NativeFfi.method(reader, READ_SAMPLE[1], READ_SAMPLE[2]),
 		format = format,
-		duration = read_duration(reader),
+		duration = song_duration(path, windows_duration),
+		windows_duration = windows_duration, -- The last position Windows can open, whatever the song's own length is.
 		source_ended = false,
 		format_changed = false,
 		read_error = nil, -- Why reading stopped before the file's end, if it did.
@@ -553,7 +567,8 @@ function Decoder:read_failure()
 end
 
 -- Moves to `seconds` into the file. Returns true on success, and false with reading left where it was.
--- Media Foundation refuses a position past the length it gives.
+-- Media Foundation refuses a position past the length it gives, so it is not asked for one.
+-- After refusing one in a FLAC song it gives 0 seconds, its next read never returns, which would freeze the game.
 -- Media Foundation lands at or before the asked position, so the audio decoded before it is dropped, and reading starts there exactly.
 function Decoder:seek(seconds)
 	local position = ffi.new("MusicReplacer_PROPVARIANT")
@@ -563,6 +578,10 @@ function Decoder:seek(seconds)
 	-- After a format change the file plays no further, not even from its start, since the voice cannot follow.
 	-- A closed decoder has no reader left to call.
 	if self.format_changed or self.reader == nil then
+		return false
+	end
+
+	if self.windows_duration and seconds > self.windows_duration then
 		return false
 	end
 

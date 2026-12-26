@@ -1,4 +1,5 @@
 -- Pins how song_file.lua finds the audio behind a cover image or tag, and what it reads into memory, over made-up files.
+-- It also pins how it reads a FLAC file's length.
 
 local ffi = require("ffi")
 local FakeEngine = require("tests.helpers.fake_engine")
@@ -25,6 +26,15 @@ end
 
 -- What the memory starts with for a FLAC song with no seek table: only the STREAMINFO block, marked as the last one.
 local FLAC_START = "fLaC\128\0\0\34" .. STREAMINFO
+
+-- A STREAMINFO block's content for 44.1 kHz stereo at 16 bits, whose last bytes before the checksum are the number of samples.
+-- The most significant 4 of its 36 bits share a byte with the bits per sample.
+local function stream_info(samples)
+	local high = math.floor(samples / 4294967296)
+	local low = samples % 4294967296
+	return ("\16\0"):rep(2) .. ("\0"):rep(6) .. "\10\196\66" .. string.char(0xF0 + high, math.floor(low / 16777216), math.floor(low / 65536) % 256,
+		math.floor(low / 256) % 256, low % 256) .. ("c"):rep(16)
+end
 
 -- Returns song_file.lua over one file with `content`, or over no file when it is nil, and what it did with the file.
 local function load_song_file(content, options)
@@ -143,6 +153,43 @@ describe("song_file.lua", function()
 		for index, content in ipairs(broken) do
 			assert_deep_equal({ index, load_bytes(content) }, { index })
 		end
+	end)
+
+	it("reads the exact length a FLAC file states, behind an ID3 tag and in front of a cover image too", function()
+		local flac = "fLaC" .. flac_block(0, stream_info(471870)) .. flac_block(LAST + PICTURE, ("c"):rep(70000)) .. FLAC_AUDIO
+		local SongFile, calls = load_song_file(id3_tag(("c"):rep(20000)) .. flac)
+
+		assert_equal(load_song_file(flac).flac_seconds("song"), 10.7)
+		assert_equal(SongFile.flac_seconds("song"), 10.7)
+		assert_deep_equal({ calls.closed, calls.allocated, calls.most_read_at_once < 100 }, { 1, 0, true })
+	end)
+
+	it("reads a FLAC length of more samples than 32 bits hold", function()
+		local content = "fLaC" .. flac_block(LAST, stream_info(2 * 4294967296 + 44100)) .. FLAC_AUDIO
+
+		assert_equal(load_song_file(content).flac_seconds("song"), (2 * 4294967296 + 44100) / 44100)
+	end)
+
+	it("gives no length for a FLAC file that states none, for broken files, and for other formats", function()
+		local without_rate = ("\0"):rep(13) .. stream_info(44100):sub(14)
+		local contents = {
+			"fLaC" .. flac_block(LAST, stream_info(0)) .. FLAC_AUDIO,
+			"fLaC" .. flac_block(LAST, without_rate) .. FLAC_AUDIO,
+			"fLaC" .. flac_block(TAGS, stream_info(44100)) .. FLAC_AUDIO, -- STREAMINFO has to come first.
+			"fLaC" .. flac_block(LAST, stream_info(44100)):sub(1, 30),
+			"fLaC",
+			"",
+			"OggS" .. flac_block(LAST, stream_info(44100)),
+			id3_tag("tag") .. "\255\251mp3 audio" .. ("\0"):rep(100),
+			id3_tag("tag"),
+		}
+
+		for index, content in ipairs(contents) do
+			local SongFile, calls = load_song_file(content)
+			assert_equal(SongFile.flac_seconds("song"), nil, index)
+			assert_equal(calls.closed, 1, index)
+		end
+		assert_equal(load_song_file(nil).flac_seconds("song"), nil)
 	end)
 
 	it("names the audio's type", function()

@@ -908,7 +908,7 @@ play_context = function(context_name, is_new_context)
 		local fade_seconds = situation_fade_seconds(context_name) or mod:get("fade_seconds")
 		local seconds_left = song_seconds_left / speed_for(context_name)
 		if seconds_left < fade_seconds + LOOP_RESUME_MARGIN_SECONDS then
-			-- Only a song that has to be opened again goes by the length Windows gives, which it can be past.
+			-- Only a song that has to be opened again goes by the library's length, which it can be past, since some files get a wrong one.
 			if seconds_left < 0 then
 				log(string.format("[resume] %s: %s stopped at %.1fs, past the %.1fs Windows gives it, so it cannot be opened there and starts over",
 					context_name, file_path, start_position, duration))

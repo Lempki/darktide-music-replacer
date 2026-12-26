@@ -1,4 +1,4 @@
--- Reads a FLAC or AAC file into memory without the cover image and tags in front of its audio.
+-- Reads a FLAC or AAC file into memory without the cover image and tags in front of its audio, and the length a FLAC file states.
 -- Windows opens a .flac file only when its audio starts within the first 4 MB, and an .aac file only when its tag is under about 2 KB.
 -- A cover image can be larger than that, so media_decoder.lua plays such a file from memory instead. The file itself is only read.
 -- FLAC's layout: https://www.rfc-editor.org/rfc/rfc9639.html, and an ID3 tag's: https://id3.org/id3v2.4.0-structure
@@ -16,6 +16,7 @@ local MAX_SEEK_TABLE_BYTES = 1024 * 1024
 
 local ID3_HEADER_BYTES = 10
 local ID3_FOOTER_FLAG = 0x10
+local FLAC_MAGIC = "fLaC"
 local FLAC_BLOCK_HEADER_BYTES = 4
 local FLAC_LAST_BLOCK_FLAG = 0x80
 local FLAC_STREAMINFO = 0
@@ -58,21 +59,42 @@ local function flac_block(kind, content, is_last)
 		.. content
 end
 
+-- The content of a FLAC file's first metadata block, which is at `offset`, or nil when it is not the STREAMINFO block it has to be.
+local function read_stream_info(read_at, offset)
+	local block = read_at(offset, FLAC_BLOCK_HEADER_BYTES + FLAC_STREAMINFO_BYTES)
+	if #block < FLAC_BLOCK_HEADER_BYTES + FLAC_STREAMINFO_BYTES then
+		return nil
+	end
+
+	local kind, a, b, c = block:byte(1, FLAC_BLOCK_HEADER_BYTES)
+	if bit.band(kind, 0x7F) ~= FLAC_STREAMINFO or a * 65536 + b * 256 + c ~= FLAC_STREAMINFO_BYTES then
+		return nil
+	end
+	return block:sub(FLAC_BLOCK_HEADER_BYTES + 1)
+end
+
+-- The length in seconds that a STREAMINFO block states, or nil when it states none.
+-- It holds 20 bits of sample rate, 3 of channels, 5 of bits per sample, and 36 of the number of samples, from its 11th byte on.
+-- The number of samples is 0 when the program that wrote the file did not know it, as when it wrote into a pipe.
+local function stated_seconds(stream_info)
+	local a, b, c, d, e, f, g, h = stream_info:byte(11, 18)
+	local sample_rate = a * 4096 + b * 16 + math.floor(c / 16)
+	local samples = (d % 16) * 4294967296 + e * 16777216 + f * 65536 + g * 256 + h
+	if sample_rate == 0 or samples == 0 then
+		return nil
+	end
+	return samples / sample_rate
+end
+
 -- Finds the audio of a FLAC file whose first metadata block is at `offset`.
 -- Playing needs the first block, STREAMINFO, and Windows lands seconds off when it seeks without the seek table.
 -- Its positions count from the first audio, so they stay right. The other blocks hold the cover image, the tags, and padding.
 local function find_flac_audio(read_at, offset)
-	local first = read_at(offset, FLAC_BLOCK_HEADER_BYTES + FLAC_STREAMINFO_BYTES)
-	if #first < FLAC_BLOCK_HEADER_BYTES + FLAC_STREAMINFO_BYTES then
+	local stream_info = read_stream_info(read_at, offset)
+	if not stream_info then
 		return nil
 	end
 
-	local kind, a, b, c = first:byte(1, FLAC_BLOCK_HEADER_BYTES)
-	if bit.band(kind, 0x7F) ~= FLAC_STREAMINFO or a * 65536 + b * 256 + c ~= FLAC_STREAMINFO_BYTES then
-		return nil
-	end
-
-	local stream_info = first:sub(FLAC_BLOCK_HEADER_BYTES + 1)
 	local seek_table = nil
 	for _ = 1, MAX_FLAC_BLOCKS do
 		local header = read_at(offset, FLAC_BLOCK_HEADER_BYTES)
@@ -80,7 +102,7 @@ local function find_flac_audio(read_at, offset)
 			return nil
 		end
 
-		kind, a, b, c = header:byte(1, FLAC_BLOCK_HEADER_BYTES)
+		local kind, a, b, c = header:byte(1, FLAC_BLOCK_HEADER_BYTES)
 		local size = a * 65536 + b * 256 + c
 		offset = offset + FLAC_BLOCK_HEADER_BYTES
 		if bit.band(kind, 0x7F) == FLAC_SEEK_TABLE and size <= MAX_SEEK_TABLE_BYTES then
@@ -89,7 +111,7 @@ local function find_flac_audio(read_at, offset)
 
 		offset = offset + size
 		if kind >= FLAC_LAST_BLOCK_FLAG then
-			local start = "fLaC" .. flac_block(FLAC_STREAMINFO, stream_info, not seek_table)
+			local start = FLAC_MAGIC .. flac_block(FLAC_STREAMINFO, stream_info, not seek_table)
 			if seek_table then
 				start = start .. flac_block(FLAC_SEEK_TABLE, seek_table, true)
 			end
@@ -110,11 +132,11 @@ end
 -- Returns nil for any other format, for a broken file, and when nothing can be left out.
 local function find_audio(read_at)
 	local offset = skip_id3_tags(read_at)
-	local magic = read_at(offset, 4)
+	local magic = read_at(offset, #FLAC_MAGIC)
 
 	local audio = nil
-	if magic == "fLaC" then
-		audio = find_flac_audio(read_at, offset + 4)
+	if magic == FLAC_MAGIC then
+		audio = find_flac_audio(read_at, offset + #FLAC_MAGIC)
 	elseif is_aac_frame(magic) then
 		audio = { format = "aac", start = "", audio_offset = offset }
 	end
@@ -158,15 +180,19 @@ local function read_into(handle, target, count)
 	return bytes_read[0]
 end
 
-local function load_from(handle, max_flac_bytes)
-	local function read_at(offset, count)
+-- The read_at(offset, count) of an open file, which returns the file's bytes there, fewer at its end.
+local function reader_of(handle)
+	return function(offset, count)
 		if not move_to(handle, offset, FILE_BEGIN) then
 			return ""
 		end
 		local buffer = NativeFfi.ffi.new("uint8_t[?]", count)
 		return NativeFfi.ffi.string(buffer, read_into(handle, buffer, count))
 	end
+end
 
+local function load_from(handle, max_flac_bytes)
+	local read_at = reader_of(handle)
 	local audio = find_audio(read_at)
 	if not audio then
 		return nil, wrong_content(read_at)
@@ -212,6 +238,24 @@ function SongFile.load(path, max_flac_bytes)
 	local memory, size_or_reason, mime_type = load_from(handle, max_flac_bytes)
 	NativeFfi.kernel32().MusicReplacer_CloseHandle(handle)
 	return memory, size_or_reason, mime_type
+end
+
+-- The length in seconds that the FLAC file at `path` states in front of its audio, exact to the sample.
+-- Returns nil for a FLAC file that states none, and for any other file, whatever its name says.
+function SongFile.flac_seconds(path)
+	local handle = NativeFfi.open_for_reading(path)
+	if not handle then
+		return nil
+	end
+
+	local read_at = reader_of(handle)
+	local offset = skip_id3_tags(read_at)
+	local stream_info = nil
+	if read_at(offset, #FLAC_MAGIC) == FLAC_MAGIC then
+		stream_info = read_stream_info(read_at, offset + #FLAC_MAGIC)
+	end
+	NativeFfi.kernel32().MusicReplacer_CloseHandle(handle)
+	return stream_info and stated_seconds(stream_info)
 end
 
 return SongFile

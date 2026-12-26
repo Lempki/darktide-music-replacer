@@ -339,7 +339,7 @@ local function open_stream(path, opts)
 		meter_blocks = 0,
 		meter_peak = 0,
 		meter_frames = 0,
-		duration = decoder.duration, -- The length Windows gives, until a whole pass has played and gives the real one.
+		duration = decoder.duration, -- For some files an estimate, until a whole pass has played and gives the real length.
 		duration_is_real = false,
 		refused_position = refused_position, -- The position asked for when Windows refused it, so the song started over, or nil.
 		loop = opts.loop == true,
