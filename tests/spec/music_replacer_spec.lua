@@ -2728,6 +2728,25 @@ describe("MusicReplacer.lua override folders", function()
 	end)
 end)
 
+describe("MusicReplacer.lua a boss's log lines", function()
+	it("says that a boss appeared before it says that the boss is near", function()
+		local harness = MainHarness.new({ settings = { diagnostic_mode = true } })
+		harness:bosses({ { unit = "ogryn", breed = "chaos_plague_ogryn", distance = 12, target = "nobody" } })
+
+		local boss_lines = {}
+		for _, line in ipairs(harness.lines) do
+			if line:find("[boss]", 1, true) == 1 then
+				boss_lines[#boss_lines + 1] = line
+			end
+		end
+
+		assert_deep_equal(boss_lines, {
+			"[boss] #1 chaos_plague_ogryn appeared: monster, 12 m away, targets nobody",
+			"[boss] chaos_plague_ogryn near, 12 m away",
+		})
+	end)
+end)
+
 describe("MusicReplacer.lua the Vanilla marker", function()
 	-- The harness's playlist draws the first entry left, so the marker named first is the first pick.
 	local MARKER_FIRST = { hub = { { name = "vanilla" }, { name = "a.mp3", duration = 200 }, { name = "b.mp3", duration = 180 } } }

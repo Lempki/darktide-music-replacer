@@ -2202,11 +2202,12 @@ mod.update = function(dt)
 
 	local bosses, elapsed = Bosses.update(dt)
 	if bosses then
-		Context.on_bosses(mod, bosses)
 		-- The boss probe only feeds the detailed log.
+		-- It goes first, so the log says that a boss appeared before it says that the boss is near.
 		if mod:get("diagnostic_mode") then
 			BossProbe.observe(bosses, elapsed)
 		end
+		Context.on_bosses(mod, bosses)
 	end
 
 	Hordes.update(dt)
