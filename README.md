@@ -287,3 +287,4 @@ Fixes for common problems are in [docs/troubleshooting.md](docs/troubleshooting.
   * [Game missions and modes](docs/game-internals.md): how the game reports its missions and modes.
 * For developers:
   * [Development](docs/development.md): building, testing, how playback works, the project structure, and the roadmap.
+  * [Game parts](docs/game-parts.md): every part of the game that the mod relies on, and the steps after a game update.

@@ -1,6 +1,6 @@
 # Development
 
-How to build, test, and work on Music Replacer. How the game's music works is covered in [wwise-events.md](wwise-events.md), and how the game reports its missions and modes in [game-internals.md](game-internals.md).
+How to build, test, and work on Music Replacer. How the game's music works is covered in [wwise-events.md](wwise-events.md), and how the game reports its missions and modes in [game-internals.md](game-internals.md). Every part of the game that the mod relies on is listed in [game-parts.md](game-parts.md).
 
 * [Building and testing](#building-and-testing) has the commands, and what they need.
 * [Deploying](#deploying) copies a build straight into the game.
@@ -164,6 +164,8 @@ Reading two files costs far less than decoding one, and only identical files sha
 
 ## Checking the game's code
 
+After a game update, follow the steps in [After a game update](game-parts.md#after-a-game-update). They go through the [list of the game parts the mod relies on](game-parts.md), which says for each part what reports it when it is gone. The rest of this section covers the check that the mod runs by itself.
+
 Every hook on the game goes through `game_check.lua`, with the class given by its name:
 
 ```lua
@@ -217,7 +219,7 @@ Without `WwiseWorld.trigger_resource_event`, the debug overlay shows no horde's 
 
 ### Override folder names
 
-The mod itself needs no change for a new mission, circumstance, live event, boss, event kind, cutscene, or menu. A new boss counts by the tags the game gives its breed, such as `captain`, or `witch` for a daemonhost. Only a tag that `boss_kinds.lua` does not list needs a change there.
+The mod itself needs no change for a new mission, circumstance, live event, boss, event kind, cutscene, or menu. A new boss counts by the tags the game gives its breed, such as `captain`, or `witch` for a daemonhost. Two things do need a change: a tag that `boss_kinds.lua` does not list, and a mission in a new game mode, which goes into `TEMPLATE_MODES` in `context.lua`.
 
 [override-folders.md](override-folders.md) lists the names by hand. After a game update, start the game once with the mod, and check the page against the `folder-names.txt` it wrote into the installed mod's `audio` folder:
 
@@ -311,6 +313,7 @@ darktide-music-replacer/
 │   ├── debug-overlay.md                 # What each row of the debug overlay means, for players.
 │   ├── development.md                   # This file.
 │   ├── game-internals.md                # How the game reports its missions and modes, and the mission lines in the log.
+│   ├── game-parts.md                    # The parts of the game the mod relies on, and the steps after a game update.
 │   ├── override-folders.md              # The optional override folders, for players.
 │   ├── settings.md                      # Every setting and its default, for players.
 │   ├── troubleshooting.md               # Common problems and their fixes, reporting one, and the files the mod writes, for players.

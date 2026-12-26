@@ -218,3 +218,5 @@ The public repository `Aussiemon/Darktide-Source-Code` holds the game's Lua, whi
 * `scripts/managers/mission/mission_manager.lua` holds the current mission and its template.
 * `scripts/managers/mechanism/mechanism_manager.lua` holds the mechanism data that names a mission before its level loads.
 * `scripts/settings/mission/mission_types.lua` lists the mission types.
+
+[game-parts.md](game-parts.md) lists every part of the game that the mod relies on, file by file.
