@@ -34,6 +34,7 @@ What changes for players in each release of Music Replacer. The format follows [
 * The mod gives up on an audio device that keeps failing, and the game's music plays, also when your music had played for a while before. Before, it restarted its audio again and again.
 * `diagnostic.log` now says when Windows has no memory for a piece of a song, which makes the song skip ahead, or for measuring a song's loudness. Before, the first was not logged at all, and the second only with Detailed Logging on.
 * A FLAC song whose file does not state its length now fades in and out like any other song. Before, it started and ended at full volume.
+* A FLAC song that is under a second long, or whose file does not state its length, now loops. Before, it broke off up to 4 seconds before its end or did not play at all, and the game's music played after three tries when it was the only song in its folder.
 
 ## [1.6.0] - 2026-12-24
 

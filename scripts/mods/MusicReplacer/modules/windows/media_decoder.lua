@@ -300,11 +300,8 @@ local function open_reader(path, max_flac_bytes)
 	return nil, reason and err .. ", since " .. reason or err
 end
 
-local function open_decoder(path, max_flac_bytes)
-	if not MediaDecoder.available() then
-		return nil, init_error
-	end
-
+-- Opens a reader that decodes the song at `path` to PCM. Returns it and its format, or nil and why.
+local function open_pcm_reader(path, max_flac_bytes)
 	local reader, open_error = open_reader(path, max_flac_bytes)
 	if not reader then
 		return nil, open_error
@@ -315,6 +312,18 @@ local function open_decoder(path, max_flac_bytes)
 		NativeFfi.release(reader)
 		return nil, format_error
 	end
+	return reader, format
+end
+
+local function open_decoder(path, max_flac_bytes)
+	if not MediaDecoder.available() then
+		return nil, init_error
+	end
+
+	local reader, format_or_reason = open_pcm_reader(path, max_flac_bytes)
+	if not reader then
+		return nil, format_or_reason
+	end
 
 	local windows_duration = read_windows_duration(reader)
 	local decoder = setmetatable({
@@ -323,7 +332,7 @@ local function open_decoder(path, max_flac_bytes)
 		reader = reader,
 		-- Read many times a second, so it is fetched from the reader once.
 		read_sample = NativeFfi.method(reader, READ_SAMPLE[1], READ_SAMPLE[2]),
-		format = format,
+		format = format_or_reason,
 		duration = song_duration(path, windows_duration),
 		windows_duration = windows_duration, -- The last position Windows can open, whatever the song's own length is.
 		source_ended = false,
@@ -401,6 +410,11 @@ local function has_flag(flags, flag)
 	return bit.band(flags, flag) ~= 0
 end
 
+-- Whether a voice made for one of the two formats can play the other.
+local function plays_like(format, other)
+	return format.nChannels == other.nChannels and format.nSamplesPerSec == other.nSamplesPerSec
+end
+
 -- Whether to follow a format change the reader reports, which also updates the format before any audio has been handed out.
 -- An AAC file at 24 kHz or less is first reported at twice its rate, and a mono one as stereo, in case it is HE-AAC.
 -- Its real format comes with its first sample, so a change at that point is the file's true format.
@@ -416,7 +430,7 @@ local function follows_format_change(self)
 		return true
 	end
 
-	return format.nChannels == self.format.nChannels and format.nSamplesPerSec == self.format.nSamplesPerSec
+	return plays_like(format, self.format)
 end
 
 -- Reads the next sample and handles what the reader reports with it. Returns the sample, which the caller releases, or nil.
@@ -566,9 +580,28 @@ function Decoder:read_failure()
 	return self.read_error
 end
 
+-- Opens the file again, so reading starts at its beginning. Returns false with the old reader kept when that fails.
+-- The voice cannot follow a file that was replaced by one in another format, so that fails too.
+local function reopen(self)
+	local reader, format = open_pcm_reader(self.path)
+	if not reader then
+		return false
+	end
+	if not plays_like(format, self.format) then
+		NativeFfi.release(reader)
+		return false
+	end
+
+	NativeFfi.release(self.reader)
+	self.reader = reader
+	self.read_sample = NativeFfi.method(reader, READ_SAMPLE[1], READ_SAMPLE[2])
+	return true
+end
+
 -- Moves to `seconds` into the file. Returns true on success, and false with reading left where it was.
 -- Media Foundation refuses a position past the length it gives, so it is not asked for one.
 -- After refusing one in a FLAC song it gives 0 seconds, its next read never returns, which would freeze the game.
+-- It takes the start of such a song but then brings no more audio, so the song is opened again to go back there.
 -- Media Foundation lands at or before the asked position, so the audio decoded before it is dropped, and reading starts there exactly.
 function Decoder:seek(seconds)
 	local position = ffi.new("MusicReplacer_PROPVARIANT")
@@ -585,7 +618,12 @@ function Decoder:seek(seconds)
 		return false
 	end
 
-	local ok = NativeFfi.succeeded(call(self.reader, SET_CURRENT_POSITION, guids.null, position))
+	local ok
+	if self.windows_duration == 0 then
+		ok = reopen(self)
+	else
+		ok = NativeFfi.succeeded(call(self.reader, SET_CURRENT_POSITION, guids.null, position))
+	end
 	-- Audio kept from before the seek belongs to the old position, so it is dropped.
 	if ok then
 		self.source_ended = false

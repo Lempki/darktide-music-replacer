@@ -38,9 +38,13 @@ typedef struct {
 -- A seek lands at the start of the chunk before the one the asked position is in, as Media Foundation lands at or before it.
 -- A seek past the file's length is refused, as Media Foundation refuses one.
 -- With `windows.refuses` set, no file opens by its path. `windows.calls` lists what the decoder tried.
+-- `windows.sample_rate` is the rate of the file's audio, SAMPLE_RATE by default.
 -- With `windows.no_memory` set, no memory can be allocated, and with `windows.sample_error`, no sample hands over its audio.
 -- `windows.lines` lists what the decoder logged.
 -- `windows.asked_positions` lists the positions the decoder asked for, in seconds.
+-- `windows.gives_seconds` is the length Windows gives, the file's own by default.
+-- With 0, a seek back to the start works but no audio comes after it, as in a FLAC file that Windows gives 0 seconds.
+-- `windows.open_readers` counts the readers that are open.
 -- `windows.stated_seconds` is the length a FLAC file states, as song_file.lua reads it.
 -- `windows.has_cover` lets the stand-in for song_file.lua hand over a song, and `windows.reason` is why it cannot.
 local function load_decoder(seconds, windows)
@@ -49,6 +53,8 @@ local function load_decoder(seconds, windows)
 	windows.calls = {}
 	windows.lines = {}
 	windows.asked_positions = {}
+	windows.open_readers = 0
+	local given_seconds = windows.gives_seconds or seconds
 	local function note(call)
 		windows.calls[#windows.calls + 1] = call
 	end
@@ -117,15 +123,27 @@ local function load_decoder(seconds, windows)
 		[7] = succeed, -- SetCurrentMediaType
 		[8] = function(_, position) -- SetCurrentPosition
 			windows.asked_positions[#windows.asked_positions + 1] = tonumber(position.value) / HUNDRED_NANOSECONDS
-			if tonumber(position.value) > seconds * HUNDRED_NANOSECONDS then
+			if tonumber(position.value) > given_seconds * HUNDRED_NANOSECONDS then
 				return -1
+			end
+			if given_seconds == 0 then
+				next_frame = total_frames
+				return 0
 			end
 			local asked_chunk = math.floor(tonumber(position.value) * SAMPLE_RATE / HUNDRED_NANOSECONDS / CHUNK_FRAMES)
 			next_frame = math.max(0, asked_chunk - 1) * CHUNK_FRAMES
 			return 0
 		end,
-		[12] = function(_, _, value) value.value = seconds * HUNDRED_NANOSECONDS return 0 end, -- GetPresentationAttribute
+		[12] = function(_, _, value) value.value = given_seconds * HUNDRED_NANOSECONDS return 0 end, -- GetPresentationAttribute
 	})
+
+	-- A new reader starts at the file's start.
+	local function open_reader(out)
+		out[0] = reader
+		next_frame = 0
+		windows.open_readers = windows.open_readers + 1
+		return 0
+	end
 
 	local fake_ffi = setmetatable({
 		load = function(name)
@@ -138,6 +156,7 @@ local function load_decoder(seconds, windows)
 						return 0
 					end,
 					MusicReplacer_MFCreateWaveFormatExFromMFMediaType = function(_, format_out)
+						format.nSamplesPerSec = windows.sample_rate or SAMPLE_RATE
 						format_out[0] = format
 						return 0
 					end,
@@ -156,16 +175,14 @@ local function load_decoder(seconds, windows)
 					if windows.refuses then
 						return -1
 					end
-					out[0] = reader
-					return 0
+					return open_reader(out)
 				end,
 				MusicReplacer_MFCreateSourceReaderFromByteStream = function(_, _, out)
 					note("open from memory as " .. windows.content_type)
 					if windows.refuses_memory then
 						return -2
 					end
-					out[0] = reader
-					return 0
+					return open_reader(out)
 				end,
 			}
 		end,
@@ -184,6 +201,9 @@ local function load_decoder(seconds, windows)
 		ole32 = function() return { MusicReplacer_CoTaskMemFree = function() end } end,
 		call = function(object, index, _, ...)
 			if index == 2 then -- IUnknown::Release
+				if object == reader then
+					windows.open_readers = windows.open_readers - 1
+				end
 				return 0
 			end
 			return objects[address(object)][index](...)
@@ -274,8 +294,8 @@ describe("media_decoder.lua", function()
 	it("refuses a position past the length Windows gives without asking Windows, whatever length the file states", function()
 		-- Windows gives a FLAC song that states no length 0 seconds, and never returns from reading on after refusing a position in it.
 		local cases = {
-			{ windows_gives = 3, states = 3.7, asks_for = 3.5, opens_at = 3 },
-			{ windows_gives = 0, states = nil, asks_for = 0.5, opens_at = 0 },
+			{ windows_gives = 3, states = 3.7, asks_for = 3.5, opens_at = 3, then_asked = { 3 } },
+			{ windows_gives = 0, states = nil, asks_for = 0.5, opens_at = 0, then_asked = {} },
 		}
 		for index, case in ipairs(cases) do
 			local windows = { stated_seconds = case.states }
@@ -285,7 +305,43 @@ describe("media_decoder.lua", function()
 			assert_deep_equal(windows.asked_positions, {})
 
 			assert_equal(decoder:seek(case.opens_at), true, index)
-			assert_deep_equal(windows.asked_positions, { case.opens_at })
+			assert_deep_equal(windows.asked_positions, case.then_asked)
+		end
+	end)
+
+	it("opens a song that Windows gives 0 seconds again to go back to its start, from memory too, and no other song", function()
+		local cases = {
+			{ gives_seconds = 0, opened_again = { "open a.flac" } },
+			{ gives_seconds = 0, refuses = true, has_cover = true,
+				opened_again = { "load all of a.flac", "open from memory as audio/flac", "free" } },
+			{ gives_seconds = 0.5, opened_again = {} },
+		}
+		for index, windows in ipairs(cases) do
+			local decoder = load_decoder(1, windows).open("a.flac")
+			assert_deep_equal({ index, read_frames(decoder, 1100) }, { index, 0, 2000 })
+			windows.calls = {}
+
+			assert_equal(decoder:seek(0), true, index)
+
+			assert_deep_equal({ index, read_frames(decoder, 1100) }, { index, 0, 2000 })
+			assert_deep_equal(windows.calls, windows.opened_again)
+			assert_equal(windows.open_readers, 1, index)
+			decoder:close()
+			assert_equal(windows.open_readers, 0, index)
+		end
+	end)
+
+	it("does not go back to the start of a song that no longer opens, or that another format has replaced", function()
+		for index, change in ipairs({ { refuses = true }, { sample_rate = SAMPLE_RATE * 2 } }) do
+			local windows = { gives_seconds = 0 }
+			local decoder = load_decoder(1, windows).open("a.flac")
+			read_frames(decoder, 1100)
+			windows.refuses, windows.sample_rate = change.refuses, change.sample_rate
+
+			assert_equal(decoder:seek(0), false, index)
+
+			assert_equal(decoder:at_end(), true, index)
+			assert_equal(windows.open_readers, 1, index)
 		end
 	end)
 
