@@ -81,7 +81,7 @@ While the music waits for a song to end, the bar shows how much of the song is l
 | Row | What it shows |
 |---|---|
 | The song | Its name, or what plays instead while no song of yours does. |
-| The progress bar | How far the song has played, with its time and length. |
+| The progress bar | How far the song has played, with its time and length, such as `1:23 / 4:25`. A `~` in front of the length means that it is Windows' estimate, until the mod has counted the real one. |
 | [Level](#level) | How loud the music is as you hear it. |
 | [Fade in and Fade out](#fade-in-and-fade-out) | The level of each fade under way, with a bar and its seconds left. |
 | Measuring | How many songs Even Out Loudness has measured, with a bar and a count such as `12 / 40`. |

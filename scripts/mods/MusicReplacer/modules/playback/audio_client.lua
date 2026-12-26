@@ -131,7 +131,7 @@ local function duration_of(entry)
 	return (entry.stream and entry.stream.duration) or entry.duration
 end
 
--- The current song's length in seconds, from its decoder or the library, or nil.
+-- The current song's length in seconds, from its decoder or the library, or nil, and whether it is the real one and no estimate.
 -- Once a song's real end is queued, that end gives the length, since the stream's own can still be an estimate.
 -- After a track ends, its length until the next play or stop.
 function AudioClient.duration()
@@ -139,11 +139,11 @@ function AudioClient.duration()
 	if stream then
 		local queued, end_is_queued = stream:queued_seconds()
 		if end_is_queued then
-			return stream:position() + queued
+			return stream:position() + queued, true
 		end
 	end
 	if current then
-		return duration_of(current)
+		return duration_of(current), stream ~= nil and stream.duration_is_real
 	end
 	return finished_duration
 end

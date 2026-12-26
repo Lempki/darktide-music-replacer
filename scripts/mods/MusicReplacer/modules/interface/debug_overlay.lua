@@ -28,6 +28,14 @@ local function minutes(seconds)
 	return string.format("%d:%02d", math.floor(seconds / 60), seconds % 60)
 end
 
+-- The song's length, with a "~" while it is only an estimate, or "?" while it is not known.
+local function length_words(snapshot)
+	if not snapshot.duration then
+		return "?"
+	end
+	return (snapshot.duration_is_real and "" or "~") .. minutes(snapshot.duration)
+end
+
 local function decibels(level)
 	return level > 0 and 20 * math.log10(level) or -math.huge
 end
@@ -262,7 +270,7 @@ function DebugOverlay.view(snapshot)
 		view.idle = view.kind == "silence" and "Nothing plays" or view.kind == "game" and "The game's music plays" or "No song playing"
 	else
 		view.song = plain(snapshot.song)
-		view.time = minutes(snapshot.position) .. " / " .. (snapshot.duration and minutes(snapshot.duration) or "?")
+		view.time = minutes(snapshot.position) .. " / " .. length_words(snapshot)
 		if snapshot.duration and snapshot.duration > 0 then
 			view.progress = math.max(0, math.min(1, (snapshot.position or 0) / snapshot.duration))
 		end

@@ -270,11 +270,12 @@ local function new_audio_client()
 	end
 
 	-- `song_length` is the length the song playing now is found to have, in place of the one the library gave.
+	-- `length_is_estimate` is set while that length is only an estimate.
 	function module.duration()
 		if not client.current then
 			return client.finished_duration
 		end
-		return client.song_length or client.current.opts.duration_seconds
+		return client.song_length or client.current.opts.duration_seconds, not client.length_is_estimate
 	end
 
 	function module.levels()

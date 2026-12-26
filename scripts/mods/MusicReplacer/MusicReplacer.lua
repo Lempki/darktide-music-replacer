@@ -91,7 +91,7 @@ local emptied = {}
 
 -- The custom track AudioClient was last asked to play, so a context change can remember where it stopped.
 -- Its fields are context_name, file_path, duration, is_only_file, and position, its last known position.
--- While it is paused, song_length holds the length AudioClient knew for it.
+-- While it is paused, song_length holds the length AudioClient knew for it, and song_length_is_real whether that is no estimate.
 local playing_track = nil
 
 -- True while the Pause / Resume key holds the song in playing_track, at its `position`.
@@ -1323,7 +1323,9 @@ mod.pause_song = function()
 
 	log(string.format("[control] %s: pause", current_context))
 	playing_track.position = AudioClient.position()
-	playing_track.song_length = AudioClient.duration() or playing_track.duration
+	local song_length, song_length_is_real = AudioClient.duration()
+	playing_track.song_length = song_length or playing_track.duration
+	playing_track.song_length_is_real = song_length_is_real
 	AudioClient.stop(mod:get("key_fade_seconds"))
 	paused = true
 	context_status = PAUSED_STATUS
@@ -1601,9 +1603,9 @@ local function overlay_snapshot()
 
 	-- AudioClient no longer plays a paused song, so its length is the one it had when it was paused.
 	-- Its level is the one it resumes at, since a resume sets the level again.
-	local duration = AudioClient.duration()
+	local duration, duration_is_real = AudioClient.duration()
 	if paused then
-		duration = playing_track.song_length
+		duration, duration_is_real = playing_track.song_length, playing_track.song_length_is_real
 		song_level = Loudness.level(playing_track.file_path)
 		song_measured = Loudness.is_measured(playing_track.file_path)
 	end
@@ -1643,6 +1645,7 @@ local function overlay_snapshot()
 		song = song and song_name(song),
 		position = song_position(),
 		duration = duration,
+		duration_is_real = duration_is_real,
 		volume = volume,
 		lowered_level = lowered_level,
 		lowered_reason = lowered_level < 1 and lowered_reason or nil,

@@ -17,6 +17,7 @@ local function new_stream(path, opts)
 		destroyed = false,
 		paused = false,
 		duration = 200,
+		duration_is_real = true,
 		effects = opts.effects,
 		current_speed = opts.speed or 1,
 		queued = 0,
@@ -373,6 +374,19 @@ describe("audio_client.lua", function()
 
 		streams[1].current_position, streams[1].queued, streams[1].end_is_queued = 300, 3, true
 		assert_equal(AudioClient.duration(), 303)
+	end)
+
+	it("tells whether a song's length is the real one, which its queued end always gives", function()
+		local AudioClient, _, streams = load_client()
+		AudioClient.play("explore/a.mp3", { fade_in = true, duration_seconds = 200 })
+		streams[1].duration_is_real = false
+		assert_deep_equal({ AudioClient.duration() }, { 200, false })
+
+		streams[1].current_position, streams[1].queued, streams[1].end_is_queued = 300, 3, true
+		assert_deep_equal({ AudioClient.duration() }, { 303, true })
+
+		streams[1].end_is_queued, streams[1].duration, streams[1].duration_is_real = false, 303, true
+		assert_deep_equal({ AudioClient.duration() }, { 303, true })
 	end)
 
 	it("treats a song that stops for its own reasons as a file that could not be played, without rebuilding", function()

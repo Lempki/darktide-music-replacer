@@ -69,6 +69,7 @@ local function full_snapshot()
 		song = "Antagonist - Valfaris.mp3",
 		position = 83.4,
 		duration = 265.6,
+		duration_is_real = true,
 		volume = 1,
 		lowered_volume = 0.5,
 		lowered_level = 1,
@@ -97,6 +98,18 @@ describe("debug_overlay.lua view", function()
 			"Folder: combat\n" ..
 			"Song: Antagonist - Valfaris.mp3  1:23 / 4:25\n" ..
 			"Level: -7.9 dB")
+	end)
+
+	it("marks a length that is only an estimate with a ~, and an unknown one with a ?", function()
+		local DebugOverlay = load_overlay(new_constant_elements())
+		local snapshot = full_snapshot()
+		assert_equal(DebugOverlay.view(snapshot).time, "1:23 / 4:25")
+
+		snapshot.duration_is_real = false
+		assert_equal(DebugOverlay.view(snapshot).time, "1:23 / ~4:25")
+
+		snapshot.duration = nil
+		assert_equal(DebugOverlay.view(snapshot).time, "1:23 / ?")
 	end)
 
 	it("gives the song's progress as a share, and the choice's kind for the tag's color", function()

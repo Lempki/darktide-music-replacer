@@ -63,7 +63,7 @@ local SEGMENT_HEIGHT = 11
 local SEGMENT_GAP = 3
 
 -- The longest the song's time and level get, so the column they share keeps its width whatever they read.
-local LONGEST_TIME = "00:00 / 00:00"
+local LONGEST_TIME = "00:00 / ~00:00"
 local LONGEST_LOUDNESS = "not measured"
 -- The longest a fade's level and seconds get, as both fade lengths go up to 10 seconds, so the song named after them stays put.
 local LONGEST_FADE_LEVEL = "100%"

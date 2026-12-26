@@ -5033,6 +5033,20 @@ describe("MusicReplacer.lua the Pause / Resume key", function()
 		assert_equal(harness.overlay.options.snapshot().duration, 303)
 	end)
 
+	it("tells the debug overlay whether the song's length is the real one, and keeps that of a song while it is paused", function()
+		for _, is_estimate in ipairs({ true, false }) do
+			local harness = in_hub()
+			harness.client.length_is_estimate = is_estimate
+			harness:tick(0.1)
+			assert_equal(harness.overlay.options.snapshot().duration_is_real, not is_estimate)
+
+			press(harness, "pause_song")
+			harness.client.length_is_estimate = not is_estimate
+
+			assert_equal(harness.overlay.options.snapshot().duration_is_real, not is_estimate)
+		end
+	end)
+
 	it("resumes the song where it stopped on the next press, fading in, and names it", function()
 		local harness = paused_in_hub(50)
 
