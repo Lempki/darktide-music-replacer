@@ -142,10 +142,10 @@ A [Vanilla marker](../README.md#the-vanilla-marker) or a [Silence marker](../REA
 |---|---|
 | Another override folder applies, such as when an event moves on to its escape. | It switches within half a second. |
 | The situation switches back to a folder it already played. | That folder's song continues where it stopped, with Resume Songs on. |
-| The situation changes, other than to Menu. | The other folders of the situation you left start with a fresh song the next time. |
+| The situation changes, and later comes back. | Each of its folders continues or starts fresh by the same rule as the situation's own song. |
 | Matchmaking, character creation, or the score screen ends. | Its folder plays for 2 more seconds, while the game passes through another state. |
 
-For example, Rolling Steel goes back and forth between its first two stages, and each stage's folder keeps its own song going. [Resume Songs](settings.md#resume-songs) explains how the song that was playing continues after the situation changes.
+For example, Rolling Steel goes back and forth between its first two stages, and each stage's folder keeps its own song going. [Resume Songs](settings.md#resume-songs) lists which situations continue their songs.
 
 ### On the way into a mission
 

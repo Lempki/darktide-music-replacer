@@ -472,27 +472,27 @@ local function marker_pick()
 	return current_folder ~= nil and playing_track ~= nil and playing_track.marker or nil
 end
 
-local function remember_playing_track(next_context_name)
-	if not playing_track then
-		return
-	end
-
-	-- AudioClient no longer plays a paused song, so it is remembered where it was paused.
-	local stopped_at, song_length
+-- Where the song in playing_track stops now, and its length if known, or nil when it has already ended.
+local function stopping_point()
+	-- AudioClient no longer plays a paused song, so it stops where it was paused.
 	if paused then
-		stopped_at, song_length = playing_track.position, playing_track.song_length
+		return playing_track.position, playing_track.song_length
 	elseif AudioClient.is_playing() then
-		stopped_at, song_length = AudioClient.position(), AudioClient.duration() or playing_track.duration
+		return AudioClient.position(), AudioClient.duration() or playing_track.duration
 	elseif marker_pick() then
 		-- A marker's pick has no position, so only the pick is kept, and the situation plays it again.
-		stopped_at = 0
-	else
-		return
+		return 0
 	end
+	return nil
+end
 
-	-- The same situation plays again, as when it is set to Vanilla or its song was removed, so it does not continue the song itself.
-	if playing_track.context_name == next_context_name then
-		ResumePoints.stop(stopped_at)
+-- Remembers the song playing now as its situation gives way to `next_context_name`, or to another of its own folders when that is the same.
+local function remember_playing_track(next_context_name)
+	local stopped_at, song_length = nil, nil
+	if playing_track then
+		stopped_at, song_length = stopping_point()
+	end
+	if not stopped_at then
 		return
 	end
 
@@ -501,26 +501,6 @@ local function remember_playing_track(next_context_name)
 
 	if position then
 		log(string.format("[resume] %s: remembering %s at %.1fs", playing_track.context_name, playing_track.file_path, position))
-	end
-end
-
--- Keeps where the song playing now stopped, for its folder, as the situation switches to another of its folders.
--- So a situation that moves back and forth between folders, as Rolling Steel's stages do, continues each folder's song.
-local function remember_folder_song()
-	local stopped_at, song_length
-	if marker_pick() then
-		stopped_at = 0
-	elseif playing_track and AudioClient.is_playing() then
-		stopped_at, song_length = AudioClient.position(), AudioClient.duration() or playing_track.duration
-	else
-		return
-	end
-
-	local position = ResumePoints.remember_folder(current_folder, playing_track.file_path,
-		stopped_at, song_length, loops(playing_track.is_only_file, playing_track.context_name))
-
-	if position then
-		log(string.format("[resume] %s: remembering %s at %.1fs for the %s folder", current_context, playing_track.file_path, position, current_folder))
 	end
 end
 
@@ -595,7 +575,7 @@ end
 
 -- The remembered song if `folder` still has that file, else the next song from Playlist.next().
 -- Returns file_path, duration, is_only_file, and the place a resumed song starts from.
--- A song is resumed only from the folder it played from, so a resume point from another folder gives way to a new pick.
+-- A song that a rescan took out of the folder, or a lost one from another folder, gives way to a new pick.
 local function choose_file(folder, resume_path, resume_place)
 	if resume_path then
 		local file_path, duration, is_only_file = Library.find_file(folder, resume_path)
@@ -776,7 +756,12 @@ play_context = function(context_name, is_new_context)
 	context_after_song = nil
 
 	if is_new_context then
-		remember_playing_track(context_name)
+		-- The same situation plays again, as when it is set to Vanilla or its song was removed, so it does not continue the song itself.
+		if playing_track and playing_track.context_name == context_name then
+			ResumePoints.stop(stopping_point())
+		else
+			remember_playing_track(context_name)
+		end
 		ResumePoints.enter(context_name)
 		-- Previous Song stays within one situation, and a switch to an override folder or a replay starts the situation afresh too.
 		Playlist.forget_history()
@@ -823,17 +808,8 @@ play_context = function(context_name, is_new_context)
 		return
 	end
 
-	local resume_path, resume_place = nil, nil
-	if is_new_context then
-		resume_path, resume_place = ResumePoints.take(context_name)
-	end
-
-	if lost_track then
-		if lost_track.context_name == context_name then
-			resume_path, resume_place = lost_track.file_path, lost_track.place
-		end
-		lost_track = nil
-	end
+	local lost_song = lost_track and lost_track.context_name == context_name and lost_track or nil
+	lost_track = nil
 
 	local candidates = folders_for(context_name)
 
@@ -861,17 +837,15 @@ play_context = function(context_name, is_new_context)
 			break
 		end
 
-		-- A folder this situation switched away from earlier continues its own song first.
-		local folder_path, folder_place = nil, nil
+		-- Each folder of the situation continues its own song.
+		local resume_path, resume_place = nil, nil
 		if is_new_context then
-			folder_path, folder_place = ResumePoints.take_folder(folder)
+			resume_path, resume_place = ResumePoints.take(context_name, folder)
 		end
-
-		if folder_path then
-			file_path, duration, is_only_file, start_place = choose_file(folder, folder_path, folder_place)
-		else
-			file_path, duration, is_only_file, start_place = choose_file(folder, resume_path, resume_place)
+		if lost_song and not resume_path then
+			resume_path, resume_place = lost_song.file_path, lost_song.place
 		end
+		file_path, duration, is_only_file, start_place = choose_file(folder, resume_path, resume_place)
 		if file_path or index == #candidates then
 			break
 		end
@@ -2349,7 +2323,7 @@ mod.update = function(dt)
 			local folder = folder_for(current_context)
 			if folder ~= current_folder then
 				log(string.format("[playback] %s: switching from the %s folder to the %s folder", current_context, current_folder, folder))
-				remember_folder_song()
+				remember_playing_track(current_context)
 				play_context(current_context, true)
 			end
 		end

@@ -1646,6 +1646,64 @@ describe("MusicReplacer.lua the Menu situation", function()
 		assert_equal(harness:logged("[resume] hub: remembering " .. hub_song .. " at 42.0s"), true)
 	end)
 
+	it("continues each menu folder's song, whichever of the folders and other situations play in between", function()
+		local harness = in_hub({
+			hub = { { name = "a.mp3", duration = 300 } },
+			menu = { { name = "a.mp3", duration = 300 } },
+			["menu/inventory_background_view"] = { { name = "i.mp3", duration = 300 } },
+		})
+		local function open(views, position)
+			harness.client.position = position
+			open_views(views)
+			harness:state("options", #views > 0 and "ingame_menu" or "None")
+			harness:settle()
+		end
+		local ESC_MENU, INVENTORY = { "system_view", "ingame_menu" }, { "inventory_background_view", "ingame_menu" }
+
+		open({ INVENTORY }, 20)
+		assert_equal(harness:playing(), "menu/inventory_background_view/i.mp3")
+		open({ ESC_MENU }, 30)
+		harness:wait(0.6)
+		assert_equal(harness:playing(), "menu/a.mp3")
+		assert_equal(harness:last_play().opts.start_position, 20)
+
+		-- The hub plays the lone song on from Menu, so Menu's main folder continues where the hub stopped it.
+		open({}, 40)
+		assert_equal(harness:playing(), "hub/a.mp3")
+		open({ INVENTORY }, 221.4)
+		assert_equal(harness:playing(), "menu/inventory_background_view/i.mp3")
+		assert_equal(harness:last_play().opts.start_position, 30)
+		open({ ESC_MENU }, 50)
+		harness:wait(0.6)
+		assert_equal(harness:playing(), "menu/a.mp3")
+		assert_equal(harness:last_play().opts.start_position, 221.4)
+	end)
+
+	it("continues the main menu folder's song after a menu with a folder of its own came first", function()
+		local harness = in_hub({
+			hub = TWO_HUB_SONGS.hub,
+			menu = { { name = "m.mp3", duration = 300 }, { name = "n.mp3", duration = 300 } },
+			["menu/inventory_background_view"] = { { name = "i.mp3", duration = 300 } },
+		})
+		open_views({ { "system_view", "ingame_menu" } })
+		harness:state("options", "ingame_menu")
+		harness:settle()
+		local menu_song = harness:playing()
+		harness.client.position = 221.4
+		harness:state("options", "None")
+		harness:settle()
+
+		open_views({ { "system_view", "ingame_menu" }, { "inventory_background_view", "ingame_menu" } })
+		harness:state("options", "ingame_menu")
+		harness:settle()
+		assert_equal(harness:playing(), "menu/inventory_background_view/i.mp3")
+		open_views({ { "system_view", "ingame_menu" } })
+		harness:wait(0.6)
+
+		assert_equal(harness:playing(), menu_song)
+		assert_equal(harness:last_play().opts.start_position, 221.4)
+	end)
+
 	it("silences the game's music of the situation underneath, such as character select's, while Menu's song plays", function()
 		local harness = MainHarness.new({ files = { menu = { { name = "m.mp3", duration = 240 } } } })
 		harness:state("music_game_state", "title")
@@ -3531,7 +3589,7 @@ describe("MusicReplacer.lua switching back and forth between override folders", 
 		assert_equal(harness:playing(), "event/fortification_event/f1.mp3")
 		assert_equal(harness:last_play().opts.start_position, 40)
 		assert_equal(harness:last_play().opts.fade_in, true)
-		assert_equal(harness:logged("[resume] event: remembering event/fortification_event/f1.mp3 at 40.0s for the event/fortification_event folder"), true)
+		assert_equal(harness:logged("[resume] event: remembering event/fortification_event/f1.mp3 at 40.0s"), true)
 
 		switch_to(harness, "escape_event")
 		assert_equal(harness:playing(), "event/escape_event/s1.mp3")

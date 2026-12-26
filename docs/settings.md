@@ -96,9 +96,11 @@ How long a song is kept depends on its situation:
 | Explore, Combat, Mortis Trials Wave and Break, Expedition Combat, Expedition Safe Room, and Menu | Whenever their music comes back. |
 | Horde, Boss Near, Boss, and Event | After more urgent music, as long as that horde, boss, or event lasts. |
 | Any situation that Menu interrupts | Once the menu closes. |
-| Any override folder | When the music switches back to that folder within the same situation. |
+| Any other situation's folders | When the music switches back to that folder before another situation comes. |
 
-More urgent music is, for example, a boss during a horde or a last stand during an event. A new horde, boss fight, or event gets a new pick. An override folder comes back within its situation, for example, with an Operation's stage or an Expedition's fight level.
+More urgent music is, for example, a boss during a horde or a last stand during an event. A new horde, boss fight, or event gets a new pick.
+
+Each [override folder](override-folders.md) keeps its own song by the same rules, whichever of the situation's folders play in between. So `menu` continues its song after a vendor with a folder of its own, and each stage of an Operation continues its own.
 
 Every mission and hub visit starts with fresh songs, and a new song is picked once one ends on its own.
 
@@ -112,7 +114,7 @@ A song that is the only one in the folders of several situations has one place f
 * A new horde, boss fight, or event starts it over, and so does a last stand. The other situations then continue it from where that one stopped it.
 * Once the song has played to its end in one situation, the others start it over too.
 
-Copies count as one song when their file name and size are the same. In folders with several songs, each situation keeps its own place. Boss Near and Boss share one while Boss Near plays from Boss's folder.
+Copies count as one song when their file name and size are the same. In folders with several songs, each folder keeps its own place. Boss Near and Boss share one while Boss Near plays from Boss's folder.
 
 #### Memory
 
@@ -126,6 +128,7 @@ The mod keeps a song open for as long as it can continue, so it continues exactl
 | `.flac` with a cover image over 4 MB, or `.aac` with one over 2 KB | The same, plus about twice the song's size without the cover |
 
 * The memory is freed once the song can no longer continue, at the latest at the next loading screen.
+* Every folder whose song can continue adds one, such as each folder in `menu` whose menu you opened.
 * At most 12 songs wait at once. Beyond that, the mod closes the one that has waited longest, and opens it again if it continues. Some songs then continue seconds away from where they stopped.
 * With Resume Songs off, only a song you paused is kept.
 

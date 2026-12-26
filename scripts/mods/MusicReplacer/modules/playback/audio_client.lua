@@ -24,7 +24,8 @@ local STOP_FADE_SECONDS = 0.5
 local LOWER_FADE_SECONDS = 0.5
 
 -- Parked songs beyond this are freed, oldest first, since each holds memory and keeps its file open.
--- The situations of one mission leave at most 8 songs parked, so only one that moves between many override folders reaches this.
+-- The situations of one mission leave at most 8 songs parked without override folders.
+-- Each override folder that has played adds one, so a player with songs in many folders of `menu` reaches this.
 local MAX_PARKED = 12
 
 -- Opening a file slower than this is logged, since it stalls the game's thread for that long.

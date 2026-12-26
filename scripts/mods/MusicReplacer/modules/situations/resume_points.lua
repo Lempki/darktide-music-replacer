@@ -46,14 +46,14 @@ local same_song = function() return false end
 -- is_lone is true when the song was the only one in its folder, since only then are its copies in other folders the same song.
 local playing_place = nil
 
-local points = {} -- context_name -> a table with file_path and place.
+-- One point for each folder a context played from, as a table with context_name, file_path, and place, by point_key().
+-- A context can play from several folders in turn, such as Menu's override folders, so each folder's song continues where it stopped.
+local points = {}
 local is_loading = false
 
--- folder -> a table with file_path and place, for the override folders the current situation switched away from.
--- A situation can move between its folders and back, as Rolling Steel's stages do, so each folder's song continues where it stopped.
--- They last only as long as the situation, and every context resumes them, since they never outlive the situation that played them.
-local folder_points = {}
-local entered_context = nil
+local function point_key(context_name, folder)
+	return context_name .. "|" .. folder
+end
 
 -- `is_same_song(file_path, other_path)` tells whether two files are copies of one song.
 function ResumePoints.init(dmf_mod, is_same_song)
@@ -63,12 +63,10 @@ end
 
 -- The place that a point holds for the song `file_path`, or nil.
 local function find_place(file_path, is_lone)
-	for _, kept in ipairs({ points, folder_points }) do
-		for _, point in pairs(kept) do
-			local place = point.place
-			if place.file_path == file_path or (is_lone and place.is_lone and same_song(place.file_path, file_path)) then
-				return place
-			end
+	for _, point in pairs(points) do
+		local place = point.place
+		if place.file_path == file_path or (is_lone and place.is_lone and same_song(place.file_path, file_path)) then
+			return place
 		end
 	end
 	return nil
@@ -105,21 +103,17 @@ function ResumePoints.on_state_change(group_name, new_state)
 
 	is_loading = true
 	points = {}
-	folder_points = {}
 end
 
 function ResumePoints.forget_all()
 	points = {}
-	folder_points = {}
 end
 
 -- Forgets the songs for which `is_kept(file_path)` is false, as after their files were removed, since they cannot continue.
 function ResumePoints.keep_only(is_kept)
-	for _, kept in ipairs({ points, folder_points }) do
-		for key, point in pairs(kept) do
-			if not is_kept(point.file_path) then
-				kept[key] = nil
-			end
+	for key, point in pairs(points) do
+		if not is_kept(point.file_path) then
+			points[key] = nil
 		end
 	end
 end
@@ -127,29 +121,19 @@ end
 -- The place of every song that can still continue, once each.
 function ResumePoints.all()
 	local songs, is_listed = {}, {}
-	for _, kept in ipairs({ points, folder_points }) do
-		for _, point in pairs(kept) do
-			local place = point.place
-			if place.position and not is_listed[place] then
-				is_listed[place] = true
-				songs[#songs + 1] = place
-			end
+	for _, point in pairs(points) do
+		local place = point.place
+		if place.position and not is_listed[place] then
+			is_listed[place] = true
+			songs[#songs + 1] = place
 		end
 	end
 	return songs
 end
 
 -- Call on every context change, before take(), to forget the sequences that the new context ends.
--- A new situation also forgets the songs of the folders the one before switched between.
--- A menu is no new situation, so the folders' songs last through it.
+-- It also forgets the songs of any other context that starts fresh, such as the hub, whose points only last through a menu.
 function ResumePoints.enter(context_name)
-	if context_name ~= entered_context then
-		if not ON_TOP[context_name] and not ON_TOP[entered_context] then
-			folder_points = {}
-		end
-		entered_context = context_name
-	end
-
 	-- The loading and briefing contexts are part of the loading screen, not the next level.
 	-- The preparation screen comes after its loading screen, so a menu over it keeps its song from the first menu on.
 	-- The song from before that loading screen gives way before this runs, so it is not kept.
@@ -157,9 +141,10 @@ function ResumePoints.enter(context_name)
 		is_loading = false
 	end
 
-	for sequence_name in pairs(SEQUENCES) do
-		if ends_sequence(sequence_name, context_name) then
-			points[sequence_name] = nil
+	for key, point in pairs(points) do
+		local starts_fresh = not RESUMABLE_CONTEXTS[point.context_name] and point.context_name ~= context_name and not ON_TOP[context_name]
+		if starts_fresh or ends_sequence(point.context_name, context_name) then
+			points[key] = nil
 		end
 	end
 end
@@ -184,6 +169,7 @@ local function move_place(file_path, position, duration, is_looping)
 end
 
 -- Remembers `position` seconds into `file_path` for `context_name`, which is giving way to `next_context_name`.
+-- The same context as the next one means a switch to another of its folders.
 -- Returns the position it kept, or nil.
 -- `duration` is nil while the song's length is unknown.
 -- `is_looping` tells whether the song loops when it plays again.
@@ -201,25 +187,23 @@ function ResumePoints.remember(context_name, file_path, position, duration, is_l
 	-- The situations that share the song continue it from here, even when this one does not.
 	local place = move_place(file_path, position, duration, is_looping)
 
-	if not (RESUMABLE_CONTEXTS[context_name] or ON_TOP[next_context_name]) then
+	local continues = RESUMABLE_CONTEXTS[context_name] or ON_TOP[next_context_name] or next_context_name == context_name
+	if not continues or ends_sequence(context_name, next_context_name) then
 		return nil
 	end
 
-	points[context_name] = nil
-
-	if ends_sequence(context_name, next_context_name) or not place.position then
-		return nil
-	end
-
-	points[context_name] = { file_path = file_path, place = place }
+	local key = point_key(context_name, file_path:match("^(.*)/[^/]+$"))
+	points[key] = place.position and { context_name = context_name, file_path = file_path, place = place } or nil
 
 	return place.position
 end
 
--- Returns and forgets the point `kept[key]` as its file_path and place, or nil if it has none or its song ended since.
-local function take_point(kept, key)
-	local point = kept[key]
-	kept[key] = nil
+-- Returns and forgets the point of `context_name` in `folder` as its file_path and place.
+-- Returns nil if it has none or its song ended since.
+function ResumePoints.take(context_name, folder)
+	local key = point_key(context_name, folder)
+	local point = points[key]
+	points[key] = nil
 
 	if not (point and point.place.position) then
 		return nil
@@ -228,12 +212,7 @@ local function take_point(kept, key)
 	return point.file_path, point.place
 end
 
--- Returns and forgets the context's point as file_path and place, or nil if it has none.
-function ResumePoints.take(context_name)
-	return take_point(points, context_name)
-end
-
--- The place where another situation stopped the lone song `file_path`, for a context with no point of its own, or nil.
+-- The place where another situation stopped the lone song `file_path`, for a context with no point of its own there, or nil.
 -- Only the contexts that resume "always" get it, since the others start a fresh song.
 function ResumePoints.shared_place(context_name, file_path)
 	if not RESUMABLE_CONTEXTS[context_name] or SEQUENCES[context_name] then
@@ -242,30 +221,6 @@ function ResumePoints.shared_place(context_name, file_path)
 
 	local place = find_place(file_path, true)
 	return place and place.position and place or nil
-end
-
--- Remembers `position` seconds into `file_path` for `folder`, which the situation playing now is switching away from.
--- Returns the position it kept, or nil.
--- `duration` is nil while the song's length is unknown.
--- `is_looping` tells whether the song loops when it plays again.
-function ResumePoints.remember_folder(folder, file_path, position, duration, is_looping)
-	folder_points[folder] = nil
-	if not (mod and mod:get("resume_songs")) then
-		return nil
-	end
-
-	local place = move_place(file_path, position, duration, is_looping)
-	if not place.position then
-		return nil
-	end
-
-	folder_points[folder] = { file_path = file_path, place = place }
-	return place.position
-end
-
--- Returns and forgets the folder's point as file_path and place, or nil if it has none.
-function ResumePoints.take_folder(folder)
-	return take_point(folder_points, folder)
 end
 
 return ResumePoints
