@@ -172,6 +172,7 @@ local function follow_passes(self)
 		local pass_end = table.remove(self.pass_ends, 1)
 		if self.pass_start_position == 0 then
 			self.duration = (pass_end - self.pass_start_frame) / self.sample_rate
+			self.duration_is_real = true
 		end
 		self.pass_start_frame = pass_end
 		self.pass_start_position = 0
@@ -307,6 +308,7 @@ local function open_stream(path, opts)
 		meter_peak = 0,
 		meter_frames = 0,
 		duration = decoder.duration, -- The length Windows gives, until a whole pass has played and gives the real one.
+		duration_is_real = false,
 		refused_position = refused_position, -- The position asked for when Windows refused it, so the song started over, or nil.
 		loop = opts.loop == true,
 		submitted = 0,
@@ -513,6 +515,17 @@ function Stream:queued_seconds()
 	local last_frame = self.end_frame or self.queued_frames
 	local seconds = math.max(0, last_frame - self.voice:samples_played()) / self.sample_rate
 	return seconds, self.finishing or self.end_frame ~= nil
+end
+
+-- Seconds of the song left until a looping stream begins its next pass, or nil while that is not known.
+-- It is known once that pass is queued, up to 4 seconds ahead, or once a whole pass has given the song's real length.
+-- The length Windows gives does not count, since it is seconds off for some files.
+function Stream:seconds_to_next_pass()
+	local pass_end = queued_pass_end(self)
+	if pass_end then
+		return (pass_end - self.voice:samples_played()) / self.sample_rate
+	end
+	return self.duration_is_real and self.duration - self:position() or nil
 end
 
 -- True once a stream that does not loop has played its last sample.

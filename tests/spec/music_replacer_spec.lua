@@ -3991,7 +3991,34 @@ describe("MusicReplacer.lua Repeat Song", function()
 		harness:settle()
 
 		assert_equal(harness:playing(), "explore/x.mp3")
-		assert_equal(harness:last_play().opts.start_position, 0)
+		assert_equal(harness:last_play().opts.start_position, nil)
+		assert_deep_equal(harness.client.dropped, { "explore/x.mp3" })
+	end)
+
+	it("goes by what is really left of a looping song that is still open, whatever length Windows gives", function()
+		-- Where the song stopped in one that Windows gives 300 seconds, what is really left of it, and whether it continues.
+		local cases = {
+			{ position = 350, seconds_left = 40, continues = true },
+			{ position = 298, seconds_left = false, continues = true },
+			{ position = 298, seconds_left = 3, continues = true },
+			{ position = 290, seconds_left = 2.9, continues = false },
+			{ position = 100, seconds_left = 200, continues = true },
+		}
+		for _, case in ipairs(cases) do
+			local harness = in_mission({ repeat_song = true })
+			harness.client.position = case.position
+
+			harness:fight(true)
+			harness:settle()
+			harness.client.open_seconds_left = case.seconds_left
+			harness:fight(false)
+			harness:wait(8)
+			harness:settle()
+
+			assert_equal(harness:playing(), "explore/x.mp3")
+			assert_equal(harness:last_play().opts.start_position, case.continues and case.position or nil)
+			assert_equal(#harness.client.dropped, case.continues and 0 or 1)
+		end
 	end)
 
 	it("measures the time left after the fade-in by the situation's own Fade Length", function()
@@ -4004,7 +4031,7 @@ describe("MusicReplacer.lua Repeat Song", function()
 		harness:wait(8)
 		harness:settle()
 
-		assert_equal(harness:last_play().opts.start_position, 0)
+		assert_equal(harness:last_play().opts.start_position, nil)
 	end)
 
 	it("loops a paused song once it resumes", function()

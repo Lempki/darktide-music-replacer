@@ -882,13 +882,16 @@ play_context = function(context_name, is_new_context)
 
 	-- A song's ending is often near silence, so a looping song resumed there fades in unheard, and the loop brings its start in loud.
 	-- So one with less than LOOP_RESUME_MARGIN_SECONDS left after its fade-in starts over from its beginning instead.
-	if start_position and duration and plays_looping(is_only_file, context_name) then
+	local song_seconds_left = start_position and plays_looping(is_only_file, context_name)
+		and AudioClient.seconds_left_on_resume(file_path, start_position, duration)
+	if song_seconds_left then
 		local fade_seconds = situation_fade_seconds(context_name) or mod:get("fade_seconds")
-		local seconds_left = (duration - start_position) / speed_for(context_name)
+		local seconds_left = song_seconds_left / speed_for(context_name)
 		if seconds_left < fade_seconds + LOOP_RESUME_MARGIN_SECONDS then
 			log(string.format("[resume] %s: %s has %.1fs left, so it starts over instead of fading in over its ending",
 				context_name, file_path, seconds_left))
-			track.start_position = 0
+			track.start_position = nil
+			AudioClient.drop_resumable(file_path)
 		end
 	end
 

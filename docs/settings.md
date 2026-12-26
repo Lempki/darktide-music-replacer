@@ -102,7 +102,7 @@ More urgent music is, for example, a boss during a horde or a last stand during 
 
 Every mission and hub visit starts with fresh songs, and a new song is picked once one ends on its own.
 
-A song that stopped in its last 10 seconds is not continued, unless it loops. A looping song starts over from its beginning instead when less than a second of it would be left after its fade-in.
+A song that stopped in its last 10 seconds is not continued, unless it loops. A looping song starts over from its beginning instead when less than a second of it would be left after its fade-in. With a Fade Length above 3 seconds, a looping song that has not played from its start to its end yet still continues when it comes back within a minute with more than 4 seconds left.
 
 ### Fade Length
 

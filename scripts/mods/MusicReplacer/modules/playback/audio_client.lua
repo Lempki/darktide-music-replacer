@@ -55,7 +55,7 @@ local log = function() end
 -- Fields: stream, file_path, loop, effects, speed, level, share, end_fade_seconds, measured, duration, on_finished, elapsed.
 -- end_fading tells whether its end fade has begun, and fades_to_real_end whether that fade was checked against the song's real end.
 local current = nil
-local outgoing = {} -- { stream, file_path, loop, level, share, lowered_level, parked_elapsed } for songs fading out or parked.
+local outgoing = {} -- { stream, file_path, loop, level, share, lowered_level, parked_elapsed, dropped } for songs fading out or parked.
 local finished_elapsed = 0 -- The last finished track's elapsed time, which on_finished reads through elapsed().
 local finished_duration = nil -- The last finished track's length, which on_finished reads through duration().
 local gain = 1
@@ -361,19 +361,53 @@ local function has_live_stream()
 	return false
 end
 
--- Takes the fading or parked stream of `file_path` out of the outgoing list, or returns nil.
+-- Where the fading or parked song that a resume of `file_path` continues is in the outgoing list, or nil.
 -- A stream that loops is only taken back to loop again, since one that does not loop must end for the next pick to follow.
 -- The newest match is taken, since a song started over leaves its older copy in the list, at a position the mod no longer means.
-local function take_outgoing(file_path, loop)
+local function find_outgoing(file_path, loop)
 	for index = #outgoing, 1, -1 do
 		local entry = outgoing[index]
 		local stream = entry.stream
-		if entry.file_path == file_path and entry.loop == loop and not stream:ended() and not stream:failure() and not stream:file_failure() then
-			table.remove(outgoing, index)
-			return entry.stream
+		if entry.file_path == file_path and entry.loop == loop and not entry.dropped
+			and not stream:ended() and not stream:failure() and not stream:file_failure() then
+			return index
 		end
 	end
 	return nil
+end
+
+-- Takes the stream that find_outgoing() finds out of the outgoing list, or returns nil.
+local function take_outgoing(file_path, loop)
+	local index = find_outgoing(file_path, loop)
+	return index and table.remove(outgoing, index).stream
+end
+
+-- Seconds of the looping song `file_path` left until it repeats if it resumed at `position`, or nil while that is not known.
+-- A song still open continues where it faded out, so only its own real end counts.
+-- One that has to be opened again goes by `duration`, the library's length, which can be nil.
+function AudioClient.seconds_left_on_resume(file_path, position, duration)
+	local index = find_outgoing(file_path, true)
+	if index then
+		return outgoing[index].stream:seconds_to_next_pass()
+	end
+	return duration and duration - position
+end
+
+-- Lets go of the open copy of the looping song `file_path` that a resume would continue, as when the song starts over instead.
+-- A copy still fading out is freed once it is silent.
+function AudioClient.drop_resumable(file_path)
+	local index = find_outgoing(file_path, true)
+	if not index then
+		return
+	end
+
+	local entry = outgoing[index]
+	if entry.parked_elapsed then
+		entry.stream:destroy()
+		table.remove(outgoing, index)
+	else
+		entry.dropped = true
+	end
 end
 
 -- How long a song plays in real seconds, which its fades go by.
@@ -831,8 +865,13 @@ function AudioClient.update(dt)
 			stream:destroy()
 			table.remove(outgoing, index)
 		elseif not entry.parked_elapsed and not stream:fading() then
-			stream:pause()
-			entry.parked_elapsed = 0
+			if entry.dropped then
+				stream:destroy()
+				table.remove(outgoing, index)
+			else
+				stream:pause()
+				entry.parked_elapsed = 0
+			end
 		end
 	end
 

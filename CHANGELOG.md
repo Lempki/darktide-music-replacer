@@ -22,6 +22,7 @@ What changes for players in each release of Music Replacer. The format follows [
 * An error message now says when the mod cannot follow the game's boss fights after a game update, and the rest of the mod keeps working. Before, the mod would have failed over and over.
 * With Detailed Logging on, `diagnostic.log` says that a boss appeared before it says that the boss is near. Before, the two lines came the other way around.
 * A song that repeats keeps its right position, however many times it has repeated. Before, it drifted further off with each repeat, by up to a second for a FLAC file and by more for some MP3 files with a variable bit rate.
+* A looping song that stopped near its end now also starts over from its beginning when its situation comes back within a minute. Before, it continued in its last seconds, so its ending faded in and the loop brought its start in loud.
 
 ## [1.6.0] - 2026-12-24
 

@@ -166,6 +166,16 @@ local function new_audio_client()
 	function module.is_playing() return client.current ~= nil end
 	function module.elapsed() return client.elapsed end
 	function module.position() return client.position end
+	-- `open_seconds_left` stands for a song still open, as what is left of it, or false when that is not known.
+	-- `dropped` lists the songs whose open copy was let go of.
+	client.dropped = {}
+	function module.seconds_left_on_resume(_, position, duration)
+		if client.open_seconds_left ~= nil then
+			return client.open_seconds_left or nil
+		end
+		return duration and duration - position
+	end
+	function module.drop_resumable(file_path) client.dropped[#client.dropped + 1] = file_path end
 	function module.fades() return client.fading_in, client.fading_out end
 
 	function module.play(file_path, opts)

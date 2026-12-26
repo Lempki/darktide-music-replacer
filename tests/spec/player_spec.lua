@@ -530,6 +530,36 @@ describe("player.lua", function()
 		assert_equal(stream.duration, 1)
 	end)
 
+	it("knows how long a looping stream has to its next pass once that is queued, whatever length Windows gives", function()
+		local Player, decoder, voice = load_player(6)
+		decoder.duration = 3
+		local stream = Player.open("a.mp3", { loop = true })
+		for _ = 1, 8 do
+			stream:update(0.016)
+		end
+		assert_equal(stream:seconds_to_next_pass(), nil)
+
+		voice:play(12)
+		for _ = 1, 8 do
+			stream:update(0.016)
+		end
+		assert_equal(stream:position(), 3)
+		assert_equal(stream:seconds_to_next_pass(), 3)
+	end)
+
+	it("knows how long a looping stream has to its next pass at any place once a whole pass has played", function()
+		local Player, decoder, voice = load_player(6)
+		decoder.duration = 3
+		local stream = Player.open("a.mp3", { loop = true })
+		for _ = 1, 24 do
+			voice:play(1)
+			stream:update(0.016)
+		end
+
+		assert_equal(stream:position(), 0)
+		assert_equal(stream:seconds_to_next_pass(), 6)
+	end)
+
 	it("loops once looping is turned on while it plays", function()
 		local Player, decoder, voice = load_player(1)
 		local stream = Player.open("a.mp3")
