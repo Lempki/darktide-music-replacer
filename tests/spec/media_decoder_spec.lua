@@ -1,5 +1,5 @@
 -- Pins media_decoder.lua's own logic with a fake Media Foundation source reader: where reading starts after a seek.
--- It also pins how a file Windows refuses plays from memory instead, and which length a song has.
+-- It also pins how a file Windows refuses plays from memory instead, which length a song has, and how its real length is counted.
 -- The Windows calls underneath are checked outside the specs with tools/player_demo.lua.
 
 local ffi = require("ffi")
@@ -44,7 +44,8 @@ typedef struct {
 -- `windows.asked_positions` lists the positions the decoder asked for, in seconds.
 -- `windows.gives_seconds` is the length Windows gives, the file's own by default.
 -- With 0, a seek back to the start works but no audio comes after it, as in a FLAC file that Windows gives 0 seconds.
--- `windows.open_readers` counts the readers that are open.
+-- `windows.open_readers` counts the readers that are open, and `windows.reads` the pieces read from all of them.
+-- With `windows.read_error` set, reading fails with it from then on, and with `windows.no_times`, no piece tells how long it plays.
 -- `windows.stated_seconds` is the length a FLAC file states, as song_file.lua reads it.
 -- `windows.has_cover` lets the stand-in for song_file.lua hand over a song, and `windows.reason` is why it cannot.
 local function load_decoder(seconds, windows)
@@ -54,6 +55,7 @@ local function load_decoder(seconds, windows)
 	windows.lines = {}
 	windows.asked_positions = {}
 	windows.open_readers = 0
+	windows.reads = 0
 	local given_seconds = windows.gives_seconds or seconds
 	local function note(call)
 		windows.calls[#windows.calls + 1] = call
@@ -77,7 +79,6 @@ local function load_decoder(seconds, windows)
 	end
 
 	local total_frames = seconds * SAMPLE_RATE
-	local next_frame = 0
 
 	local format = ffi.new("MusicReplacer_WAVEFORMATEX")
 	format.nChannels = 1
@@ -92,13 +93,26 @@ local function load_decoder(seconds, windows)
 			end,
 			[4] = succeed,
 		})
-		return new_object({ [41] = function(out) out[0] = buffer return windows.sample_error or 0 end }) -- IMFSample::ConvertToContiguousBuffer
+		return new_object({
+			[37] = function(duration) -- IMFSample::GetSampleDuration
+				duration[0] = frames * HUNDRED_NANOSECONDS / SAMPLE_RATE
+				return windows.no_times and -1 or 0
+			end,
+			[41] = function(out) out[0] = buffer return windows.sample_error or 0 end, -- IMFSample::ConvertToContiguousBuffer
+		})
 	end
 
-	-- IMFSourceReader::ReadSample, which brings the chunk at `next_frame` with its time stamp.
-	local function read_sample(_, _, _, _, flags, timestamp, sample_out)
+	local next_frames = {} -- The frame each open reader reads next, by the reader's address.
+
+	-- IMFSourceReader::ReadSample, which brings the reader's next chunk with its time stamp.
+	local function read_sample(reader, _, _, _, flags, timestamp, sample_out)
+		local next_frame = next_frames[address(reader)]
+		windows.reads = windows.reads + 1
 		flags[0] = 0
 		sample_out[0] = nil
+		if windows.read_error then
+			return windows.read_error
+		end
 		if next_frame >= total_frames then
 			flags[0] = 0x2
 			return 0
@@ -113,34 +127,34 @@ local function load_decoder(seconds, windows)
 
 		timestamp[0] = next_frame * HUNDRED_NANOSECONDS / SAMPLE_RATE
 		sample_out[0] = new_sample(samples, frames)
-		next_frame = next_frame + frames
+		next_frames[address(reader)] = next_frame + frames
 		return 0
 	end
 
-	local reader = new_object({
-		[4] = succeed, -- SetStreamSelection
-		[6] = function(_, out) out[0] = new_object({}) return 0 end, -- GetCurrentMediaType
-		[7] = succeed, -- SetCurrentMediaType
-		[8] = function(_, position) -- SetCurrentPosition
-			windows.asked_positions[#windows.asked_positions + 1] = tonumber(position.value) / HUNDRED_NANOSECONDS
-			if tonumber(position.value) > given_seconds * HUNDRED_NANOSECONDS then
-				return -1
-			end
-			if given_seconds == 0 then
-				next_frame = total_frames
-				return 0
-			end
-			local asked_chunk = math.floor(tonumber(position.value) * SAMPLE_RATE / HUNDRED_NANOSECONDS / CHUNK_FRAMES)
-			next_frame = math.max(0, asked_chunk - 1) * CHUNK_FRAMES
-			return 0
-		end,
-		[12] = function(_, _, value) value.value = given_seconds * HUNDRED_NANOSECONDS return 0 end, -- GetPresentationAttribute
-	})
-
 	-- A new reader starts at the file's start.
 	local function open_reader(out)
+		local reader
+		reader = new_object({
+			[4] = succeed, -- SetStreamSelection
+			[6] = function(_, format_out) format_out[0] = new_object({}) return 0 end, -- GetCurrentMediaType
+			[7] = succeed, -- SetCurrentMediaType
+			[8] = function(_, position) -- SetCurrentPosition
+				windows.asked_positions[#windows.asked_positions + 1] = tonumber(position.value) / HUNDRED_NANOSECONDS
+				if tonumber(position.value) > given_seconds * HUNDRED_NANOSECONDS then
+					return -1
+				end
+				if given_seconds == 0 then
+					next_frames[address(reader)] = total_frames
+					return 0
+				end
+				local asked_chunk = math.floor(tonumber(position.value) * SAMPLE_RATE / HUNDRED_NANOSECONDS / CHUNK_FRAMES)
+				next_frames[address(reader)] = math.max(0, asked_chunk - 1) * CHUNK_FRAMES
+				return 0
+			end,
+			[12] = function(_, _, value) value.value = given_seconds * HUNDRED_NANOSECONDS return 0 end, -- GetPresentationAttribute
+		})
 		out[0] = reader
-		next_frame = 0
+		next_frames[address(reader)] = 0
 		windows.open_readers = windows.open_readers + 1
 		return 0
 	end
@@ -201,7 +215,7 @@ local function load_decoder(seconds, windows)
 		ole32 = function() return { MusicReplacer_CoTaskMemFree = function() end } end,
 		call = function(object, index, _, ...)
 			if index == 2 then -- IUnknown::Release
-				if object == reader then
+				if next_frames[address(object)] then
 					windows.open_readers = windows.open_readers - 1
 				end
 				return 0
@@ -405,6 +419,85 @@ describe("media_decoder.lua", function()
 
 		assert_equal(MediaDecoder.open("a.flac").duration, nil)
 		assert_deep_equal({ MediaDecoder.duration("a.flac") }, {})
+	end)
+
+	it("tells which lengths are only estimates: those of .mp3 and .aac files, unless they hold a FLAC song that states its own", function()
+		local cases = {
+			{ path = "a.mp3", is_estimate = true },
+			{ path = "folder.wav/A.AAC", is_estimate = true },
+			{ path = "a.m4a", is_estimate = false },
+			{ path = "a.flac", is_estimate = false },
+			{ path = "a.mp3", stated_seconds = 3.7, is_estimate = false },
+		}
+		for _, case in ipairs(cases) do
+			local decoder = load_decoder(3, { stated_seconds = case.stated_seconds }).open(case.path)
+
+			assert_equal(decoder.duration_is_estimate, case.is_estimate, case.path)
+		end
+	end)
+
+	-- Counts to the end, and returns the steps that took and the length it found.
+	local function count_to_end(count)
+		for steps = 1, 100 do
+			local is_over, seconds = count:step()
+			if is_over then
+				return steps, seconds
+			end
+			assert_equal(seconds, nil)
+		end
+		error("the count never ends")
+	end
+
+	it("counts a song's real length a few pieces at a time, from memory too, and leaves the decoder where it was", function()
+		for _, windows in ipairs({ { gives_seconds = 2 }, { gives_seconds = 9, refuses = true, has_cover = true } }) do
+			local decoder = load_decoder(5.05, windows).open("a.mp3")
+			read_frames(decoder, 100)
+			local count = decoder:count_length()
+			assert_equal(windows.open_readers, 2)
+			windows.reads = 0
+
+			assert_deep_equal({ count:step() }, { false })
+			assert_equal(windows.reads, 20)
+			assert_deep_equal({ count_to_end(count) }, { 2, 5.05 })
+
+			count:close()
+			count:close()
+			assert_equal(windows.open_readers, 1)
+			assert_deep_equal({ read_frames(decoder, 50) }, { 100, 100 })
+		end
+	end)
+
+	it("logs a counted length that is more than a second off the one Windows gives", function()
+		for given, line in pairs({
+			[2] = "[decoder] a.mp3 is 5.0 s long, not the 2.0 s Windows gives it",
+			[6.5] = "[decoder] a.mp3 is 5.0 s long, not the 6.5 s Windows gives it",
+			[4.5] = false,
+		}) do
+			local windows = { gives_seconds = given }
+
+			count_to_end(load_decoder(5, windows).open("a.mp3"):count_length())
+
+			assert_deep_equal(windows.lines, { line or nil })
+		end
+	end)
+
+	it("counts no length for a file that stops partway or whose pieces have no times", function()
+		local stops = {}
+		local count = load_decoder(5, stops).open("a.mp3"):count_length()
+		count:step()
+		stops.read_error = -9
+		assert_deep_equal({ count_to_end(count) }, { 1 })
+
+		assert_deep_equal({ count_to_end(load_decoder(5, { no_times = true }).open("a.mp3"):count_length()) }, { 3 })
+	end)
+
+	it("starts no count for a file that does not open again", function()
+		local windows = {}
+		local decoder = load_decoder(5, windows).open("a.mp3")
+		windows.refuses = true
+
+		assert_equal(decoder:count_length(), nil)
+		assert_equal(windows.open_readers, 1)
 	end)
 
 	it("says why a file cannot be opened", function()

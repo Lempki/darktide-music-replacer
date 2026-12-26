@@ -8,6 +8,7 @@ local SLOT_BYTES = 1000
 local POOL = 100000 -- The fake pool's address.
 
 -- A fake decoder holding `seconds` of audio. A spec can set another `duration`, as Windows gives some files a wrong one.
+-- With `duration_is_estimate` set, the player counts the real length with `count`, or finds that the file does not open for it.
 local function new_decoder(seconds)
 	local decoder = {
 		format = { nAvgBytesPerSec = BYTES_PER_SECOND, nBlockAlign = 4, nSamplesPerSec = 1000 },
@@ -30,6 +31,10 @@ local function new_decoder(seconds)
 		end
 		self.remaining = (seconds - position) * BYTES_PER_SECOND
 		return true
+	end
+	function decoder.count_length(self)
+		self.counts_started = (self.counts_started or 0) + 1
+		return self.count
 	end
 	function decoder.close(self) self.closed = true end
 
@@ -551,7 +556,7 @@ describe("player.lua", function()
 
 	it("knows how long a looping stream has to its next pass once that is queued, whatever length Windows gives", function()
 		local Player, decoder, voice = load_player(6)
-		decoder.duration = 3
+		decoder.duration, decoder.duration_is_estimate = 3, true
 		local stream = Player.open("a.mp3", { loop = true })
 		for _ = 1, 8 do
 			stream:update(0.016)
@@ -568,7 +573,7 @@ describe("player.lua", function()
 
 	it("knows how long a looping stream has to its next pass at any place once a whole pass has played", function()
 		local Player, decoder, voice = load_player(6)
-		decoder.duration = 3
+		decoder.duration, decoder.duration_is_estimate = 3, true
 		local stream = Player.open("a.mp3", { loop = true })
 		for _ = 1, 24 do
 			voice:play(1)
@@ -581,7 +586,7 @@ describe("player.lua", function()
 
 	it("knows how long a song that does not loop has left once its last buffer is queued", function()
 		local Player, decoder, voice = load_player(6)
-		decoder.duration = 3
+		decoder.duration, decoder.duration_is_estimate = 3, true
 		local stream = Player.open("a.mp3")
 		assert_equal(stream:seconds_to_next_pass(), nil)
 
@@ -594,6 +599,89 @@ describe("player.lua", function()
 			stream:update(0.016)
 		end
 		assert_equal(stream:seconds_to_next_pass(), 6 - stream:position())
+	end)
+
+	-- Returns a stream whose length of 3 seconds is an estimate, with its decoder and voice.
+	-- Its count is over after `steps` steps and finds `seconds`, or nothing with nil.
+	local function open_counting(steps, seconds, opts)
+		local Player, decoder, voice = load_player(6)
+		local count = { steps = 0, closed = 0 }
+		function count.step(self)
+			self.steps = self.steps + 1
+			if self.steps < steps then
+				return false
+			end
+			return true, seconds
+		end
+		function count.close(self) self.closed = self.closed + 1 end
+		decoder.duration, decoder.duration_is_estimate, decoder.count = 3, true, count
+		return Player.open("a.mp3", opts), decoder, voice
+	end
+
+	local function update_times(stream, updates)
+		for _ = 1, updates do
+			stream:update(0.016)
+		end
+	end
+
+	it("takes the counted length in place of an estimate, one step on each update, and then closes the count", function()
+		local stream, decoder = open_counting(2, 6, { loop = true })
+		update_times(stream, 2) -- The first one only opens the file.
+		assert_deep_equal({ decoder.count.steps, stream.duration, stream.is_counting }, { 1, 3, true })
+		assert_equal(stream:seconds_to_next_pass(), nil)
+
+		update_times(stream, 5)
+
+		assert_deep_equal({ decoder.count.steps, stream.duration, stream.is_counting }, { 2, 6, false })
+		assert_equal(stream:seconds_to_next_pass(), 6)
+		assert_deep_equal({ decoder.counts_started, decoder.count.closed }, { 1, 1 })
+	end)
+
+	it("keeps the estimate when the count fails or its file does not open, and does not try again", function()
+		local stream, decoder = open_counting(1, nil)
+		update_times(stream, 5)
+		assert_deep_equal({ stream.duration, stream.duration_is_real, stream.is_counting }, { 3, false, false })
+		assert_deep_equal({ decoder.counts_started, decoder.count.steps, decoder.count.closed }, { 1, 1, 1 })
+
+		stream, decoder = open_counting(1, 6)
+		decoder.count = nil
+		update_times(stream, 5)
+		assert_deep_equal({ stream.duration, stream.duration_is_real, stream.is_counting }, { 3, false, false })
+		assert_equal(decoder.counts_started, 1)
+	end)
+
+	it("counts on where it was after a pause, and after a new voice", function()
+		local stream, decoder = open_counting(4, 6)
+		update_times(stream, 3)
+
+		stream:pause()
+		update_times(stream, 5)
+		assert_equal(decoder.count.steps, 2)
+		stream:detach()
+		update_times(stream, 5)
+		assert_deep_equal({ decoder.count.steps, decoder.count.closed }, { 2, 0 })
+
+		assert_equal(stream:resume(), true)
+		update_times(stream, 2)
+		assert_deep_equal({ decoder.counts_started, stream.duration, decoder.count.closed }, { 1, 6, 1 })
+	end)
+
+	it("closes a count under way with its stream", function()
+		local stream, decoder = open_counting(100, 6)
+		update_times(stream, 2)
+
+		stream:destroy()
+
+		assert_equal(decoder.count.closed, 1)
+	end)
+
+	it("goes by a length that is no estimate at once, without a count", function()
+		local Player, decoder = load_player(6)
+		local stream = Player.open("a.m4a", { loop = true })
+
+		assert_equal(stream:seconds_to_next_pass(), 6)
+		update_times(stream, 3)
+		assert_equal(decoder.counts_started, nil)
 	end)
 
 	it("loops once looping is turned on while it plays", function()

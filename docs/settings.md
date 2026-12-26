@@ -104,7 +104,7 @@ Each [override folder](override-folders.md) keeps its own song by the same rules
 
 Every mission and hub visit starts with fresh songs, and a new song is picked once one ends on its own.
 
-A song that stopped in its last 10 seconds is not continued, unless it loops. When Windows gives a song a wrong length, the 10 seconds go by that length. A looping song starts over from its beginning instead when less than a second of it would be left after its fade-in. With a Fade Length above 3 seconds, a looping song that has not played from its start to its end yet still continues with more than 4 seconds left.
+A song that stopped in its last 10 seconds is not continued, unless it loops. A looping song starts over from its beginning instead when less than a second of it would be left after its fade-in.
 
 #### One song in several situations
 
@@ -141,7 +141,6 @@ Some fades differ:
 * A song shorter than two fades fades in over its first half and out over its second.
 * A song that gives way to silence fades out over the Fade Length, with nothing coming in.
 * A song that gives way to the game's music always fades out over half a second.
-* When Windows gives a song a wrong length, a fade longer than 4 seconds starts by that length, and moves to the song's real end in its last 4 seconds.
 
 ## Playback Controls
 

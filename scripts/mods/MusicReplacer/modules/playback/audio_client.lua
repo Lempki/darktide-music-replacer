@@ -132,7 +132,7 @@ local function duration_of(entry)
 end
 
 -- The current song's length in seconds, from its decoder or the library, or nil.
--- Once a song's real end is queued, that end gives the length, since the one Windows gives is seconds off for some files.
+-- Once a song's real end is queued, that end gives the length, since the stream's own can still be an estimate.
 -- After a track ends, its length until the next play or stop.
 function AudioClient.duration()
 	local stream = current and current.stream
@@ -451,7 +451,7 @@ end
 
 -- How long a song plays in real seconds, which its fades go by.
 -- It is nil for a looping song, which never fades out, or one whose length is not known.
--- The stream's own length counts first, since it is the real one once the song has repeated.
+-- The stream's own length counts first, since it becomes the real one soon after the song starts.
 -- It is also there before the library has measured the file.
 -- A song at another speed plays its length in that much less or more time, while its fades take real seconds.
 local function song_seconds(stream, loop, library_duration)
@@ -785,8 +785,9 @@ end
 
 -- The real seconds until the current song ends, and whether they are exact.
 -- It is nil for a looping song, and while the end is not known.
--- The length Windows gives some files is seconds off, so the song's own end counts once the stream has queued it.
+-- The length can be an estimate that is seconds off, so the song's own end counts once the stream has queued it.
 -- Until then the song plays on for at least what is queued, so a length that ends sooner is wrong and does not count.
+-- An estimate does not count either while the stream still counts the real length, since a fade that starts too early stays silent.
 local function seconds_to_end(stream)
 	if current.loop then
 		return nil
@@ -795,6 +796,9 @@ local function seconds_to_end(stream)
 	local queued, end_is_queued = stream:queued_seconds()
 	if end_is_queued then
 		return queued / stream:speed(), true
+	end
+	if stream.is_counting then
+		return nil
 	end
 
 	local length = duration_of(current)
@@ -806,7 +810,7 @@ local function seconds_to_end(stream)
 end
 
 -- Fades the current song out as its end comes near.
--- A fade that started by the length Windows gives moves to the song's real end once that is known.
+-- A fade that started by an estimated length moves to the song's real end once that is queued.
 local function update_end_fade(stream)
 	local seconds_left, is_exact = seconds_to_end(stream)
 	if not seconds_left then

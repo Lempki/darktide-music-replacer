@@ -21,6 +21,7 @@ local function new_stream(path, opts)
 		current_speed = opts.speed or 1,
 		queued = 0,
 		end_is_queued = false,
+		is_counting = false,
 	}
 
 	function stream.set_effects(self, setup) self.effects = setup end
@@ -562,6 +563,33 @@ describe("audio_client.lua", function()
 		AudioClient.update(0.1)
 
 		assert_deep_equal(streams[1].fades, { { 0, 2 } })
+	end)
+
+	it("starts no end fade by an estimated length while the real one is still counted, so the song does not go silent early", function()
+		local AudioClient, _, streams = load_client()
+		AudioClient.set_fade_seconds(10)
+		AudioClient.play("hub/a.mp3", { fade_in = false, start_position = 195 })
+		streams[1].queued, streams[1].is_counting = 3.75, true
+		AudioClient.update(0.1)
+		assert_deep_equal(streams[1].fades, {})
+
+		streams[1].duration, streams[1].is_counting = 290, false
+		AudioClient.update(0.1)
+		assert_deep_equal(streams[1].fades, {})
+
+		streams[1].current_position = 280.5
+		AudioClient.update(0.1)
+		assert_deep_equal(streams[1].fades, { { 0, 9.5 } })
+	end)
+
+	it("fades a song out at its real end even while its length is still counted", function()
+		local AudioClient, _, streams = load_client()
+		AudioClient.play("hub/a.mp3", { fade_in = false })
+		streams[1].is_counting, streams[1].queued, streams[1].end_is_queued = true, 1.5, true
+
+		AudioClient.update(0.1)
+
+		assert_deep_equal(streams[1].fades, { { 0, 1.5 } })
 	end)
 
 	it("moves an end fade longer than the queue to the song's real end once that is queued", function()

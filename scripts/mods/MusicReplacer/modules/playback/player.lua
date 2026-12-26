@@ -190,7 +190,7 @@ end
 
 -- Follows the voice into the pass playing now. Returns the samples played.
 -- Frames count from the stream's start, as the voice's samples played do.
--- A pass read from the file's start to its end also gives the song's real length, in place of the one Windows gives.
+-- A pass read from the file's start to its end gives the song's real length, also when that could not be counted.
 local function follow_passes(self)
 	local played = samples_played(self)
 	while self.pass_ends[1] and self.pass_ends[1] <= played do
@@ -339,8 +339,10 @@ local function open_stream(path, opts)
 		meter_blocks = 0,
 		meter_peak = 0,
 		meter_frames = 0,
-		duration = decoder.duration, -- For some files an estimate, until a whole pass has played and gives the real length.
-		duration_is_real = false,
+		duration = decoder.duration, -- For some files an estimate, until count_length() or a whole pass gives the real length.
+		duration_is_real = decoder.duration ~= nil and not decoder.duration_is_estimate,
+		is_counting = decoder.duration_is_estimate == true, -- Whether count_length() is still to give the real length.
+		length_count = nil, -- The decoder's count of that length, once its file is open.
 		refused_position = refused_position, -- The position asked for when Windows refused it, so the song started over, or nil.
 		loop = opts.loop == true,
 		submitted = 0,
@@ -375,6 +377,37 @@ local function open_stream(path, opts)
 	voice_ok(self, voice:start())
 
 	return self
+end
+
+local function stop_counting(self)
+	self.is_counting = false
+	if self.length_count then
+		self.length_count:close()
+		self.length_count = nil
+	end
+end
+
+-- Counts a little further on each update, for a song whose length Windows only estimates.
+-- Opening the file for the count takes an update of its own.
+local function count_length(self)
+	if not self.is_counting then
+		return
+	end
+
+	if not self.length_count then
+		self.length_count = self.decoder:count_length()
+		self.is_counting = self.length_count ~= nil
+		return
+	end
+
+	local is_over, seconds = self.length_count:step()
+	if is_over then
+		stop_counting(self)
+	end
+	if seconds then
+		self.duration = seconds
+		self.duration_is_real = true
+	end
 end
 
 -- Opens `path` and starts it playing.
@@ -572,7 +605,7 @@ function Stream:set_loop(on)
 end
 
 -- Seconds into the file. A stream that loops, or looped before, counts from where the pass playing now began.
--- The length Windows gives is seconds off for some files, so wrapping by it would drift further with each repeat.
+-- The song's length can be an estimate, and wrapping by a wrong one would drift further with each repeat.
 function Stream:position()
 	local played = follow_passes(self)
 	return self.pass_start_position + (played - self.pass_start_frame) / self.sample_rate
@@ -597,7 +630,7 @@ function Stream:audible_level()
 end
 
 -- Seconds of the song that are queued and still to play, and whether its end is among them.
--- With the end among them, this is exactly how long the song still plays at its own speed, whatever length Windows gives.
+-- With the end among them, this is exactly how long the song still plays at its own speed, whatever its length is taken to be.
 function Stream:queued_seconds()
 	local last_frame = self.end_frame or self.queued_frames
 	local seconds = math.max(0, last_frame - samples_played(self)) / self.sample_rate
@@ -605,8 +638,8 @@ function Stream:queued_seconds()
 end
 
 -- Seconds left of the pass playing now, or nil while that is not known.
--- It is known once the pass's end is queued, up to 4 seconds ahead, or once a whole pass has given the song's real length.
--- The length Windows gives does not count, since it is seconds off for some files.
+-- It is known once the pass's end is queued, up to 4 seconds ahead, or once the song's real length is known.
+-- An estimate does not count, since it is seconds off for some files.
 function Stream:seconds_to_next_pass()
 	local pass_end = queued_pass_end(self)
 	if pass_end then
@@ -686,6 +719,7 @@ function Stream:update(dt)
 	-- This comes before the refill, so a voice that has lost count gets no more audio.
 	local played = follow_passes(self)
 	fill(self, FILLS_PER_UPDATE)
+	count_length(self)
 
 	if queued > 0 and played == self.last_samples_played then
 		self.stalled_seconds = self.stalled_seconds + dt
@@ -712,6 +746,7 @@ function Stream:destroy()
 		self.voice:destroy()
 		self.voice = nil
 	end
+	stop_counting(self)
 	self.decoder:close()
 	NativeFfi.free(self.pool)
 	self.pool = nil

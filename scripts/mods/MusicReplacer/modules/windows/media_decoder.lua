@@ -40,6 +40,14 @@ local HUNDRED_NANOSECONDS = 10000000
 -- The first audio shows that the song plays, and reading every such song whole would hold up the launch.
 local DURATION_FLAC_BYTES = 1024 * 1024
 
+-- Windows estimates the length of these files from a bit rate, unless an MP3 file states its length.
+local ESTIMATED_EXTENSIONS = { mp3 = true, aac = true }
+
+-- How many pieces of a file one LengthCount:step() reads, which takes less than a millisecond.
+local PIECES_PER_STEP = 20
+-- A counted length further than this from the one Windows gives is logged.
+local LOGGED_LENGTH_ERROR_SECONDS = 1
+
 -- Signatures with the object pointer first. Indexes are vtable slots, counting IUnknown's three.
 local QUERY_INTERFACE = { 0, "int32_t (*)(void *, const MusicReplacer_GUID *, void **)" } -- IUnknown
 local SET_GUID = { 24, "int32_t (*)(void *, const MusicReplacer_GUID *, const MusicReplacer_GUID *)" } -- IMFAttributes
@@ -51,7 +59,8 @@ local SET_CURRENT_MEDIA_TYPE = { 7, "int32_t (*)(void *, uint32_t, uint32_t *, v
 local SET_CURRENT_POSITION = { 8, "int32_t (*)(void *, const MusicReplacer_GUID *, const MusicReplacer_PROPVARIANT *)" }
 local READ_SAMPLE = { 9, "int32_t (*)(void *, uint32_t, uint32_t, uint32_t *, uint32_t *, int64_t *, void **)" }
 local GET_PRESENTATION_ATTRIBUTE = { 12, "int32_t (*)(void *, uint32_t, const MusicReplacer_GUID *, MusicReplacer_PROPVARIANT *)" }
-local CONVERT_TO_CONTIGUOUS_BUFFER = { 41, "int32_t (*)(void *, void **)" } -- IMFSample
+local GET_SAMPLE_DURATION = { 37, "int32_t (*)(void *, int64_t *)" } -- IMFSample
+local CONVERT_TO_CONTIGUOUS_BUFFER = { 41, "int32_t (*)(void *, void **)" }
 local LOCK = { 3, "int32_t (*)(void *, uint8_t **, uint32_t *, uint32_t *)" } -- IMFMediaBuffer
 local UNLOCK = { 4, "int32_t (*)(void *)" }
 
@@ -214,15 +223,16 @@ local function read_windows_duration(reader)
 	return nil
 end
 
--- The length in seconds of the song at `path`, or nil when it is not known.
+-- The length in seconds of the song at `path`, or nil when it is not known, and whether it can be seconds off.
 -- Windows rounds a FLAC song's length down to a whole second, so the exact one its file states counts first.
 -- For a FLAC song that states none, Windows gives 0, which is no length either.
 local function song_duration(path, windows_duration)
 	local stated = SongFile.flac_seconds(path)
 	if stated then
-		return stated
+		return stated, false
 	end
-	return windows_duration ~= 0 and windows_duration or nil
+	local extension = path:match("%.([^.]+)$") or ""
+	return windows_duration ~= 0 and windows_duration or nil, ESTIMATED_EXTENSIONS[extension:lower()] == true
 end
 
 -- Tells Windows what a byte stream holds. A file's name does so by its extension, and a stream has no name.
@@ -326,6 +336,7 @@ local function open_decoder(path, max_flac_bytes)
 	end
 
 	local windows_duration = read_windows_duration(reader)
+	local duration, duration_is_estimate = song_duration(path, windows_duration)
 	local decoder = setmetatable({
 		path = path,
 		only_reads_duration = max_flac_bytes ~= nil, -- Nothing it decodes is ever used.
@@ -333,7 +344,8 @@ local function open_decoder(path, max_flac_bytes)
 		-- Read many times a second, so it is fetched from the reader once.
 		read_sample = NativeFfi.method(reader, READ_SAMPLE[1], READ_SAMPLE[2]),
 		format = format_or_reason,
-		duration = song_duration(path, windows_duration),
+		duration = duration,
+		duration_is_estimate = duration_is_estimate, -- Whether the duration can be seconds off, so count_length() is worth its reads.
 		windows_duration = windows_duration, -- The last position Windows can open, whatever the song's own length is.
 		source_ended = false,
 		format_changed = false,
@@ -433,8 +445,8 @@ local function follows_format_change(self)
 	return plays_like(format, self.format)
 end
 
--- Reads the next sample and handles what the reader reports with it. Returns the sample, which the caller releases, or nil.
-local function next_sample(self)
+-- Reads the next sample, and notes when the file ends or cannot be read on. Returns the sample, which the caller releases, or nil.
+local function read_next(self)
 	self.out[0] = nil
 	local hresult = self.read_sample(self.reader, FIRST_AUDIO_STREAM, 0, self.stream_index, self.flags, self.timestamp, self.out)
 	local flags = self.flags[0]
@@ -448,18 +460,7 @@ local function next_sample(self)
 		self.source_ended = true
 	end
 
-	-- A file whose format really changes partway, such as an mp3 that mixes sample rates, would play the rest at the wrong speed.
-	-- So the file ends there instead, and the changed sample is dropped.
 	local sample = self.out[0]
-	if has_flag(flags, MEDIA_TYPE_CHANGED_FLAG) and not follows_format_change(self) then
-		self.source_ended = true
-		self.format_changed = true
-		if sample ~= nil then
-			NativeFfi.release(sample)
-			sample = nil
-		end
-	end
-
 	-- A reader that keeps answering with no sample and no end, as a broken file can, would otherwise spin the game's thread.
 	if sample == nil then
 		self.empty_reads = self.empty_reads + 1
@@ -472,6 +473,94 @@ local function next_sample(self)
 	end
 
 	return sample
+end
+
+-- Reads the next decoded sample, and follows a change of format where the voice can. Returns the sample as read_next() does.
+local function next_sample(self)
+	local sample = read_next(self)
+
+	-- A file whose format really changes partway, such as an mp3 that mixes sample rates, would play the rest at the wrong speed.
+	-- So the file ends there instead, and the changed sample is dropped.
+	if has_flag(self.flags[0], MEDIA_TYPE_CHANGED_FLAG) and not follows_format_change(self) then
+		self.source_ended = true
+		self.format_changed = true
+		if sample ~= nil then
+			NativeFfi.release(sample)
+			sample = nil
+		end
+	end
+
+	return sample
+end
+
+local LengthCount = {}
+LengthCount.__index = LengthCount
+
+-- Starts counting the song's real length, or returns nil when its file does not open again.
+-- A second reader hands out the file's audio as it is stored, undecoded, and Windows tells how long each piece of it plays.
+-- That reads the whole file, but takes about a thirtieth of the time that decoding it does.
+function Decoder:count_length()
+	local reader = open_reader(self.path)
+	if not reader then
+		return nil
+	end
+
+	call(reader, SET_STREAM_SELECTION, ALL_STREAMS, 0)
+	call(reader, SET_STREAM_SELECTION, FIRST_AUDIO_STREAM, 1)
+	return setmetatable({
+		path = self.path,
+		windows_duration = self.windows_duration,
+		reader = reader,
+		read_sample = NativeFfi.method(reader, READ_SAMPLE[1], READ_SAMPLE[2]),
+		counted = 0, -- In 100-nanosecond units.
+		source_ended = false,
+		read_error = nil,
+		empty_reads = 0,
+		stream_index = ffi.new("uint32_t[1]"),
+		flags = ffi.new("uint32_t[1]"),
+		timestamp = ffi.new("int64_t[1]"),
+		out = ffi.new("void *[1]"),
+		piece = ffi.new("int64_t[1]"),
+	}, LengthCount)
+end
+
+-- The counted length in seconds, or nil when the file could not be read to its end or its pieces have no times.
+local function counted_seconds(self)
+	if self.read_error or self.counted == 0 then
+		return nil
+	end
+
+	local seconds = self.counted / HUNDRED_NANOSECONDS
+	local given = self.windows_duration
+	if given and math.abs(seconds - given) > LOGGED_LENGTH_ERROR_SECONDS then
+		log(string.format("[decoder] %s is %.1f s long, not the %.1f s Windows gives it", self.path, seconds, given))
+	end
+	return seconds
+end
+
+-- Counts on by a few pieces. Returns whether the count is over, and then the song's length in seconds, or nil when it failed.
+function LengthCount:step()
+	for _ = 1, PIECES_PER_STEP do
+		local sample = read_next(self)
+		if sample ~= nil then
+			if NativeFfi.succeeded(call(sample, GET_SAMPLE_DURATION, self.piece)) then
+				self.counted = self.counted + tonumber(self.piece[0])
+			end
+			NativeFfi.release(sample)
+		end
+		if self.source_ended then
+			return true, counted_seconds(self)
+		end
+	end
+	return false
+end
+
+-- Closes the count's reader. Call it once the count is over or no longer needed.
+function LengthCount:close()
+	if self.reader ~= nil then
+		NativeFfi.release(self.reader)
+		self.reader = nil
+	end
 end
 
 -- How many of a decoded chunk's `length` bytes play before the position the last seek asked for, in whole frames.

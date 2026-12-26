@@ -157,7 +157,7 @@ end
 
 -- Returns the position to keep, or nil when the song is too close to its end.
 -- A looping song has no end to be close to, so its position is always kept.
--- A position past `duration` shows that the length Windows gives is too short, as for some files, so it tells nothing about the end.
+-- A position past `duration` shows that the length is an estimate that is too short, so it tells nothing about the end.
 local function kept_position(position, duration, is_looping)
 	if not is_looping and duration and position <= duration and position > duration - MIN_REMAINING_SECONDS then
 		return nil
