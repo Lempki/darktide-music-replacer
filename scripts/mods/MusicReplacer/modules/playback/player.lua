@@ -517,13 +517,16 @@ function Stream:queued_seconds()
 	return seconds, self.finishing or self.end_frame ~= nil
 end
 
--- Seconds of the song left until a looping stream begins its next pass, or nil while that is not known.
--- It is known once that pass is queued, up to 4 seconds ahead, or once a whole pass has given the song's real length.
+-- Seconds left of the pass playing now, or nil while that is not known.
+-- It is known once the pass's end is queued, up to 4 seconds ahead, or once a whole pass has given the song's real length.
 -- The length Windows gives does not count, since it is seconds off for some files.
 function Stream:seconds_to_next_pass()
 	local pass_end = queued_pass_end(self)
 	if pass_end then
 		return (pass_end - self.voice:samples_played()) / self.sample_rate
+	end
+	if self.finishing then
+		return (self:queued_seconds())
 	end
 	return self.duration_is_real and self.duration - self:position() or nil
 end

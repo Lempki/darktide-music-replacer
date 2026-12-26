@@ -31,6 +31,15 @@ local function in_mission(settings)
 	return harness
 end
 
+-- The songs AudioClient is told to keep open, as file path -> the position they stopped at.
+local function kept_open(harness)
+	local positions = {}
+	for _, song in ipairs(harness.client.options.resumable_songs()) do
+		positions[song.file_path] = song.position
+	end
+	return positions
+end
+
 describe("MusicReplacer.lua context changes", function()
 	it("plays a context's song once the change has settled for 0.6 seconds, fading in and fading out at its end", function()
 		local harness = MainHarness.new({ files = TWO_HUB_SONGS })
@@ -226,6 +235,125 @@ describe("MusicReplacer.lua resume points", function()
 		harness:settle()
 
 		assert_equal(harness:last_play().opts.start_position, nil)
+	end)
+end)
+
+describe("MusicReplacer.lua songs kept open", function()
+	local function in_fight_after_explore(settings)
+		local harness = in_mission(settings)
+		harness.client.position = 42
+		harness:fight(true)
+		harness:settle()
+		return harness
+	end
+
+	it("keeps an interrupted song open for as long as its situation can come back, and lets go of it once it plays", function()
+		local harness = in_fight_after_explore()
+		harness:wait(600)
+		assert_deep_equal(kept_open(harness), { ["explore/x.mp3"] = 42 })
+
+		harness:fight(false)
+		harness:wait(8)
+		harness:settle()
+		assert_equal(harness:playing(), "explore/x.mp3")
+		assert_equal(kept_open(harness)["explore/x.mp3"], nil)
+	end)
+
+	it("lets go of every song at a loading screen", function()
+		local harness = in_fight_after_explore()
+
+		harness:state("music_game_state", "loading")
+
+		assert_deep_equal(kept_open(harness), {})
+	end)
+
+	-- DMF disables the hooks while the mod is off, so the game's music states do not show the loading screen then.
+	it("lets go of every song at a loading screen with the mod turned off too, and keeps them until then", function()
+		local harness = in_fight_after_explore()
+		harness.client.position = 20
+		harness.mod.on_disabled(false)
+		harness:wait(600)
+		harness.mod.on_game_state_changed("exit", "StateLoading")
+		harness.mod.on_game_state_changed("enter", "StateGameplay")
+		assert_deep_equal(kept_open(harness), { ["explore/x.mp3"] = 42, ["combat/c.mp3"] = 20 })
+
+		harness.mod.on_game_state_changed("enter", "StateLoading")
+
+		assert_deep_equal(kept_open(harness), {})
+	end)
+
+	it("lets go of a song whose file a rescan finds gone or replaced, and keeps it through any other rescan", function()
+		local explore_files = {
+			gone = { { name = "y.mp3", duration = 300 } },
+			replaced = { { name = "x.mp3", duration = 300, size = 2 }, { name = "y.mp3", duration = 300 } },
+			added = { { name = "x.mp3", duration = 300 }, { name = "y.mp3", duration = 300 }, { name = "z.mp3", duration = 300 } },
+		}
+		for change, files in pairs(explore_files) do
+			local harness = in_mission()
+			harness.mod.rescan_audio()
+			harness.client.position = 42
+			harness:fight(true)
+			harness:settle()
+
+			harness.library.files.explore = files
+			harness.mod.rescan_audio()
+			harness:tick(0.1)
+
+			assert_deep_equal(kept_open(harness), change == "added" and { ["explore/x.mp3"] = 42 } or {}, change)
+		end
+	end)
+
+	it("lets go of every song once Resume Songs is turned off", function()
+		local harness = in_fight_after_explore()
+
+		harness:set_setting("resume_songs", false)
+
+		assert_deep_equal(kept_open(harness), {})
+	end)
+
+	it("keeps a paused song open until it resumes, with Resume Songs off and its file gone too", function()
+		local harness = in_mission({ resume_songs = false })
+		harness.client.position = 42
+		harness.mod.pause_song()
+		harness.library.files.explore = { { name = "y.mp3", duration = 300 } }
+		harness.mod.rescan_audio()
+		harness:wait(600)
+		assert_deep_equal(kept_open(harness), { ["explore/x.mp3"] = 42 })
+
+		harness.mod.pause_song()
+
+		assert_equal(harness:last_play().opts.start_position, 42)
+		assert_deep_equal(kept_open(harness), {})
+	end)
+
+	it("lets go of a paused song that Remove from Rotation takes out", function()
+		local harness = in_mission()
+		harness.client.position = 42
+		harness.mod.pause_song()
+
+		harness.mod.remove_song()
+		harness.mod.remove_song()
+
+		assert_equal(harness:playing(), "explore/y.mp3")
+		assert_deep_equal(kept_open(harness), {})
+	end)
+
+	it("continues a song that stopped past the length Windows gives, and not one within 10 seconds of its real end", function()
+		-- Where the song stopped in one that Windows gives 300 seconds, the length it is found to have, and whether it continues.
+		local cases = {
+			{ position = 350, length = 300, continues = true },
+			{ position = 299, length = 303, continues = false },
+			{ position = 350, length = 353, continues = false },
+		}
+		for _, case in ipairs(cases) do
+			local harness = in_mission()
+			harness.client.position, harness.client.song_length = case.position, case.length
+
+			harness:fight(true)
+			harness:settle()
+
+			assert_equal(kept_open(harness)["explore/x.mp3"], case.continues and case.position or nil)
+		end
 	end)
 end)
 
@@ -3992,7 +4120,8 @@ describe("MusicReplacer.lua Repeat Song", function()
 
 		assert_equal(harness:playing(), "explore/x.mp3")
 		assert_equal(harness:last_play().opts.start_position, nil)
-		assert_deep_equal(harness.client.dropped, { "explore/x.mp3" })
+		-- The copy still open is freed, since no song that can resume names it.
+		assert_equal(kept_open(harness)["explore/x.mp3"], nil)
 	end)
 
 	it("goes by what is really left of a looping song that is still open, whatever length Windows gives", function()
@@ -4017,8 +4146,25 @@ describe("MusicReplacer.lua Repeat Song", function()
 
 			assert_equal(harness:playing(), "explore/x.mp3")
 			assert_equal(harness:last_play().opts.start_position, case.continues and case.position or nil)
-			assert_equal(#harness.client.dropped, case.continues and 0 or 1)
 		end
+	end)
+
+	it("says why a song that has to be opened again past the length Windows gives starts over, without negative seconds", function()
+		local harness = in_mission({ repeat_song = true })
+		harness.client.position = 350
+
+		harness:fight(true)
+		harness:settle()
+		harness:fight(false)
+		harness:wait(8)
+		harness:settle()
+
+		assert_equal(harness:last_play().opts.start_position, nil)
+		local reason = nil
+		for _, line in ipairs(harness.lines) do
+			reason = line:match("^%[resume%] explore: (explore/x.mp3 stopped at .*)$") or reason
+		end
+		assert_equal(reason, "explore/x.mp3 stopped at 350.0s, past the 300.0s Windows gives it, so it cannot be opened there and starts over")
 	end)
 
 	it("measures the time left after the fade-in by the situation's own Fade Length", function()
@@ -4403,6 +4549,15 @@ describe("MusicReplacer.lua the Pause / Resume key", function()
 		assert_equal(snapshot.song, "a.mp3")
 		assert_equal(snapshot.position, 50)
 		assert_equal(snapshot.duration, 200)
+	end)
+
+	it("shows the length the paused song was found to have, not the one Windows gives", function()
+		local harness = in_hub()
+		harness.client.position, harness.client.song_length = 150, 303
+		harness:tick(0.1)
+		press(harness, "pause_song")
+
+		assert_equal(harness.overlay.options.snapshot().duration, 303)
 	end)
 
 	it("resumes the song where it stopped on the next press, fading in, and names it", function()

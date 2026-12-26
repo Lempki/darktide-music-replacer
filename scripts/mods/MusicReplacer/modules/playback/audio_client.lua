@@ -8,7 +8,8 @@
 --
 -- A song that fades out is paused and parked rather than freed.
 -- If the mod resumes a parked song, the same stream fades back in from exactly where it stopped.
--- Nothing is reopened or sought, so no second of the song plays twice.
+-- A song that is opened again instead can continue seconds away, since Windows only guesses the place in some files.
+-- So a parked song stays open for as long as the mod can still resume it.
 
 local GameEngine = get_mod("MusicReplacer"):io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/game_engine")
 
@@ -22,12 +23,9 @@ local STOP_FADE_SECONDS = 0.5
 -- How long the music takes to go down to Lowered Volume, or back up.
 local LOWER_FADE_SECONDS = 0.5
 
--- How long a faded-out song stays parked, since most returns, like combat after a lull, come sooner.
--- Each parked song holds its 4-second buffer pool, about 0.7 MB for 44.1 kHz stereo, which grows with the rate and channels.
-local PARK_SECONDS = 60
-
--- Parked songs beyond this are freed, oldest first. Each also keeps its file open.
-local MAX_PARKED = 4
+-- Parked songs beyond this are freed, oldest first, since each holds memory and keeps its file open.
+-- The situations of one mission leave at most 8 songs parked, so only one that moves between many override folders reaches this.
+local MAX_PARKED = 12
 
 -- Opening a file slower than this is logged, since it stalls the game's thread for that long.
 local SLOW_OPEN_MS = 100
@@ -49,13 +47,14 @@ local Player = nil
 local disk_path = function(file_path) return file_path end
 local level_of = function() return 1 end
 local is_measured = function() return true end
+local resumable_songs = function() return {} end
 local log = function() end
 
 -- The current song, or nil.
 -- Fields: stream, file_path, loop, effects, speed, level, share, end_fade_seconds, measured, duration, on_finished, elapsed.
 -- end_fading tells whether its end fade has begun, and fades_to_real_end whether that fade was checked against the song's real end.
 local current = nil
-local outgoing = {} -- { stream, file_path, loop, level, share, lowered_level, parked_elapsed, dropped } for songs fading out or parked.
+local outgoing = {} -- { stream, file_path, stopped_at, loop, level, share, lowered_level, is_parked } for songs fading out or parked.
 local finished_elapsed = 0 -- The last finished track's elapsed time, which on_finished reads through elapsed().
 local finished_duration = nil -- The last finished track's length, which on_finished reads through duration().
 local gain = 1
@@ -78,12 +77,15 @@ local used = false -- Set by the first play, so the stats only show once music h
 -- `options.disk_path(file_path)` turns a library path into a path on disk.
 -- `options.level_of(file_path)` gives a song's own volume scale, 1 by default.
 -- `options.is_measured(file_path)` tells whether that scale comes from a measurement, true by default.
+-- `options.resumable_songs()` lists the songs that can still resume, each with a file_path and the position it stopped at.
+-- A song leaves that list before AudioClient.play() resumes it.
 function AudioClient.init(logger, options)
 	log = logger or log
 	Player = options.player
 	disk_path = options.disk_path or disk_path
 	level_of = options.level_of or level_of
 	is_measured = options.is_measured or is_measured
+	resumable_songs = options.resumable_songs or resumable_songs
 end
 
 function AudioClient.available()
@@ -129,8 +131,16 @@ local function duration_of(entry)
 end
 
 -- The current song's length in seconds, from its decoder or the library, or nil.
+-- Once a song's real end is queued, that end gives the length, since the one Windows gives is seconds off for some files.
 -- After a track ends, its length until the next play or stop.
 function AudioClient.duration()
+	local stream = current and current.stream
+	if stream then
+		local queued, end_is_queued = stream:queued_seconds()
+		if end_is_queued then
+			return stream:position() + queued
+		end
+	end
 	if current then
 		return duration_of(current)
 	end
@@ -188,7 +198,7 @@ function AudioClient.fades()
 	end
 
 	for _, entry in ipairs(outgoing) do
-		if not entry.parked_elapsed then
+		if not entry.is_parked then
 			add_fading_out(entry.file_path, entry.stream)
 		end
 	end
@@ -302,8 +312,8 @@ end
 local function fade_out(entry, seconds)
 	entry.stream:fade_to(0, seconds)
 	outgoing[#outgoing + 1] = {
-		stream = entry.stream, file_path = entry.file_path, loop = entry.loop, level = entry.level, share = entry.share,
-		lowered_level = lowered_level, parked_elapsed = nil,
+		stream = entry.stream, file_path = entry.file_path, stopped_at = entry.stream:position(), loop = entry.loop,
+		level = entry.level, share = entry.share, lowered_level = lowered_level, is_parked = false,
 	}
 end
 
@@ -312,9 +322,11 @@ local function free_extra_parked()
 	local parked = 0
 	for index = #outgoing, 1, -1 do
 		local entry = outgoing[index]
-		if entry.parked_elapsed then
+		if entry.is_parked then
 			parked = parked + 1
 			if parked > MAX_PARKED then
+				log(string.format("[player] closing %s, since more than %d songs are kept open, so it is opened again when it continues",
+					entry.file_path, MAX_PARKED))
 				entry.stream:destroy()
 				table.remove(outgoing, index)
 			end
@@ -354,60 +366,58 @@ end
 -- True while a song is fading out, which shows the engine still plays.
 local function has_live_stream()
 	for _, entry in ipairs(outgoing) do
-		if not entry.parked_elapsed and not entry.stream:failure() and not entry.stream:file_failure() then
+		if not entry.is_parked and not entry.stream:failure() and not entry.stream:file_failure() then
 			return true
 		end
 	end
 	return false
 end
 
--- Where the fading or parked song that a resume of `file_path` continues is in the outgoing list, or nil.
--- A stream that loops is only taken back to loop again, since one that does not loop must end for the next pick to follow.
--- The newest match is taken, since a song started over leaves its older copy in the list, at a position the mod no longer means.
-local function find_outgoing(file_path, loop)
+-- Where the fading or parked song that a resume of `file_path` at `position` continues is in the outgoing list, or nil.
+-- The list can hold several copies of a song, as after it started over, or when two situations play the same file.
+-- The copy that stopped closest to `position` is the one meant.
+-- `claimed`, when given, holds the entries to leave out, as entry -> true.
+local function find_outgoing(file_path, position, claimed)
+	local closest, closest_distance = nil, math.huge
 	for index = #outgoing, 1, -1 do
 		local entry = outgoing[index]
 		local stream = entry.stream
-		if entry.file_path == file_path and entry.loop == loop and not entry.dropped
+		local distance = math.abs(entry.stopped_at - position)
+		if entry.file_path == file_path and distance < closest_distance and not (claimed and claimed[entry])
 			and not stream:ended() and not stream:failure() and not stream:file_failure() then
-			return index
+			closest, closest_distance = index, distance
 		end
 	end
-	return nil
+	return closest
 end
 
--- Takes the stream that find_outgoing() finds out of the outgoing list, or returns nil.
-local function take_outgoing(file_path, loop)
-	local index = find_outgoing(file_path, loop)
-	return index and table.remove(outgoing, index).stream
+-- The outgoing entries that a song which can still resume would continue, as entry -> true.
+local function find_resumable_entries()
+	local entries = {}
+	for _, song in ipairs(resumable_songs()) do
+		local index = find_outgoing(song.file_path, song.position)
+		if index then
+			entries[outgoing[index]] = true
+		end
+	end
+	return entries
+end
+
+-- Where the entry that `file_path` continues when it resumes at `position` now is in the outgoing list, or nil.
+-- The mod lists that song no longer, so a copy that a listed song would continue belongs to another situation.
+local function find_resuming(file_path, position)
+	return find_outgoing(file_path, position, find_resumable_entries())
 end
 
 -- Seconds of the looping song `file_path` left until it repeats if it resumed at `position`, or nil while that is not known.
 -- A song still open continues where it faded out, so only its own real end counts.
 -- One that has to be opened again goes by `duration`, the library's length, which can be nil.
 function AudioClient.seconds_left_on_resume(file_path, position, duration)
-	local index = find_outgoing(file_path, true)
+	local index = find_resuming(file_path, position)
 	if index then
 		return outgoing[index].stream:seconds_to_next_pass()
 	end
 	return duration and duration - position
-end
-
--- Lets go of the open copy of the looping song `file_path` that a resume would continue, as when the song starts over instead.
--- A copy still fading out is freed once it is silent.
-function AudioClient.drop_resumable(file_path)
-	local index = find_outgoing(file_path, true)
-	if not index then
-		return
-	end
-
-	local entry = outgoing[index]
-	if entry.parked_elapsed then
-		entry.stream:destroy()
-		table.remove(outgoing, index)
-	else
-		entry.dropped = true
-	end
 end
 
 -- How long a song plays in real seconds, which its fades go by.
@@ -469,7 +479,8 @@ function AudioClient.play(file_path, opts)
 	opts = opts or {}
 
 	-- Only a resume continues a parked song. A fresh pick of the same file starts it over, as the resume rules want.
-	local revived = opts.start_position and take_outgoing(file_path, opts.loop == true)
+	local resuming_index = opts.start_position and find_resuming(file_path, opts.start_position)
+	local revived = resuming_index and table.remove(outgoing, resuming_index)
 	local switch_seconds = opts.fade_seconds or fade_seconds
 
 	if current and current.stream then
@@ -495,7 +506,12 @@ function AudioClient.play(file_path, opts)
 	local stream, err
 
 	if revived then
-		stream = revived
+		stream = revived.stream
+		-- Repeat Song can have changed since the song stopped.
+		-- A song whose last buffer is queued can no longer loop, so it plays to its end.
+		if loop ~= revived.loop and not stream:set_loop(loop) then
+			loop = false
+		end
 		stream:resume()
 		stream:set_effects(effects)
 		stream:set_speed(speed)
@@ -845,14 +861,11 @@ function AudioClient.update(dt)
 		healthy_elapsed = 0
 	end
 
+	local resumable_entries = #outgoing > 0 and find_resumable_entries()
 	for index = #outgoing, 1, -1 do
 		local entry = outgoing[index]
 		local stream = entry.stream
 		stream:update(dt)
-
-		if entry.parked_elapsed then
-			entry.parked_elapsed = entry.parked_elapsed + dt
-		end
 
 		-- A song that plays on shows the engine works, so a fading song's failure only counts against the engine without one.
 		-- A stall, the usual sign of a lost device, is never reported by the engine itself.
@@ -861,17 +874,17 @@ function AudioClient.update(dt)
 			engine_suspect = engine_suspect or stream:failure()
 		end
 
-		if stream:ended() or stream:failure() or stream:file_failure() or (entry.parked_elapsed and entry.parked_elapsed >= PARK_SECONDS) then
+		-- A song that cannot resume any more still finishes its fade first.
+		local is_done = not stream:fading() and not resumable_entries[entry]
+		if stream:ended() or stream:failure() or stream:file_failure() or is_done then
 			stream:destroy()
 			table.remove(outgoing, index)
-		elseif not entry.parked_elapsed and not stream:fading() then
-			if entry.dropped then
-				stream:destroy()
-				table.remove(outgoing, index)
-			else
-				stream:pause()
-				entry.parked_elapsed = 0
-			end
+		elseif not entry.is_parked and not stream:fading() then
+			stream:pause()
+			-- XAudio2 runs a voice's effects for as long as a stream sends to them, even a paused one.
+			-- A resume sets the effects its situation has by then.
+			stream:set_effects(nil)
+			entry.is_parked = true
 		end
 	end
 

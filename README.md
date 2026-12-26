@@ -15,7 +15,7 @@ Download it from [Nexus Mods](https://www.nexusmods.com/warhammer40kdarktide/mod
 That is all it takes. A few things to know:
 
 * The formats that work are `.mp3`, `.m4a`, `.aac`, `.wav`, `.flac`, and `.wma`. Audio in other formats, such as `.ogg` and `.opus`, is skipped, and a notice says how many files were skipped, so convert those to a supported format first. File names in any language work.
-* You can add, remove, or replace files while the game runs, and the mod picks them up by itself 3 seconds after files stop changing. A song that is playing finishes, even if you remove its file, and if it was a folder's only song, it keeps looping until the music changes.
+* You can add, remove, or replace files while the game runs, and the mod picks them up by itself 3 seconds after files stop changing. To replace a song, delete its old file first, since [Windows does not let you overwrite](docs/troubleshooting.md#windows-says-a-songs-file-is-in-use) a song the mod keeps open. A song that is playing finishes, even if you remove its file, and if it was a folder's only song, it keeps looping until the music changes.
 * Put songs directly inside the folders. Folders inside them are [override folders](docs/override-folders.md), which are optional. If a situation's folder goes missing, the mod creates it again when the game starts or when you press Rescan Audio Folders.
 * Every folder and when it plays is listed under [Where your music plays](#where-your-music-plays).
 
@@ -235,6 +235,8 @@ The folder also holds `settings.txt`, the mod options that go with your songs, s
 ## How it plays your music
 
 Music Replacer needs no FFmpeg, no extra program, and no other mod beyond the mod loader and DMF. It plays your songs inside the game itself, through two parts of Windows: Media Foundation, Windows' own media framework, decodes the files, and XAudio2, the audio engine Windows provides for games, plays them. That is what lets it crossfade, follow the volume sliders, and lower the music in menus without ever restarting a song. The [development notes](docs/development.md#why-the-mod-uses-windows-own-audio) explain why.
+
+A song that can continue stays open, so it continues exactly where it stopped. That uses about 2 to 7 MB of memory for each such song, depending on its format, and more for some songs with a large cover image. The memory is freed once the song can no longer continue, at the latest at the next loading screen. [Memory](docs/settings.md#memory) in the settings page lists how much each format uses.
 
 ## Safe by design
 

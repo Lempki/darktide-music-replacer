@@ -11,6 +11,10 @@ What changes for players in each release of Music Replacer. The format follows [
 * Override folders can be named after a whole live event, such as `explore\rotten_armor\`, which plays in every mission of that event.
 * Override folders follow the conditions of a Havoc run too, such as `explore\mutator_havoc_rotten_armor\`. A folder you already have for a circumstance, such as `explore\darkness_01\`, now also plays in a Havoc run with that condition, and `explore\havoc+darkness_01\` plays only there.
 
+### Changes
+
+* Songs that can continue stay open until the next loading screen at the latest, which uses more memory, about 2 to 7 MB for each song by its format. A FLAC or AAC song with a large cover image uses about twice its size on top of that. Before, at most 4 songs stayed open, for a minute each.
+
 ### Fixes
 
 * The mod still loads when a game update removes the text coloring that the tooltips in the mod options use. The tooltips then show without color. Before, no part of the mod would have loaded.
@@ -23,6 +27,7 @@ What changes for players in each release of Music Replacer. The format follows [
 * With Detailed Logging on, `diagnostic.log` says that a boss appeared before it says that the boss is near. Before, the two lines came the other way around.
 * A song that repeats keeps its right position, however many times it has repeated. Before, it drifted further off with each repeat, by up to a second for a FLAC file and by more for some MP3 files with a variable bit rate.
 * A looping song that stopped near its end now also starts over from its beginning when its situation comes back within a minute. Before, it continued in its last seconds, so its ending faded in and the loop brought its start in loud.
+* A song that continues where it stopped, such as when its situation comes back or after a pause, continues exactly there, however long it was away. Before, some songs continued seconds away after more than a minute, most of all FLAC files without a seek table, `.aac` files, and MP3 files with a variable bit rate.
 
 ## [1.6.0] - 2026-12-24
 

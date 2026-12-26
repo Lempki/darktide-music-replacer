@@ -560,6 +560,23 @@ describe("player.lua", function()
 		assert_equal(stream:seconds_to_next_pass(), 6)
 	end)
 
+	it("knows how long a song that does not loop has left once its last buffer is queued", function()
+		local Player, decoder, voice = load_player(6)
+		decoder.duration = 3
+		local stream = Player.open("a.mp3")
+		assert_equal(stream:seconds_to_next_pass(), nil)
+
+		voice:play(2)
+		for _ = 1, 4 do
+			stream:update(0.016)
+		end
+		voice:play(8)
+		for _ = 1, 8 do
+			stream:update(0.016)
+		end
+		assert_equal(stream:seconds_to_next_pass(), 6 - stream:position())
+	end)
+
 	it("loops once looping is turned on while it plays", function()
 		local Player, decoder, voice = load_player(1)
 		local stream = Player.open("a.mp3")

@@ -102,7 +102,22 @@ More urgent music is, for example, a boss during a horde or a last stand during 
 
 Every mission and hub visit starts with fresh songs, and a new song is picked once one ends on its own.
 
-A song that stopped in its last 10 seconds is not continued, unless it loops. A looping song starts over from its beginning instead when less than a second of it would be left after its fade-in. With a Fade Length above 3 seconds, a looping song that has not played from its start to its end yet still continues when it comes back within a minute with more than 4 seconds left.
+A song that stopped in its last 10 seconds is not continued, unless it loops. When Windows gives a song a wrong length, the 10 seconds go by that length. A looping song starts over from its beginning instead when less than a second of it would be left after its fade-in. With a Fade Length above 3 seconds, a looping song that has not played from its start to its end yet still continues with more than 4 seconds left.
+
+#### Memory
+
+The mod keeps a song open for as long as it can continue, so it continues exactly where it stopped. Each song kept open uses memory, and how much depends on its format:
+
+| Format | Memory per song |
+|---|---|
+| `.mp3`, `.flac`, `.wav`, and `.wma` | About 2 MB |
+| `.m4a` | 2 to 4 MB |
+| `.aac` | About 7 MB |
+| `.flac` with a cover image over 4 MB, or `.aac` with one over 2 KB | The same, plus about twice the song's size without the cover |
+
+* The memory is freed once the song can no longer continue, at the latest at the next loading screen.
+* At most 12 songs wait at once. Beyond that, the mod closes the one that has waited longest, and opens it again if it continues. Some songs then continue seconds away from where they stopped.
+* With Resume Songs off, only a song you paused is kept.
 
 ### Fade Length
 

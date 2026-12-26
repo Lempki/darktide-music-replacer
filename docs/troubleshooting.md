@@ -7,6 +7,7 @@ Find your problem in this list. If it is not here, or the fix does not help, see
   * [A notice says "No songs found"](#a-notice-says-no-songs-found).
   * [A notice says "Skipped 1 file", or a song never plays](#a-notice-says-skipped-1-file-or-a-song-never-plays).
   * [New or changed files are not picked up](#new-or-changed-files-are-not-picked-up).
+  * [Windows says a song's file is in use](#windows-says-a-songs-file-is-in-use).
   * [A situation plays the game's music although its folder has songs](#a-situation-plays-the-games-music-although-its-folder-has-songs).
   * [Cutscenes play the game's music](#cutscenes-play-the-games-music).
   * [Songs in `spectating` do not play](#songs-in-spectating-do-not-play).
@@ -49,6 +50,13 @@ Wait a moment first, since the mod lists the folders again 3 seconds after files
 
 * Your songs are on a drive where Windows cannot report changes, such as some network drives.
 * You deleted the whole `audio` folder and made it again while the game runs. The mod notices no changes in the new folder until then.
+
+### Windows says a song's file is in use
+
+* To replace the song, delete its old file or move it out of the folder first, and then add the new one.
+* To rename a folder, move its songs out first.
+
+Both work while the game runs. The mod keeps a song's file open while the song plays, and for as long as it [can continue](settings.md#memory). Windows lets you delete, move, and rename an open file, but not overwrite it, and not rename the folder it is in.
 
 ### A situation plays the game's music although its folder has songs
 

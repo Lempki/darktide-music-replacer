@@ -81,7 +81,8 @@ local function load_client(levels)
 	-- `refusal_failure`, when set, is the engine failure a refused voice records, as a dead engine's error code does.
 	-- `refuse_position` maps a path on disk to the position from which Windows refuses to open it, so the song starts over.
 	-- `durations` maps a path on disk to the length its decoder finds, which is 200 seconds for any other.
-	local player = { resets = 0, refuse = {}, refuse_voice = {}, refuse_position = {}, durations = {}, output = true, start_failed = false, engine_failure_reason = nil }
+	-- `resumable` lists the songs the mod can still resume, each with a file_path and a position.
+	local player = { resumable = {}, resets = 0, refuse = {}, refuse_voice = {}, refuse_position = {}, durations = {}, output = true, start_failed = false, engine_failure_reason = nil }
 
 	function player.available()
 		if not player.start_failed and not player.output then
@@ -133,6 +134,7 @@ local function load_client(levels)
 		disk_path = function(file_path) return "audio/" .. file_path end,
 		level_of = function(file_path) return levels and levels[file_path] or 1 end,
 		is_measured = function(file_path) return levels ~= nil and levels[file_path] ~= nil end,
+		resumable_songs = function() return player.resumable end,
 	})
 
 	return AudioClient, player, streams, sliders, lines
@@ -152,9 +154,10 @@ describe("audio_client.lua", function()
 		assert_equal(AudioClient.is_playing(), true)
 	end)
 
-	it("crossfades a real switch, parks the outgoing song once it has faded, and frees it after 60 seconds", function()
-		local AudioClient, _, streams = load_client()
-		AudioClient.play("hub/a.mp3", { fade_in = true })
+	it("crossfades a real switch, and parks the outgoing song once it has faded for as long as it can resume", function()
+		local AudioClient, player, streams = load_client()
+		player.resumable = { { file_path = "explore/a.mp3", position = 0 } }
+		AudioClient.play("explore/a.mp3", { fade_in = true })
 
 		AudioClient.play("combat/b.mp3", { fade_in = true })
 
@@ -166,22 +169,52 @@ describe("audio_client.lua", function()
 
 		AudioClient.update(1.1)
 		assert_equal(streams[1].paused, true)
+
+		AudioClient.update(3600)
 		assert_equal(streams[1].destroyed, false)
 
-		AudioClient.update(59)
-		assert_equal(streams[1].destroyed, false)
-		AudioClient.update(1.1)
+		player.resumable = {}
+		AudioClient.update(0.1)
 		assert_equal(streams[1].destroyed, true)
 		assert_equal(streams[2].destroyed, false)
 	end)
 
+	it("frees a song that cannot resume once it has faded out, and not before", function()
+		local AudioClient, _, streams = load_client()
+		AudioClient.play("hub/a.mp3", { fade_in = true })
+		AudioClient.play("combat/b.mp3", { fade_in = true })
+
+		AudioClient.update(1)
+		assert_equal(streams[1].destroyed, false)
+		AudioClient.update(1.1)
+		assert_equal(streams[1].destroyed, true)
+	end)
+
+	it("takes a parked song off its effects, which would run on for nothing, and puts it through its situation's own when it resumes", function()
+		local AudioClient, player, streams = load_client()
+		player.resumable = { { file_path = "explore/a.mp3", position = 0 } }
+		AudioClient.play("explore/a.mp3", { fade_in = true, effects = "2/reverb" })
+		AudioClient.play("combat/b.mp3", { fade_in = true })
+		AudioClient.update(1)
+		assert_equal(streams[1].effects, "2/reverb")
+		AudioClient.update(1.1)
+		assert_equal(streams[1].effects, nil)
+
+		player.resumable = {}
+		AudioClient.play("explore/a.mp3", { fade_in = true, start_position = 0, effects = "2/eq" })
+		assert_equal(streams[1].effects, "2/eq")
+	end)
+
 	it("continues a parked song where it faded out when the mod resumes it", function()
-		local AudioClient, _, streams, _, lines = load_client()
+		local AudioClient, player, streams, _, lines = load_client()
+		player.resumable = { { file_path = "explore/a.mp3", position = 93 } }
 		AudioClient.play("explore/a.mp3", { fade_in = true })
+		streams[1].current_position = 93
 		AudioClient.play("combat/b.mp3", { fade_in = true })
 		AudioClient.update(2.1)
 		streams[1].current_position = 95
 
+		player.resumable = {}
 		AudioClient.play("explore/a.mp3", { fade_in = true, start_position = 93 })
 
 		assert_equal(#streams, 2)
@@ -192,97 +225,139 @@ describe("audio_client.lua", function()
 		assert_equal(lines[#lines], "[player] continuing explore/a.mp3 from 95.0s, where it faded out")
 	end)
 
-	it("continues the newest parked copy of a song that was started over, not an older one", function()
-		local AudioClient, _, streams, _, lines = load_client()
+	it("continues the copy of a song that stopped where it resumes, and frees one it was started over from", function()
+		local AudioClient, player, streams, _, lines = load_client()
 		AudioClient.play("loading/a.mp3", { fade_in = true, loop = true })
 		streams[1].current_position = 23
 		AudioClient.play("loading/a.mp3", { fade_in = true, fade_seconds = 0.1, loop = true })
-		AudioClient.update(0.2)
 		streams[2].current_position = 2.5
 		AudioClient.stop(0.5)
+		player.resumable = { { file_path = "loading/a.mp3", position = 2.5 } }
 		AudioClient.update(0.6)
+		assert_equal(streams[1].destroyed, true)
+		assert_equal(streams[2].paused, true)
 
+		player.resumable = {}
 		AudioClient.play("loading/a.mp3", { fade_in = true, loop = true, start_position = 2.5 })
 
 		assert_equal(#streams, 2)
-		assert_equal(streams[2].paused, false)
-		assert_equal(streams[1].paused, true)
 		assert_equal(AudioClient.position(), 2.5)
 		assert_equal(lines[#lines], "[player] continuing loading/a.mp3 from 2.5s, where it faded out")
 	end)
 
+	it("keeps two copies of a file apart that two situations stopped at different places", function()
+		local AudioClient, player, streams = load_client()
+		player.resumable = { { file_path = "boss/a.mp3", position = 80 }, { file_path = "boss/a.mp3", position = 15 } }
+		AudioClient.play("boss/a.mp3", { fade_in = true })
+		streams[1].current_position = 80
+		AudioClient.play("horde/b.mp3", { fade_in = true })
+		AudioClient.play("boss/a.mp3", { fade_in = true })
+		streams[3].current_position = 15
+		AudioClient.play("event/c.mp3", { fade_in = true })
+		AudioClient.update(2.1)
+
+		table.remove(player.resumable, 1)
+		AudioClient.play("boss/a.mp3", { fade_in = true, start_position = 80 })
+		assert_equal(streams[1].paused, false)
+		assert_equal(streams[3].paused, true)
+
+		player.resumable = {}
+		AudioClient.play("boss/a.mp3", { fade_in = true, start_position = 15 })
+		assert_equal(streams[3].paused, false)
+		assert_equal(#streams, 4)
+	end)
+
+	it("leaves a copy that another situation still resumes alone, and opens the song again when its own copy is gone", function()
+		local AudioClient, player, streams = load_client()
+		player.resumable = { { file_path = "boss/a.mp3", position = 80 } }
+		AudioClient.play("boss/a.mp3", { fade_in = true })
+		streams[1].current_position = 80
+		AudioClient.play("event/c.mp3", { fade_in = true })
+		AudioClient.update(2.1)
+
+		AudioClient.play("boss/a.mp3", { fade_in = true, start_position = 15 })
+
+		assert_equal(#streams, 3)
+		assert_equal(streams[3].opts.start_position, 15)
+		assert_equal(streams[1].paused, true)
+	end)
+
 	it("tells what is left of a looping song by its real end while it is open, and by the library's length once it is not", function()
-		local AudioClient, _, streams = load_client()
+		local AudioClient, player, streams = load_client()
+		player.resumable = { { file_path = "explore/a.mp3", position = 250 } }
 		AudioClient.play("explore/a.mp3", { fade_in = true, loop = true })
+		streams[1].current_position = 250
 		AudioClient.play("combat/b.mp3", { fade_in = true })
 		AudioClient.update(2.1)
 
+		player.resumable = {}
 		assert_equal(AudioClient.seconds_left_on_resume("explore/a.mp3", 250, 212), nil)
 		streams[1].real_seconds_left = 53
 		assert_equal(AudioClient.seconds_left_on_resume("explore/a.mp3", 250, 212), 53)
 
-		AudioClient.update(60)
+		AudioClient.update(0.1)
 		assert_equal(streams[1].destroyed, true)
 		assert_equal(AudioClient.seconds_left_on_resume("explore/a.mp3", 200, 212), 12)
 		assert_equal(AudioClient.seconds_left_on_resume("explore/a.mp3", 200, nil), nil)
 	end)
 
-	it("starts a parked song over in a new stream once its open copy is dropped, which frees it at once", function()
-		local AudioClient, _, streams = load_client()
-		AudioClient.play("explore/a.mp3", { fade_in = true, loop = true })
+	it("takes back a parked song whose Repeat Song changed since, which then loops or ends as it says now", function()
+		for _, loops_now in ipairs({ true, false }) do
+			local AudioClient, player, streams = load_client()
+			player.resumable = { { file_path = "explore/a.mp3", position = 0 } }
+			AudioClient.play("explore/a.mp3", { fade_in = true, loop = not loops_now })
+			AudioClient.play("combat/b.mp3", { fade_in = true })
+			AudioClient.update(2.1)
+
+			player.resumable = {}
+			AudioClient.play("explore/a.mp3", { fade_in = true, start_position = 0, loop = loops_now, duration_seconds = 200 })
+
+			assert_equal(#streams, 2)
+			assert_equal(streams[1].loop, loops_now)
+			assert_equal(streams[1].paused, false)
+		end
+	end)
+
+	it("plays a song that resumes too close to its end to loop to that end", function()
+		local AudioClient, player, streams = load_client()
+		player.resumable = { { file_path = "explore/a.mp3", position = 0 } }
+		AudioClient.play("explore/a.mp3", { fade_in = true })
 		AudioClient.play("combat/b.mp3", { fade_in = true })
 		AudioClient.update(2.1)
+		streams[1].finishing = true
 
-		AudioClient.drop_resumable("explore/a.mp3")
-		AudioClient.play("explore/a.mp3", { fade_in = true, loop = true })
+		player.resumable = {}
+		AudioClient.play("explore/a.mp3", { fade_in = true, start_position = 0, loop = true })
+		streams[1].queued, streams[1].end_is_queued = 1.5, true
+		AudioClient.update(0.1)
 
-		assert_equal(streams[1].destroyed, true)
-		assert_equal(streams[2].destroyed, false)
-		assert_equal(#streams, 3)
-		assert_equal(AudioClient.position(), 0)
+		assert_equal(#streams, 2)
+		assert_deep_equal(streams[1].fades[#streams[1].fades], { 0, 1.5 })
 	end)
 
-	it("lets a dropped song that still fades out finish its fade, then frees it instead of parking it", function()
-		local AudioClient, _, streams = load_client()
-		AudioClient.play("explore/a.mp3", { fade_in = true, loop = true })
-		AudioClient.play("combat/b.mp3", { fade_in = true })
-		AudioClient.update(1)
-
-		AudioClient.drop_resumable("explore/a.mp3")
-		assert_equal(streams[1].destroyed, false)
-		AudioClient.play("explore/a.mp3", { fade_in = true, loop = true, start_position = 5 })
-		assert_equal(#streams, 3)
-
-		AudioClient.update(1.1)
-		assert_equal(streams[1].destroyed, true)
-	end)
-
-	it("does not take back a parked song whose loop setting differs, and opens it afresh instead", function()
-		local AudioClient, _, streams = load_client()
-		AudioClient.play("explore/a.mp3", { fade_in = true, loop = true })
-		AudioClient.play("combat/b.mp3", { fade_in = true })
-		AudioClient.update(2.1)
-
-		AudioClient.play("explore/a.mp3", { fade_in = true, start_position = 40, duration_seconds = 200 })
-
-		assert_equal(#streams, 3)
-		assert_equal(streams[3].opts.loop, false)
-		assert_equal(streams[3].opts.start_position, 40)
-	end)
-
-	it("keeps at most 4 parked songs, freeing the oldest first", function()
-		local AudioClient, _, streams = load_client()
-
-		for index = 1, 7 do
+	it("keeps at most 12 parked songs, and logs each one it closes, the oldest first", function()
+		local AudioClient, player, streams, _, lines = load_client()
+		for index = 1, 15 do
+			player.resumable[index] = { file_path = "explore/" .. index .. ".mp3", position = 0 }
 			AudioClient.play("explore/" .. index .. ".mp3", { fade_in = true })
 			AudioClient.update(2.1)
 		end
 
-		local destroyed = {}
 		for index, stream in ipairs(streams) do
-			destroyed[index] = stream.destroyed
+			assert_equal(stream.destroyed, index <= 2)
 		end
-		assert_deep_equal(destroyed, { true, true, false, false, false, false, false })
+		assert_equal(lines[#lines],
+			"[player] closing explore/2.mp3, since more than 12 songs are kept open, so it is opened again when it continues")
+	end)
+
+	it("reports a song's length by its real end once that is queued, and by its decoder until then", function()
+		local AudioClient, _, streams = load_client()
+		AudioClient.play("explore/a.mp3", { fade_in = true, duration_seconds = 200 })
+		streams[1].current_position, streams[1].queued = 250, 4
+		assert_equal(AudioClient.duration(), 200)
+
+		streams[1].current_position, streams[1].queued, streams[1].end_is_queued = 300, 3, true
+		assert_equal(AudioClient.duration(), 303)
 	end)
 
 	it("treats a song that stops for its own reasons as a file that could not be played, without rebuilding", function()
@@ -330,7 +405,7 @@ describe("audio_client.lua", function()
 
 		assert_equal(#streams, 3)
 		assert_equal(streams[3].path, "audio/horde/a.mp3")
-		assert_equal(streams[1].paused, true)
+		assert_equal(streams[1].destroyed, true)
 	end)
 
 	it("starts a continuation at full level after freeing the track that ended", function()
@@ -752,7 +827,7 @@ describe("audio_client.lua", function()
 		assert_deep_equal(streams[1].fades[#streams[1].fades], { 0, 0.5 })
 
 		AudioClient.update(0.6)
-		assert_equal(streams[1].paused, true)
+		assert_equal(streams[1].destroyed, true)
 	end)
 
 	it("rebuilds the engine after a failure and resumes the song where it was", function()
@@ -1000,12 +1075,14 @@ describe("audio_client.lua", function()
 	end)
 
 	it("does not take back a parked song that has ended or failed", function()
-		local AudioClient, _, streams = load_client()
+		local AudioClient, player, streams = load_client()
+		player.resumable = { { file_path = "explore/a.mp3", position = 0 } }
 		AudioClient.play("explore/a.mp3", { fade_in = true })
 		AudioClient.play("combat/b.mp3", { fade_in = true })
 		AudioClient.update(2.1)
 		streams[1].failed = "lost"
 
+		player.resumable = {}
 		AudioClient.play("explore/a.mp3", { fade_in = true, start_position = 93 })
 
 		assert_equal(#streams, 3)
@@ -1072,7 +1149,8 @@ describe("audio_client.lua fades for the debug overlay", function()
 	end)
 
 	it("reports nothing once the fades are over, and leaves out the parked song", function()
-		local AudioClient = load_client()
+		local AudioClient, player, streams = load_client()
+		player.resumable = { { file_path = "hub/a.mp3", position = 0 } }
 		AudioClient.play("hub/a.mp3", { fade_in = true })
 		AudioClient.play("hub/b.mp3", { fade_in = true })
 		for _ = 1, 30 do
@@ -1081,6 +1159,7 @@ describe("audio_client.lua fades for the debug overlay", function()
 
 		local fading_in, fading_out = AudioClient.fades()
 
+		assert_equal(streams[1].paused, true)
 		assert_equal(fading_in, nil)
 		assert_equal(fading_out, nil)
 	end)
@@ -1378,7 +1457,8 @@ describe("audio_client.lua volume", function()
 
 	it("gives a parked song that continues the level it has by then, and reports it as measured", function()
 		local levels = {}
-		local AudioClient, _, streams, sliders = load_client(levels)
+		local AudioClient, player, streams, sliders = load_client(levels)
+		player.resumable = { { file_path = "explore/a.mp3", position = 0 } }
 		sliders.option_master_slider = 100
 		sliders.options_music_slider = 100
 		AudioClient.play("explore/a.mp3", { fade_in = true })
@@ -1386,6 +1466,7 @@ describe("audio_client.lua volume", function()
 		AudioClient.update(2.1)
 
 		levels["explore/a.mp3"] = 0.5
+		player.resumable = {}
 		AudioClient.play("explore/a.mp3", { fade_in = true, start_position = 93 })
 
 		local _, _, level, measured = AudioClient.levels()

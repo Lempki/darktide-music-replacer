@@ -90,7 +90,9 @@ local gave_up = {} -- folder -> true once that folder stopped retrying.
 local emptied = {}
 
 -- The custom track AudioClient was last asked to play, so a context change can remember where it stopped.
-local playing_track = nil -- Its fields are context_name, file_path, duration, is_only_file, and position, its last known position.
+-- Its fields are context_name, file_path, duration, is_only_file, and position, its last known position.
+-- While it is paused, song_length holds the length AudioClient knew for it.
+local playing_track = nil
 
 -- True while the Pause / Resume key holds the song in playing_track, at its `position`.
 -- AudioClient has stopped it, but the game's music stays silenced, so the situation is quiet until the song resumes.
@@ -475,12 +477,12 @@ local function remember_playing_track(next_context_name)
 		return
 	end
 
-	-- AudioClient no longer holds a paused song, so it is remembered where it was paused.
-	local stopped_at
+	-- AudioClient no longer plays a paused song, so it is remembered where it was paused.
+	local stopped_at, song_length
 	if paused then
-		stopped_at = playing_track.position
+		stopped_at, song_length = playing_track.position, playing_track.song_length
 	elseif AudioClient.is_playing() then
-		stopped_at = AudioClient.position()
+		stopped_at, song_length = AudioClient.position(), AudioClient.duration() or playing_track.duration
 	elseif marker_pick() then
 		-- A marker's pick has no position, so only the pick is kept, and the situation plays it again.
 		stopped_at = 0
@@ -489,7 +491,7 @@ local function remember_playing_track(next_context_name)
 	end
 
 	local position = ResumePoints.remember(playing_track.context_name, playing_track.file_path,
-		stopped_at, playing_track.duration, loops(playing_track.is_only_file, playing_track.context_name), next_context_name)
+		stopped_at, song_length, loops(playing_track.is_only_file, playing_track.context_name), next_context_name)
 
 	if position then
 		log(string.format("[resume] %s: remembering %s at %.1fs", playing_track.context_name, playing_track.file_path, position))
@@ -499,21 +501,47 @@ end
 -- Keeps where the song playing now stopped, for its folder, as the situation switches to another of its folders.
 -- So a situation that moves back and forth between folders, as Rolling Steel's stages do, continues each folder's song.
 local function remember_folder_song()
-	local stopped_at
+	local stopped_at, song_length
 	if marker_pick() then
 		stopped_at = 0
 	elseif playing_track and AudioClient.is_playing() then
-		stopped_at = AudioClient.position()
+		stopped_at, song_length = AudioClient.position(), AudioClient.duration() or playing_track.duration
 	else
 		return
 	end
 
 	local position = ResumePoints.remember_folder(current_folder, playing_track.file_path,
-		stopped_at, playing_track.duration, loops(playing_track.is_only_file, playing_track.context_name))
+		stopped_at, song_length, loops(playing_track.is_only_file, playing_track.context_name))
 
 	if position then
 		log(string.format("[resume] %s: remembering %s at %.1fs for the %s folder", current_context, playing_track.file_path, position, current_folder))
 	end
+end
+
+-- The songs that can still continue where they stopped, which AudioClient keeps open: the remembered ones and the paused one.
+local function resumable_songs()
+	local songs = ResumePoints.all()
+	if paused then
+		songs[#songs + 1] = { file_path = playing_track.file_path, position = playing_track.position }
+	end
+	return songs
+end
+
+local listed_stamps = {} -- file_path -> its stamp at the last listing.
+
+-- Forgets the remembered songs whose files a listing no longer finds or finds replaced, so none stays open or continues an old file.
+-- Takes a listing from Library.on_listed: every file as { file_path, stamp }. A marker is not in it, so it has no stamp.
+local function forget_changed_songs(entries)
+	local previous_stamps = listed_stamps
+	listed_stamps = {}
+	for _, entry in ipairs(entries) do
+		listed_stamps[entry.file_path] = entry.stamp
+	end
+
+	ResumePoints.keep_only(function(file_path)
+		local folder = file_path:match("^(.*)/[^/]+$")
+		return Library.find_file(folder, file_path) ~= nil and listed_stamps[file_path] == previous_stamps[file_path]
+	end)
 end
 
 -- The folders under `main_folder` that `context_name` can play from, in order.
@@ -888,10 +916,15 @@ play_context = function(context_name, is_new_context)
 		local fade_seconds = situation_fade_seconds(context_name) or mod:get("fade_seconds")
 		local seconds_left = song_seconds_left / speed_for(context_name)
 		if seconds_left < fade_seconds + LOOP_RESUME_MARGIN_SECONDS then
-			log(string.format("[resume] %s: %s has %.1fs left, so it starts over instead of fading in over its ending",
-				context_name, file_path, seconds_left))
+			-- Only a song that has to be opened again goes by the length Windows gives, which it can be past.
+			if seconds_left < 0 then
+				log(string.format("[resume] %s: %s stopped at %.1fs, past the %.1fs Windows gives it, so it cannot be opened there and starts over",
+					context_name, file_path, start_position, duration))
+			else
+				log(string.format("[resume] %s: %s has %.1fs left, so it starts over instead of fading in over its ending",
+					context_name, file_path, seconds_left))
+			end
 			track.start_position = nil
-			AudioClient.drop_resumable(file_path)
 		end
 	end
 
@@ -1297,6 +1330,7 @@ mod.pause_song = function()
 
 	log(string.format("[control] %s: pause", current_context))
 	playing_track.position = AudioClient.position()
+	playing_track.song_length = AudioClient.duration() or playing_track.duration
 	AudioClient.stop(mod:get("key_fade_seconds"))
 	paused = true
 	context_status = PAUSED_STATUS
@@ -1325,6 +1359,7 @@ local function remove_playing_song()
 	local file_path = playing_track.file_path
 	RemovedSongs.add(file_path)
 	Library.remove_file(file_path)
+	ResumePoints.keep_only(function(kept_path) return kept_path ~= file_path end)
 	Loudness.forget(file_path)
 	log(string.format("[control] %s: removed %s from rotation", current_context, file_path))
 	local label = folder_label()
@@ -1571,11 +1606,11 @@ local function overlay_snapshot()
 	local volume, lowered_level, song_level, song_measured = AudioClient.levels()
 	local song = (AudioClient.is_playing() or paused) and playing_track and playing_track.file_path or nil
 
-	-- AudioClient no longer holds a paused song, so its length comes from the library.
+	-- AudioClient no longer plays a paused song, so its length is the one it had when it was paused.
 	-- Its level is the one it resumes at, since a resume sets the level again.
 	local duration = AudioClient.duration()
 	if paused then
-		duration = playing_track.duration
+		duration = playing_track.song_length
 		song_level = Loudness.level(playing_track.file_path)
 		song_measured = Loudness.is_measured(playing_track.file_path)
 	end
@@ -1999,13 +2034,15 @@ mod.on_all_mods_loaded = function()
 	})
 	Loudness.set_enabled(mod:get("normalize_loudness"))
 	Library.on_listed(Loudness.set_files)
+	Library.on_listed(forget_changed_songs)
 	-- Whether a context borrows its fallback's folders, and so its choice, depends on the files, so a new listing resolves again.
 	Library.on_listed(function()
 		Context.refresh(mod)
 	end)
 	Library.on_checked(Messages.show_listing_checked)
 	Loudness.on_measured(Messages.show_songs_measured)
-	AudioClient.init(log, { player = Player, disk_path = Library.disk_path, level_of = Loudness.level, is_measured = Loudness.is_measured })
+	AudioClient.init(log, { player = Player, disk_path = Library.disk_path, level_of = Loudness.level, is_measured = Loudness.is_measured,
+		resumable_songs = resumable_songs })
 	AudioClient.set_volume(custom_volume())
 	AudioClient.set_fade_seconds(mod:get("fade_seconds"))
 	for profile = GLOBAL_PROFILE, PROFILE_COUNT do
@@ -2314,8 +2351,15 @@ mod.update = function(dt)
 	end
 end
 
--- DMF calls this for every state of the game.
+-- The game's state for a loading screen.
+local LOADING_STATE = "StateLoading"
+
+-- DMF calls this for every state of the game, with the mod turned off too.
 mod.on_game_state_changed = function(status, state_name)
+	-- DMF disables the hooks while the mod is off, so ResumePoints misses the loading screens then, and the songs would stay open for good.
+	if status == "enter" and state_name == LOADING_STATE then
+		ResumePoints.forget_all()
+	end
 	if status == "enter" and state_name == GameCheck.LEVEL_STATE then
 		GameCheck.check_level()
 	end

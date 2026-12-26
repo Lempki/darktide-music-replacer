@@ -74,6 +74,42 @@ describe("resume_points.lua", function()
 		assert_equal(ResumePoints.remember("combat", "combat/only.mp3", 230, 211, true), 230)
 	end)
 
+	it("keeps a song's position past the length Windows gives, since that length is wrong and tells nothing about its end", function()
+		local ResumePoints = load_resume_points()
+
+		assert_equal(ResumePoints.remember("explore", "explore/a.mp3", 250, 212, false), 250)
+		assert_equal(ResumePoints.remember("explore", "explore/a.mp3", 212, 212, false), nil)
+	end)
+
+	it("lists every song that can still continue, until it is taken or forgotten", function()
+		local ResumePoints = load_resume_points()
+		ResumePoints.enter("explore")
+		ResumePoints.remember("explore", "explore/a.mp3", 30, 200, false)
+		ResumePoints.remember_folder("explore/havoc", "explore/havoc/b.mp3", 40, 200, false)
+
+		assert_deep_equal(ResumePoints.all(), {
+			{ file_path = "explore/a.mp3", position = 30 },
+			{ file_path = "explore/havoc/b.mp3", position = 40 },
+		})
+
+		ResumePoints.take("explore")
+		assert_deep_equal(ResumePoints.all(), { { file_path = "explore/havoc/b.mp3", position = 40 } })
+		ResumePoints.on_state_change("music_game_state", "loading")
+		assert_deep_equal(ResumePoints.all(), {})
+	end)
+
+	it("forgets the songs whose files are gone, and keeps the others", function()
+		local ResumePoints = load_resume_points()
+		ResumePoints.enter("explore")
+		ResumePoints.remember("explore", "explore/a.mp3", 30, 200, false)
+		ResumePoints.remember("combat", "combat/b.mp3", 40, 200, false)
+		ResumePoints.remember_folder("explore/havoc", "explore/havoc/c.mp3", 50, 200, false)
+
+		ResumePoints.keep_only(function(file_path) return file_path == "combat/b.mp3" end)
+
+		assert_deep_equal(ResumePoints.all(), { { file_path = "combat/b.mp3", position = 40 } })
+	end)
+
 	it("keeps a looping song's position in its last seconds, since it has no end", function()
 		local ResumePoints = load_resume_points()
 

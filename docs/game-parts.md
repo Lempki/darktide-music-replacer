@@ -126,6 +126,7 @@ Noticed by says what reports a missing part:
 | `foundation/managers/unit_spawner/unit_spawner_manager.lua` | `game_object_id`, `unit` | Log | Boss Near never plays, and enemies near you never start Combat. |
 | `foundation/utilities/script_unit.lua` | `has_extension` | Log | Boss Near never plays, and disables never start Combat. |
 | `game_states/game/gameplay_sub_states/gameplay_state_run.lua` | `GameplayStateRun` | Message | The check for missing parts runs as the first level ends instead. |
+| `game_states/game/state_loading.lua` | `StateLoading` | Nothing | Songs that can continue stay open through loading screens while the mod is turned off. |
 | `managers/multiplayer/game_session_manager.lua` | `game_session` | Log | Boss Near never plays, and enemies near you never start Combat. |
 | `managers/player/human_player.lua` | `player_unit` | Nothing | Disables never start Combat, and nothing near you is read while the camera follows no player. |
 | `managers/player/human_player.lua` | `is_human_controlled` | Log | Spectating never plays for a teammate, and bosses are not read while one targets a teammate. |

@@ -82,9 +82,27 @@ local function new_library(files)
 	end
 	function library.folder() return AUDIO_FOLDER end
 
+	-- An entry's `size` stands for its stamp too. Like the real listing, it leaves the markers out.
+	function library.report_listing()
+		local entries = {}
+		for folder_key in pairs(library.files) do
+			for _, entry in ipairs(listed(folder_key)) do
+				if not library.marker(entry.name) then
+					entries[#entries + 1] = { file_path = folder_key .. "/" .. entry.name, stamp = tostring(entry.size or 1) }
+				end
+			end
+		end
+		for _, listener in ipairs(library.listed_listeners) do
+			listener(entries)
+		end
+	end
+
 	function library.update()
 		local rescanned = library.rescan_requested
 		library.rescan_requested = false
+		if rescanned then
+			library.report_listing()
+		end
 		return rescanned
 	end
 
@@ -147,7 +165,8 @@ end
 local function new_audio_client()
 	local client = { plays = {}, stops = 0, available = true, position = 0, elapsed = 0, current = nil, shut_down = false, volume = nil, lowered_target = nil }
 
-	function client.init() end
+	-- `options` keeps what the mod gave it, so a spec can ask which songs can still resume.
+	function client.init(_, options) client.options = options end
 	function client.error() return "no audio output" end
 	function client.can_retry() return false end
 	function client.update() end
@@ -167,20 +186,21 @@ local function new_audio_client()
 	function module.elapsed() return client.elapsed end
 	function module.position() return client.position end
 	-- `open_seconds_left` stands for a song still open, as what is left of it, or false when that is not known.
-	-- `dropped` lists the songs whose open copy was let go of.
-	client.dropped = {}
 	function module.seconds_left_on_resume(_, position, duration)
 		if client.open_seconds_left ~= nil then
 			return client.open_seconds_left or nil
 		end
 		return duration and duration - position
 	end
-	function module.drop_resumable(file_path) client.dropped[#client.dropped + 1] = file_path end
 	function module.fades() return client.fading_in, client.fading_out end
 
 	function module.play(file_path, opts)
 		if not client.available then
 			return false
+		end
+		-- The real client leaves a listed song's open copy alone, so a song that resumes has to be off the list by then.
+		for _, song in ipairs(opts.start_position and client.options.resumable_songs() or {}) do
+			assert(song.file_path ~= file_path or song.position ~= opts.start_position, file_path .. " is still listed as it resumes")
 		end
 		client.current = { file_path = file_path, opts = opts }
 		client.plays[#client.plays + 1] = client.current
@@ -244,11 +264,12 @@ local function new_audio_client()
 		client.stop_seconds = seconds
 	end
 
+	-- `song_length` is the length the song playing now is found to have, in place of the one the library gave.
 	function module.duration()
 		if not client.current then
 			return client.finished_duration
 		end
-		return client.current.opts.duration_seconds
+		return client.song_length or client.current.opts.duration_seconds
 	end
 
 	function module.levels()

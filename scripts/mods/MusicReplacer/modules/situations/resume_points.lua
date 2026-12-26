@@ -70,6 +70,28 @@ function ResumePoints.forget_all()
 	folder_points = {}
 end
 
+-- Forgets the songs for which `is_kept(file_path)` is false, as after their files were removed, since they cannot continue.
+function ResumePoints.keep_only(is_kept)
+	for _, kept in ipairs({ points, folder_points }) do
+		for key, point in pairs(kept) do
+			if not is_kept(point.file_path) then
+				kept[key] = nil
+			end
+		end
+	end
+end
+
+-- Every song that can still continue, each as a table with file_path and position.
+function ResumePoints.all()
+	local songs = {}
+	for _, kept in ipairs({ points, folder_points }) do
+		for _, point in pairs(kept) do
+			songs[#songs + 1] = point
+		end
+	end
+	return songs
+end
+
 -- Call on every context change, before take(), to forget the sequences that the new context ends.
 -- A new situation also forgets the songs of the folders the one before switched between.
 -- A menu is no new situation, so the folders' songs last through it.
@@ -97,9 +119,9 @@ end
 
 -- Returns the position to keep, or nil when the song is too close to its end.
 -- A looping song has no end to be close to, so its position is always kept.
--- It can be past `duration`, since the length Windows gives is too short for some files.
+-- A position past `duration` shows that the length Windows gives is too short, as for some files, so it tells nothing about the end.
 local function kept_position(position, duration, is_looping)
-	if not is_looping and duration and duration > 0 and position > duration - MIN_REMAINING_SECONDS then
+	if not is_looping and duration and position <= duration and position > duration - MIN_REMAINING_SECONDS then
 		return nil
 	end
 	return position
