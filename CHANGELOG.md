@@ -11,6 +11,10 @@ What changes for players in each release of Music Replacer. The format follows [
 * Override folders can be named after a whole live event, such as `explore\rotten_armor\`, which plays in every mission of that event.
 * Override folders follow the conditions of a Havoc run too, such as `explore\mutator_havoc_rotten_armor\`. A folder you already have for a circumstance, such as `explore\darkness_01\`, now also plays in a Havoc run with that condition, and `explore\havoc+darkness_01\` plays only there.
 
+### Fixes
+
+* The mod still loads when a game update removes the text coloring that the tooltips in the mod options use. The tooltips then show without color. Before, no part of the mod would have loaded.
+
 ## [1.6.0] - 2026-12-24
 
 ### Features

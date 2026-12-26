@@ -55,6 +55,10 @@ local version_line = string.format("version %s, build %s",
 mod:info("%s", version_line)
 log("[startup] " .. version_line)
 
+if mod.tooltip_color_error then
+	log("[startup] the tooltips in the mod options have no color: " .. mod.tooltip_color_error)
+end
+
 -- ###########################################################################
 -- Playback Orchestration
 -- ###########################################################################

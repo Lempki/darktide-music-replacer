@@ -372,6 +372,7 @@ end
 -- * `turned_off`: the mod starts turned off in the mod options, as DMF reports with on_disabled(true).
 -- * `audio_error`: Windows audio playback cannot start, for this reason.
 -- * `log_open_error`: diagnostic.log could not be opened, for this reason.
+-- * `tooltip_color_error`: the localization file could not color the tooltips, for this reason.
 -- * `missing`: what the game does not have, as FakeEngine.new() takes it.
 function MainHarness.new(options)
 	options = options or {}
@@ -464,6 +465,7 @@ function MainHarness.new(options)
 		on_screen_message = on_screen_message, lines = lines, settings = settings, audio_files = options.audio_files, boss_read = boss_read,
 		dialogue_read = dialogue_read, enemy_read = enemy_read, read_only_files = read_only_files }, MainHarness)
 
+	engine.mod.tooltip_color_error = options.tooltip_color_error
 	engine:load("MusicReplacer")
 	if options.turned_off then
 		harness.mod.on_disabled(true)

@@ -5,19 +5,30 @@ local FakeEngine = require("tests.helpers.fake_engine")
 
 local INPUT_UTILS = "scripts/managers/input/input_utils"
 
--- Loads the localization and the options, with the game's text coloring as a stand-in that leaves the text as it is.
-local function load_strings()
+-- Loads the localization and the options with `input_utils` and `color` as the game's text coloring, and returns the mod too.
+local function load_with_coloring(input_utils, color)
 	local engine = FakeEngine.new()
-	package.loaded[INPUT_UTILS] = { apply_color_to_input_text = function(text) return text end }
 	local saved_color = rawget(_G, "Color")
-	rawset(_G, "Color", { terminal_text_warning_light = function() return {} end })
+	package.loaded[INPUT_UTILS] = input_utils
+	rawset(_G, "Color", color)
 
-	local strings = engine:load("MusicReplacer_localization")
+	local ok, strings = pcall(engine.load, engine, "MusicReplacer_localization")
 	local data = engine:load("MusicReplacer_data")
 
 	rawset(_G, "Color", saved_color)
 	package.loaded[INPUT_UTILS] = nil
-	return strings, data
+	if not ok then
+		error(strings, 0)
+	end
+	return strings, data, engine.mod
+end
+
+-- The same, with a stand-in for the coloring that leaves the text as it is.
+local function load_strings()
+	return load_with_coloring(
+		{ apply_color_to_input_text = function(text) return text end },
+		{ terminal_text_warning_light = function() return {} end }
+	)
 end
 
 -- The strings the code looks up itself rather than through the options, each with how many values it is formatted with.
@@ -93,6 +104,54 @@ local function collect_names(widgets, names)
 	end
 	return names
 end
+
+describe("MusicReplacer_localization.lua without the game's text coloring", function()
+	local function mark(text) return "<" .. text .. ">" end
+	local input_utils = { apply_color_to_input_text = mark }
+	local color = { terminal_text_warning_light = function() return { 255, 1, 2, 3 } end }
+	-- The game's Color raises an error for a name it does not have.
+	local color_without_name = setmetatable({}, { __index = function(_, name) error("No color named " .. name) end })
+
+	-- DMF loads no part of the mod when this file fails, so each case has to give every string, as plain text.
+	local function assert_loads_plain(broken_input_utils, broken_color)
+		local plain_strings = load_strings()
+		local strings, _, mod = load_with_coloring(broken_input_utils, broken_color)
+
+		assert_deep_equal(strings, plain_strings)
+		assert_equal(type(mod.tooltip_color_error), "string")
+	end
+
+	it("colors the highlighted terms while the game has everything", function()
+		local strings, _, mod = load_with_coloring(input_utils, color)
+
+		assert_equal(strings.shuffle_tooltip.en:match("<Off>"), "<Off>")
+		assert_equal(mod.tooltip_color_error, nil)
+	end)
+
+	it("loads with plain tooltips when input_utils.lua is gone", function()
+		assert_loads_plain(nil, color)
+	end)
+
+	it("loads with plain tooltips when apply_color_to_input_text is gone", function()
+		assert_loads_plain({}, color)
+	end)
+
+	it("loads with plain tooltips when apply_color_to_input_text fails", function()
+		assert_loads_plain({ apply_color_to_input_text = function() error("changed") end }, color)
+	end)
+
+	it("loads with plain tooltips when apply_color_to_input_text returns no text", function()
+		assert_loads_plain({ apply_color_to_input_text = function() end }, color)
+	end)
+
+	it("loads with plain tooltips when terminal_text_warning_light is gone", function()
+		assert_loads_plain(input_utils, color_without_name)
+	end)
+
+	it("loads with plain tooltips when Color is gone", function()
+		assert_loads_plain(input_utils, nil)
+	end)
+end)
 
 describe("MusicReplacer_localization.lua", function()
 	it("formats every string the way DMF does without an error", function()

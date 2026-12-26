@@ -1366,6 +1366,20 @@ describe("MusicReplacer.lua evening out loudness", function()
 end)
 
 describe("MusicReplacer.lua loading", function()
+	it("logs why the tooltips have no color, and nothing about them otherwise", function()
+		local function color_lines(harness)
+			local found = {}
+			for _, line in ipairs(harness.lines) do
+				found[#found + 1] = line:match("^%[startup%] the tooltips .+$")
+			end
+			return found
+		end
+
+		assert_deep_equal(color_lines(MainHarness.new()), {})
+		assert_deep_equal(color_lines(MainHarness.new({ tooltip_color_error = "input_utils.lua:1: gone" })),
+			{ "[startup] the tooltips in the mod options have no color: input_utils.lua:1: gone" })
+	end)
+
 	local FILES = {
 		hub = { { name = "h.mp3", duration = 300 } },
 		loading = { { name = "l1.mp3", duration = 300 } },

@@ -1,9 +1,27 @@
-local InputUtils = require("scripts/managers/input/input_utils")
+local mod = get_mod("MusicReplacer")
 
--- The choices, the values, and the names of other settings in the tooltips, in the color the game itself uses for highlighted terms.
+-- Returns `text` in the color the game itself uses for highlighted terms, and raises an error when the game no longer has what that takes.
+local function color_as_game_does(text)
+	local InputUtils = require("scripts/managers/input/input_utils")
+	local colored = InputUtils.apply_color_to_input_text(text, Color.terminal_text_warning_light(255, true))
+	if type(colored) ~= "string" then
+		error("apply_color_to_input_text returned no text")
+	end
+	return colored
+end
+
+-- DMF loads no part of the mod when this file fails, so a change in the game's files costs only the color of the tooltips.
+-- The mod's own log is not open yet, so MusicReplacer.lua logs the reason.
+local can_color, color_error = pcall(color_as_game_does, "")
+mod.tooltip_color_error = not can_color and tostring(color_error) or nil
+
+-- The choices, the values, and the names of other settings in the tooltips.
 -- Situations and groups stay plain, except where a situation is itself a choice.
 local function highlight(text)
-	return InputUtils.apply_color_to_input_text(text, Color.terminal_text_warning_light(255, true))
+	if can_color then
+		return color_as_game_does(text)
+	end
+	return text
 end
 
 -- Each tooltip says what its setting does, then gives the notes that matter in a second paragraph.
