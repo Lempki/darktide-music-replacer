@@ -1995,7 +1995,7 @@ end
 
 mod.on_all_mods_loaded = function()
 	SongFile.init(NativeFfi)
-	MediaDecoder.init(NativeFfi, SongFile)
+	MediaDecoder.init(NativeFfi, SongFile, log)
 	AudioFolders.init(NativeFfi, MediaDecoder)
 	-- Vortex leaves out the archive's empty folders, so after an install the audio folder is missing, and the files below need it.
 	if AudioFolders.available() then

@@ -38,11 +38,14 @@ typedef struct {
 -- A seek lands at the start of the chunk before the one the asked position is in, as Media Foundation lands at or before it.
 -- A seek past the file's length is refused, as Media Foundation refuses one.
 -- With `windows.refuses` set, no file opens by its path. `windows.calls` lists what the decoder tried.
+-- With `windows.no_memory` set, no memory can be allocated, and with `windows.sample_error`, no sample hands over its audio.
+-- `windows.lines` lists what the decoder logged.
 -- `windows.has_cover` lets the stand-in for song_file.lua hand over a song, and `windows.reason` is why it cannot.
 local function load_decoder(seconds, windows)
 	declare(NATIVE_TYPES)
 	windows = windows or {}
 	windows.calls = {}
+	windows.lines = {}
 	local function note(call)
 		windows.calls[#windows.calls + 1] = call
 	end
@@ -80,7 +83,7 @@ local function load_decoder(seconds, windows)
 			end,
 			[4] = succeed,
 		})
-		return new_object({ [41] = function(out) out[0] = buffer return 0 end }) -- IMFSample::ConvertToContiguousBuffer
+		return new_object({ [41] = function(out) out[0] = buffer return windows.sample_error or 0 end }) -- IMFSample::ConvertToContiguousBuffer
 	end
 
 	-- IMFSourceReader::ReadSample, which brings the chunk at `next_frame` with its time stamp.
@@ -183,6 +186,9 @@ local function load_decoder(seconds, windows)
 		end,
 		method = function() return read_sample end,
 		alloc = function(bytes)
+			if windows.no_memory then
+				return nil
+			end
 			local memory = ffi.new("uint8_t[?]", bytes)
 			anchors[#anchors + 1] = memory
 			return memory
@@ -208,7 +214,7 @@ local function load_decoder(seconds, windows)
 			end
 			return nil, windows.reason
 		end,
-	})
+	}, function(line) windows.lines[#windows.lines + 1] = line end)
 	return MediaDecoder
 end
 
@@ -321,5 +327,55 @@ describe("media_decoder.lua", function()
 			"opening the file failed with -1, since it is an Ogg file", "opening the file failed with -1, since it is an Ogg file",
 			"opening the file failed with -1", "opening the file failed with -1",
 		})
+	end)
+
+	it("leaves out a piece Windows gave no memory for, reads on after it, and logs only the first", function()
+		local windows = { no_memory = true }
+		local MediaDecoder = load_decoder(1, windows)
+		local decoder = MediaDecoder.open("a.mp3")
+
+		assert_deep_equal({ read_frames(decoder, 50) }, { 100, 100 })
+		assert_deep_equal({ read_frames(decoder, 50) }, { 200, 100 })
+		MediaDecoder.open("b.mp3")
+
+		assert_equal(decoder:read_failure(), nil)
+		assert_deep_equal(windows.lines, {
+			"[decoder] Windows gave no memory for 100.0 ms of audio (0.2 KB), so that piece of a.mp3 is left out. "
+				.. "A song that plays skips ahead there. Further pieces left out are not logged.",
+		})
+	end)
+
+	it("logs a piece Windows could not hand over", function()
+		local windows = {}
+		local decoder = load_decoder(1, windows).open("a.mp3")
+		windows.sample_error = -7
+
+		assert_deep_equal({ read_frames(decoder, 150) }, { 0, 200 })
+
+		assert_deep_equal(windows.lines, {
+			"[decoder] Windows could not hand over decoded audio (-7), so that piece of a.mp3 is left out. "
+				.. "A song that plays skips ahead there. Further pieces left out are not logged.",
+		})
+	end)
+
+	it("logs no lost piece while it only reads a duration, and still logs the first one of a song that plays", function()
+		local windows = { no_memory = true }
+		local MediaDecoder = load_decoder(1, windows)
+
+		MediaDecoder.duration("a.mp3")
+		assert_deep_equal(windows.lines, {})
+
+		MediaDecoder.open("b.mp3")
+		assert_equal(#windows.lines, 1)
+		assert_equal(windows.lines[1]:find("b.mp3", 1, true) ~= nil, true)
+	end)
+
+	it("logs nothing while every piece is read", function()
+		local windows = {}
+		local decoder = load_decoder(1, windows).open("a.mp3")
+
+		read_frames(decoder, 1200)
+
+		assert_deep_equal(windows.lines, {})
 	end)
 end)

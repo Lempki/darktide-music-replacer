@@ -431,6 +431,7 @@ function MainHarness.new(options)
 	local on_screen_message = new_on_screen_message()
 	local lines = {}
 	local detail_lines = {} -- Those of `lines` that only Detailed Logging writes.
+	local decoder = {} -- `log` is the logger the decoder got.
 	local noop = function() end
 	-- The next read the bosses stand-in returns, which bosses() sets.
 	local boss_read = {}
@@ -493,7 +494,7 @@ function MainHarness.new(options)
 			},
 			native_ffi = {},
 			song_file = { init = noop },
-			media_decoder = { init = noop, shutdown = noop },
+			media_decoder = { init = function(_, _, logger) decoder.log = logger end, shutdown = noop },
 			audio_folders = {
 				init = noop,
 				available = function() return true end,
@@ -507,7 +508,7 @@ function MainHarness.new(options)
 	local harness = setmetatable({ engine = engine, mod = engine.mod, library = library, client = client, loudness = loudness, overlay = overlay,
 		on_screen_message = on_screen_message, lines = lines, settings = settings, audio_files = options.audio_files, boss_read = boss_read,
 		dialogue_read = dialogue_read, enemy_read = enemy_read, read_only_files = read_only_files,
-		boss_kinds = engine:load("modules/situations/boss_kinds"), detail_lines = detail_lines }, MainHarness)
+		boss_kinds = engine:load("modules/situations/boss_kinds"), detail_lines = detail_lines, decoder = decoder }, MainHarness)
 
 	if options.real_dialogue then
 		engine.modules.dialogue = nil

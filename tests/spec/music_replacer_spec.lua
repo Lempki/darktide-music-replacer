@@ -6014,4 +6014,13 @@ describe("MusicReplacer.lua settings.txt in game", function()
 
 		assert_equal(harness.settings.custom_music_volume, 80)
 	end)
+
+	it("writes the decoder's log lines with Detailed Logging off too", function()
+		local harness = MainHarness.new()
+
+		harness.decoder.log("[decoder] a line")
+
+		assert_equal(harness.lines[#harness.lines], "[decoder] a line")
+		assert_equal(harness.detail_lines[#harness.detail_lines] == "[decoder] a line", false)
+	end)
 end)

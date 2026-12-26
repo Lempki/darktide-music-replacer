@@ -65,15 +65,19 @@ local guids = {}
 -- A refusal takes Windows tens of milliseconds and leaves two handles open each time, so such a file is not tried again.
 local plays_from_memory = {}
 local init_error = nil
+local log = function() end
+local is_lost_piece_logged = false
 
 local function call(object, method, ...)
 	return NativeFfi.call(object, method[1], method[2], ...)
 end
 
 -- `native_ffi` is a loaded native_ffi.lua, and `song_file` an initialized song_file.lua.
-function MediaDecoder.init(native_ffi, song_file)
+-- `logger`, if given, receives the decoder's log lines.
+function MediaDecoder.init(native_ffi, song_file, logger)
 	NativeFfi = native_ffi
 	SongFile = song_file
+	log = logger or log
 	ffi = native_ffi and native_ffi.ffi
 end
 
@@ -301,6 +305,8 @@ local function open_decoder(path, max_flac_bytes)
 	end
 
 	local decoder = setmetatable({
+		path = path,
+		only_reads_duration = max_flac_bytes ~= nil, -- Nothing it decodes is ever used.
 		reader = reader,
 		-- Read many times a second, so it is fetched from the reader once.
 		read_sample = NativeFfi.method(reader, READ_SAMPLE[1], READ_SAMPLE[2]),
@@ -347,6 +353,17 @@ function MediaDecoder.duration(path)
 	return duration
 end
 
+-- Logs that a piece of the song is lost, with `reason` as the sentence's start.
+-- Only the first one is logged, since a PC short of memory can lose every piece from there on.
+local function log_lost_piece(self, reason)
+	if is_lost_piece_logged or self.only_reads_duration then
+		return
+	end
+	is_lost_piece_logged = true
+	log(string.format("[decoder] %s, so that piece of %s is left out. A song that plays skips ahead there. Further pieces left out are not logged.",
+		reason, self.path))
+end
+
 -- Keeps the bytes of a decoded chunk that did not fit, growing the carry buffer when a chunk is larger than any before.
 local function keep_rest(self, source, bytes)
 	if bytes > self.carry_capacity then
@@ -355,6 +372,8 @@ local function keep_rest(self, source, bytes)
 		self.carry_capacity = self.carry and bytes or 0
 		if not self.carry then
 			self.carry_bytes = 0
+			log_lost_piece(self, string.format("Windows gave no memory for %.1f ms of audio (%.1f KB)",
+				bytes / self.format.nAvgBytesPerSec * 1000, bytes / 1024))
 			return
 		end
 	end
@@ -450,9 +469,11 @@ end
 local function take_sample(self, sample, target, room)
 	local count = 0
 
-	if NativeFfi.succeeded(call(sample, CONVERT_TO_CONTIGUOUS_BUFFER, self.out)) then
+	local hresult = call(sample, CONVERT_TO_CONTIGUOUS_BUFFER, self.out)
+	if NativeFfi.succeeded(hresult) then
 		local buffer = self.out[0]
-		if NativeFfi.succeeded(call(buffer, LOCK, self.data, nil, self.length)) then
+		hresult = call(buffer, LOCK, self.data, nil, self.length)
+		if NativeFfi.succeeded(hresult) then
 			local length = self.length[0]
 			local skipped = 0
 			if self.seek_target then
@@ -475,6 +496,11 @@ local function take_sample(self, sample, target, room)
 		NativeFfi.release(buffer)
 	end
 	NativeFfi.release(sample)
+
+	-- Joining a sample's parts into one buffer takes memory too, so this fails when Windows has none.
+	if not NativeFfi.succeeded(hresult) then
+		log_lost_piece(self, "Windows could not hand over decoded audio (" .. NativeFfi.hex(hresult) .. ")")
+	end
 
 	return count
 end

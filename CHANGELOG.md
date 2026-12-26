@@ -32,6 +32,7 @@ What changes for players in each release of Music Replacer. The format follows [
 * Each override folder continues its own song when its situation comes back. Before, a song started over when another folder of the same situation had played first, such as the `menu` folder's song after a menu with a folder of its own.
 * Songs continue exactly where they stopped after your audio output was lost, such as when you unplug your headset. So do paused songs and songs that wait for their situation. Before, some continued seconds away.
 * The mod gives up on an audio device that keeps failing, and the game's music plays, also when your music had played for a while before. Before, it restarted its audio again and again.
+* `diagnostic.log` now says when Windows has no memory for a piece of a song, which makes the song skip ahead, or for measuring a song's loudness. Before, the first was not logged at all, and the second only with Detailed Logging on.
 
 ## [1.6.0] - 2026-12-24
 

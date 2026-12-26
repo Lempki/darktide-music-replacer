@@ -103,6 +103,7 @@ It calls both from Lua through LuaJIT's ffi, which the mod loader exposes as `Mo
 ### Decoding and streaming
 
 * `media_decoder.lua` asks Media Foundation for 16-bit PCM and reads it synchronously on the game's thread, a chunk at a time, so no Windows thread ever calls back into Lua.
+* A piece of a song that Windows has no memory for is left out, so the song skips ahead there instead of stopping. The first such piece of a launch is logged on a `[decoder]` line, with Detailed Logging off too.
 * Windows refuses a `.flac` file with more than about 4 MB in front of its audio, and an `.aac` file with more than about 2 KB, which a cover image inside the file easily exceeds. `song_file.lua` then reads the song into memory without its cover image and tags, and Media Foundation opens it from there. The whole song stays in memory while it plays, so a song over 512 MB is skipped.
 * `player.lua` gives each stream a fixed pool of 16 slots of 0.25 seconds each, on the Windows heap and outside the game's Lua memory. That keeps 4 seconds queued, so the music plays on through a stalled frame or a busy loading screen.
 * The pool is allocated once per stream, about 0.7 MB for 44.1 kHz stereo, and grows with the rate and the channels.

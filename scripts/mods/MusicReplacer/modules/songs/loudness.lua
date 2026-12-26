@@ -329,6 +329,7 @@ local function open_active()
 	local buffer = NativeFfi.alloc(capacity)
 	if not buffer then
 		decoder:close()
+		log(string.format("[loudness] Windows gave no memory to measure %s, so the song plays at its own level", active.file_path))
 		give_up_active("no memory for its read buffer")
 		return
 	end

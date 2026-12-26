@@ -672,6 +672,7 @@ describe("loudness.lua cache", function()
 		Loudness.set_files(entries({ { "hub/a.mp3", "1" } }))
 		measure_all(Loudness, "hub")
 		assert_equal(test.details[1], "[loudness] hub/a.mp3 could not be measured: no memory for its read buffer")
+		assert_equal(test.lines[#test.lines], "[loudness] Windows gave no memory to measure hub/a.mp3, so the song plays at its own level")
 		assert_equal(test.closed, 1)
 
 		Loudness.set_files(entries({ { "hub/a.mp3", "1" } }))
