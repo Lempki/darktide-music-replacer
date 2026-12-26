@@ -3,6 +3,7 @@
 -- The rest of the mod keeps working without it.
 
 local WatchedPlayer = get_mod("MusicReplacer"):io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/watched_player")
+local GameEngine = get_mod("MusicReplacer"):io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/game_engine")
 
 local GameCheck = {}
 
@@ -19,6 +20,7 @@ local tell_player = nil -- Shows the player's message, once GameCheck.start has 
 
 local late_hooks = {} -- The hooks on classes the game had not loaded yet, as { class_name, method }.
 local is_level_checked = false
+local reported_parts = {} -- The name of each part reported as gone -> true, since a hooked engine function is found both ways.
 local is_part_missing = false
 local is_player_told = false
 
@@ -29,9 +31,17 @@ local function tell_player_once()
 	end
 end
 
-local function report_missing(part_name)
+local function report(text)
 	is_part_missing = true
-	log(string.format("[check] the game no longer has %s, which the mod relies on", part_name))
+	log("[check] " .. text)
+end
+
+local function report_missing(part_name)
+	if reported_parts[part_name] then
+		return
+	end
+	reported_parts[part_name] = true
+	report(string.format("the game no longer has %s, which the mod relies on", part_name))
 end
 
 -- The game's class or engine table called `class_name`, or nil while the game has not loaded it.
@@ -79,9 +89,22 @@ function GameCheck.hook_safe(class_name, method, handler)
 	end
 end
 
--- Call once the on-screen messages can show.
+-- Call when the mod could not set up something in the game's code, with what failed and its error in `text`.
+-- It counts as a part that is gone, so the player gets the same message.
+function GameCheck.report_failure(text)
+	report(text)
+	tell_player_once()
+end
+
+-- Call once every hook is installed and the on-screen messages can show.
+-- The engine has its functions from the start, so they are checked here.
 -- `listener` is called with no arguments, at most once, when a part is gone.
 function GameCheck.start(listener)
+	for _, entry in ipairs(GameEngine.FUNCTIONS) do
+		if not GameEngine.has(entry.name) then
+			report_missing(entry.table_name .. "." .. entry.name)
+		end
+	end
 	tell_player = listener
 	tell_player_once()
 end
@@ -98,6 +121,10 @@ function GameCheck.check_level()
 		if not has_method(hook.class_name, hook.method) then
 			report_missing(hook.class_name .. "." .. hook.method)
 		end
+	end
+	-- context.lua waits for the event manager to register the boss events, so without it that never happens.
+	if not Managers.event then
+		report_missing("Managers.event")
 	end
 	local extension_manager = Managers.state.extension
 	for _, system_name in ipairs(LEVEL_SYSTEMS) do

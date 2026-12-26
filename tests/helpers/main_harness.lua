@@ -374,7 +374,7 @@ end
 -- * `audio_error`: Windows audio playback cannot start, for this reason.
 -- * `log_open_error`: diagnostic.log could not be opened, for this reason.
 -- * `tooltip_color_error`: the localization file could not color the tooltips, for this reason.
--- * `missing`: what the game does not have, as FakeEngine.new() takes it.
+-- * `missing` and `refused_event`: what the game does not have, and the event it refuses, as FakeEngine.new() takes them.
 -- * `real_dialogue`: the real dialogue.lua reads the game's managers, in place of its stand-in.
 function MainHarness.new(options)
 	options = options or {}
@@ -412,6 +412,7 @@ function MainHarness.new(options)
 		settings = settings,
 		metadata = { version = "0.0.0" },
 		missing = options.missing,
+		refused_event = options.refused_event,
 		lua = options.audio_files and { io = new_audio_folder_io(options.audio_files, read_only_files, audio_folder_exists) },
 		modules = {
 			library = library,

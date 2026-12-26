@@ -5,6 +5,15 @@ local MainHarness = require("tests.helpers.main_harness")
 
 local LEVEL_SYSTEMS = { "side_system", "dialogue_system", "mission_objective_system", "cinematic_scene_system" }
 
+local ENGINE_FUNCTIONS = {
+	{ table_name = "Application", name = "user_setting" },
+	{ table_name = "Wwise", name = "set_state" },
+	{ table_name = "Wwise", name = "set_parameter" },
+	{ table_name = "WwiseWorld", name = "get_global_parameter" },
+	{ table_name = "WwiseWorld", name = "stop_event" },
+	{ table_name = "WwiseWorld", name = "trigger_resource_event" },
+}
+
 local GROUP_SYSTEM_METHODS = { "start_group_sfx", "_remove_group", "destroy" }
 
 -- The game's group system with every method the mod hooks, but the one named `missing_method`, if given.
@@ -81,11 +90,14 @@ describe("game_check.lua at startup", function()
 		assert_equal(harness:playing(), "hub/h.mp3")
 	end)
 
-	it("checks the engine's own function that the mod hooks too", function()
-		local harness = MainHarness.new({ missing = { WwiseWorld = "trigger_resource_event" } })
+	it("names each engine function that is gone once, and shows the message", function()
+		for _, engine_function in ipairs(ENGINE_FUNCTIONS) do
+			local harness = MainHarness.new({ missing = { [engine_function.table_name] = engine_function.name } })
+			start_level(harness)
 
-		assert_deep_equal(missing_parts(harness), { "WwiseWorld.trigger_resource_event" })
-		assert_equal(count_messages(harness), 1)
+			assert_deep_equal(missing_parts(harness), { engine_function.table_name .. "." .. engine_function.name })
+			assert_equal(count_messages(harness), 1)
+		end
 	end)
 
 	it("shows the message for a part behind a setting that is off too", function()
@@ -169,6 +181,50 @@ describe("game_check.lua in the first level", function()
 		assert_deep_equal(missing_parts(harness), {
 			"AttackReportManager.add_attack_result", "PlayerUnitFxExtension.trigger_exclusive_wwise_event", "side_system",
 		})
+		assert_equal(count_messages(harness), 1)
+	end)
+end)
+
+describe("game_check.lua and the boss events", function()
+	local FAILURE = "[check] the game's boss events could not be registered: "
+
+	local function count_failures(harness)
+		local count = 0
+		for _, line in ipairs(harness.lines) do
+			count = count + (line:find(FAILURE, 1, true) == 1 and 1 or 0)
+		end
+		return count
+	end
+
+	it("tries to register them once, logs the error, shows the message, and the rest of the mod still plays", function()
+		local harness = MainHarness.new({
+			refused_event = "boss_encounter_start",
+			files = { hub = { { name = "h.mp3", duration = 100 } } },
+		})
+		harness.engine:set_state("music_game_state", "mission")
+		harness.engine:set_state("music_zone", "hub")
+		harness:settle()
+
+		assert_equal(harness.engine.refused_registrations, 1)
+		assert_equal(count_failures(harness), 1)
+		assert_equal(count_messages(harness), 1)
+		assert_equal(harness:playing(), "hub/h.mp3")
+	end)
+
+	it("never registers a boss fight's start without its end", function()
+		local harness = MainHarness.new({ refused_event = "boss_encounter_end" })
+		harness:tick(0.1)
+
+		assert_deep_equal(harness.engine.event_listeners, {})
+	end)
+
+	it("names the event manager in the first level when the game has none", function()
+		local harness = MainHarness.new()
+		rawset(Managers, "event", nil)
+		harness:tick(0.1)
+		start_level(harness)
+
+		assert_deep_equal(missing_parts(harness), { "Managers.event" })
 		assert_equal(count_messages(harness), 1)
 	end)
 end)

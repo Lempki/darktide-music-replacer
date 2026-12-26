@@ -172,7 +172,13 @@ GameCheck.hook_safe("GroupSystem", "destroy", function()
 end)
 ```
 
-So the hooks themselves are the list of functions to check, and a new hook is covered with nothing else to add. When the game no longer has one, the log names it, and the hook is left out:
+The engine functions that the mod calls go through `game_engine.lua`, which lists each one:
+
+```lua
+GameEngine.set_state("music_zone", "None") -- Calls Wwise.set_state.
+```
+
+So the hooks and that list are the functions to check, and a new one is covered with nothing else to add. luacheck reports `Wwise`, `WwiseWorld`, or `Application` anywhere else in the mod's code. When the game no longer has a function, the log names it, and the hook is left out or the call does nothing:
 
 ```
 [check] the game no longer has GroupSystem.destroy, which the mod relies on
@@ -181,17 +187,33 @@ So the hooks themselves are the list of functions to check, and a new hook is co
 | What is checked | When |
 |---|---|
 | A function of a class that the game has loaded when the mod loads | At startup. |
+| The engine functions in `game_engine.lua` | At startup. |
+| Registering `boss_encounter_start` and `boss_encounter_end` | Once, as soon as the game has its event manager. |
 | A function of a class that loads with a level, such as `GroupSystem` | In the first level, the hub included. |
 | The level's `side_system`, `dialogue_system`, `mission_objective_system`, and `cinematic_scene_system` | In the first level too. |
+| `Managers.event`, which the boss events need | In the first level too. |
 
 The player gets one message per launch, however many parts are gone, and the mod runs on without them. The check in the first level waits for the game's `GameplayStateRun`, since the game adds a level's systems over several frames before it. When a game update has renamed that state, the check runs as the first level ends instead, and names `GameplayStateRun` too.
 
+* Without an engine function, only what needs it stops, as the table below shows.
+* When the boss events cannot be registered, the log has the error, and Boss never plays. Boss Near still does.
 * When a class loads with a level but lacks the function, DMF shows an error of its own too.
 * Without the game's `UIManager.ui_constant_elements`, the mod's own message cannot show either. The on-screen messages and the debug overlay each log that they could not be shown, and the player gets one DMF error for both.
 * A game function that fails when the mod reads the dialogue, the voice chat, or the camera is logged once for each error, with Detailed Logging off too.
 * A new level system that the mod reads goes into the list at the top of `game_check.lua`.
 * The check does not see a function whose parameters changed, a renamed field, or an event the game no longer sends, such as `boss_encounter_start`.
+* It does not cover the engine's functions for units, positions, and the network session, such as `Unit.alive`.
 * A `music_game_state` or `music_combat` value the mod does not know is only logged, as [Unknown values](wwise-events.md#unknown-values) explains.
+
+| Missing engine function | What the player hears |
+|---|---|
+| `Wwise.set_state` | The game's music everywhere, in place of songs and Silence, since it cannot be silenced. |
+| `WwiseWorld.stop_event` or `WwiseWorld.trigger_resource_event` | The game's music in Cutscene and Mission Intro. Elsewhere songs play, and so do the `play_exploration` events and the rest of a cutscene's music. |
+| `Wwise.set_parameter` | The game's music at its own Music slider, whatever Vanilla Music Volume says. |
+| `WwiseWorld.get_global_parameter` | No difference, except that a value the game sets itself stays until the slider or Vanilla Music Volume changes. |
+| `Application.user_setting` | Songs as if the game's Master and Music sliders stood at 100, and the game's music at its own Music slider. |
+
+Without `WwiseWorld.trigger_resource_event`, the debug overlay shows no horde's horn either.
 
 ### Override folder names
 
@@ -243,6 +265,7 @@ darktide-music-replacer/
 │       │   ├── spectating.lua           # Tells whether you spectate, from the game's camera, and whom it shows.
 │       │   ├── watched_player.lua       # Finds the player whose fight the mod follows, which is the one the camera follows.
 │       │   ├── suppression.lua          # Silences the game's music while a custom track plays.
+│       │   ├── game_engine.lua          # Calls the engine's functions for sound and settings, and lists them for game_check.lua.
 │       │   ├── vanilla_volume.lua       # Sets how loud the game's music plays, through the Wwise parameter of its Music slider.
 │       │   └── resume_points.lua        # Remembers where interrupted songs stopped, until the next loading screen.
 │       ├── songs/
@@ -280,7 +303,7 @@ darktide-music-replacer/
 │       └── diagnostics/
 │           ├── diagnostic_log.lua       # Writes diagnostic.log, keeping the previous launch's, with detailed lines on request.
 │           ├── event_probe.lua          # Logs the game's Wwise event names, and changes nothing.
-│           ├── game_check.lua           # Hooks the game's functions, and reports what a game update has removed.
+│           ├── game_check.lua           # Hooks the game's functions, checks the engine's, and reports what a game update has removed.
 │           ├── mission_probe.lua        # Logs the current mission's name and type, and changes nothing.
 │           └── boss_probe.lua           # Logs each boss's arrival, targets, and departure, and changes nothing.
 ├── docs/

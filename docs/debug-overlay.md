@@ -46,6 +46,7 @@ The tag is green for Custom, gold for Vanilla, and red for Silence. It also give
 | `Vanilla, no songs` | The mod found no playable file in the folder. |
 | `Vanilla, its songs would not play` | Three songs in a row failed. |
 | `Vanilla, no audio output` | Windows audio is not available, or the mod gave up on it after repeated failures. |
+| `Vanilla, cannot be silenced` | A game update has removed what the mod silences the game's music with. |
 | `Silence` | The situation is set to Silence. |
 | `Silence, marker` | The folder's [Silence marker](../README.md#the-silence-marker) is the pick. |
 

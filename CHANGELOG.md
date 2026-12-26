@@ -18,6 +18,8 @@ What changes for players in each release of Music Replacer. The format follows [
 * An error message now says when the mod's on-screen messages or the Debug Overlay cannot show, such as after a game update. Before, they were missing without a message.
 * `diagnostic.log` now says when the mod cannot read the game's dialogue, voice chat, or camera, with Detailed Logging off too. Before, it said so only with Detailed Logging on.
 * The check for parts that a game update has removed now also runs when the update renamed the game state that the check waits for. Before, the parts that load with a level were not checked then.
+* The mod keeps working when a game update removes one of the engine functions it uses for sound and settings, and an error message says so. Where the game's music can no longer be silenced, it plays in place of your songs and Silence. Before, the mod would have failed over and over without that message.
+* An error message now says when the mod cannot follow the game's boss fights after a game update, and the rest of the mod keeps working. Before, the mod would have failed over and over.
 
 ## [1.6.0] - 2026-12-24
 

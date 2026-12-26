@@ -10,6 +10,8 @@
 -- If the mod resumes a parked song, the same stream fades back in from exactly where it stopped.
 -- Nothing is reopened or sought, so no second of the song plays twice.
 
+local GameEngine = get_mod("MusicReplacer"):io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/game_engine")
+
 local AudioClient = {}
 
 -- The Fade Length setting: how long a switch crossfades, and how long a song that is not looping fades out at its end.
@@ -198,9 +200,10 @@ function AudioClient.fades()
 end
 
 -- The keys are spelled as the game's sound_settings.lua spells them, "option_" for the master slider and "options_" for music.
+-- A slider that was never moved has no value, and neither has one that cannot be read any more, so both count as 100.
 local function read_sliders()
-	local master = Application.user_setting("sound_settings", "option_master_slider") or 100
-	local music = Application.user_setting("sound_settings", "options_music_slider") or 100
+	local master = GameEngine.user_setting("sound_settings", "option_master_slider") or 100
+	local music = GameEngine.user_setting("sound_settings", "options_music_slider") or 100
 	return master, music
 end
 

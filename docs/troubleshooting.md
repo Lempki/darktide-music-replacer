@@ -131,7 +131,7 @@ Report it with your log files, as [Reporting a problem](#reporting-a-problem) sa
 1. Install the newest version of the mod from [Nexus Mods](https://www.nexusmods.com/warhammer40kdarktide/mods/1464).
 2. If the message still shows, report it with your log files, as [Reporting a problem](#reporting-a-problem) says.
 
-A game update has removed or renamed something the mod uses, and the `[check]` lines in `diagnostic.log` name each part. The rest of the mod keeps working. The message shows at most once per launch, at startup, in the first level you enter, or as you leave it, and the hub counts as a level too.
+A game update has removed or renamed something the mod uses, and the `[check]` lines in `diagnostic.log` name each part. The rest of the mod keeps working, but where the mod can no longer silence the game's music, that music plays in place of your songs and Silence. The message shows at most once per launch, at startup, in the first level you enter, or as you leave it, and the hub counts as a level too.
 
 ### "This mod's on-screen messages or overlay cannot show"
 

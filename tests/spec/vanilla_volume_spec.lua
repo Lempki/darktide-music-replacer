@@ -4,8 +4,9 @@
 local FakeEngine = require("tests.helpers.fake_engine")
 
 -- Returns the module, the engine, and its detailed log lines, with the game's Music slider at `slider`.
-local function new_vanilla_volume(slider)
-	local engine = FakeEngine.new({ user_settings = { options_music_slider = slider } })
+-- `missing`, if given, is what the game does not have, as FakeEngine.new() takes it.
+local function new_vanilla_volume(slider, missing)
+	local engine = FakeEngine.new({ user_settings = { options_music_slider = slider }, missing = missing })
 	local VanillaVolume = engine:load("modules/situations/vanilla_volume")
 	local logged = {}
 	VanillaVolume.init(function(text) logged[#logged + 1] = text end)
@@ -134,5 +135,32 @@ describe("vanilla_volume.lua", function()
 			"[vanilla] the game's music plays at 50% of the Music slider",
 			"[vanilla] the game's music plays at 50% of the Music slider",
 		})
+	end)
+end)
+
+describe("vanilla_volume.lua when a game update has removed an engine function", function()
+	it("leaves the game's music at its slider, and logs no share, without a function it sets the volume with", function()
+		for table_name, function_name in pairs({ Application = "user_setting", Wwise = "set_parameter" }) do
+			local VanillaVolume, engine, logged = new_vanilla_volume(60, { [table_name] = function_name })
+
+			VanillaVolume.update(0.1, 0.5)
+			VanillaVolume.update(1.1, 0.5)
+			VanillaVolume.restore()
+
+			assert_equal(music_parameter(engine), 60)
+			assert_deep_equal(engine.parameter_calls, {})
+			assert_deep_equal(logged, {})
+		end
+	end)
+
+	it("still sets the volume when the parameter cannot be read back, once for each change", function()
+		local VanillaVolume, engine = new_vanilla_volume(60, { WwiseWorld = "get_global_parameter" })
+
+		VanillaVolume.update(0.1, 0.5)
+		VanillaVolume.update(0.1, 0.5)
+		engine.user_settings.options_music_slider = 80
+		VanillaVolume.update(0.1, 0.5)
+
+		assert_deep_equal(engine.parameter_calls, { { "options_music_slider", 30 }, { "options_music_slider", 40 } })
 	end)
 end)

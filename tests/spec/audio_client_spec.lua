@@ -291,6 +291,17 @@ describe("audio_client.lua", function()
 		assert_deep_equal(streams[2].fades, {})
 	end)
 
+	it("plays at the Custom Music Volume alone when the game's sliders cannot be read any more", function()
+		local AudioClient, _, streams = load_client()
+		rawset(Application, "user_setting", nil)
+
+		AudioClient.set_volume(0.5)
+		AudioClient.play("hub/a.mp3")
+		AudioClient.update(0.1)
+
+		assert_equal(streams[1].gains[#streams[1].gains], 0.5)
+	end)
+
 	it("follows the sliders up and down on every stream, with no reopening", function()
 		local AudioClient, _, streams, sliders = load_client()
 		AudioClient.play("hub/a.mp3", { fade_in = true })

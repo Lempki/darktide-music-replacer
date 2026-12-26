@@ -4,9 +4,13 @@ std = "luajit"
 
 -- Engine and DMF globals the mod reads but never assigns.
 local engine_globals = {
-	"Application", "CLASS", "Color", "GameSession", "Managers", "Mods", "NetworkConstants", "RESOLUTION_LOOKUP", "ScriptUnit", "Unit",
-	"Vector3", "Wwise", "WwiseWorld", "class", "get_mod",
+	"CLASS", "Color", "GameSession", "Managers", "Mods", "NetworkConstants", "RESOLUTION_LOOKUP", "ScriptUnit", "Unit", "Vector3",
+	"class", "get_mod",
 }
+
+-- The mod reaches these only through game_engine.lua, whose functions game_check.lua looks for at startup.
+-- They are left out for the mod's own files, so luacheck reports one that uses them directly.
+local checked_engine_globals = { "Application", "Wwise", "WwiseWorld" }
 
 read_globals = engine_globals
 
@@ -23,8 +27,10 @@ local spec_globals = { "assert_deep_equal", "assert_equal", "describe", "it" }
 
 files["tests/run.lua"] = { globals = spec_globals }
 files["tests/spec"] = { read_globals = spec_globals }
+files["tests/spec/**/*.lua"] = { read_globals = checked_engine_globals }
 
 -- The fake engine installs the engine globals.
 files["tests/helpers"] = { globals = engine_globals }
+files["tests/helpers/fake_engine.lua"] = { globals = checked_engine_globals }
 
 exclude_files = { "dist" }

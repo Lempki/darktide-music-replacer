@@ -4,6 +4,7 @@ local mod = get_mod("MusicReplacer")
 local Contexts = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/contexts")
 local Context = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/context")
 local Suppression = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/suppression")
+local GameEngine = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/game_engine")
 local VanillaVolume = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/vanilla_volume")
 local Library = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/songs/library")
 local Playlist = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/songs/playlist")
@@ -119,18 +120,23 @@ local SOURCE_NAMES = { custom = "Custom", game = "Vanilla", silence = "Silence" 
 local NO_OUTPUT_STATUS = "Vanilla, no audio output"
 local VANILLA_PICK_STATUS = "Vanilla, marker"
 local SILENCE_PICK_STATUS = "Silence, marker"
+local NOT_SILENCEABLE_STATUS = "Vanilla, cannot be silenced"
 
 local borrows_folders -- Set below, once the folder lookup it needs exists.
 
--- Silences the game's music for a song or silence that `context_name` plays.
+-- The situation whose game music gives way while `context_name` plays a song or silence.
 -- Menu plays over another situation, so it silences that one's music.
--- With no situation underneath, it silences only the combat and event music, which every situation silences.
-local function silence_game_music(context_name)
+-- With no situation underneath, that is nil, which silences only the combat and event music, as every situation does.
+local function silenced_context(context_name)
 	if Contexts.is_on_top(context_name) then
-		Suppression.engage(Context.under_menu())
-		return
+		return Context.under_menu()
 	end
-	Suppression.engage(context_name)
+	return context_name
+end
+
+-- Silences the game's music for a song or silence that `context_name` plays.
+local function silence_game_music(context_name)
+	Suppression.engage(silenced_context(context_name))
 end
 
 -- What a context plays, from its setting: "custom", "game", or "silence".
@@ -759,6 +765,13 @@ play_context = function(context_name, is_new_context)
 		return
 	end
 
+	-- A song would play over the game's music, and Silence would not be silent, so the game's music plays alone.
+	if not Suppression.can_silence(silenced_context(context_name)) then
+		hand_back(NOT_SILENCEABLE_STATUS)
+		log(string.format("[playback] %s: the game's music cannot be silenced any more, so it plays", context_name))
+		return
+	end
+
 	if source == "silence" then
 		fade_to_silence(context_name)
 		silence_game_music(context_name)
@@ -1011,6 +1024,10 @@ end
 -- True when `context_name` plays a custom song or silence once it takes over, by its choice and its listed files.
 -- A folder with a Vanilla marker counts as neither, since its pick is only drawn then.
 local function will_silence_game_music(context_name)
+	if not Suppression.can_silence(silenced_context(context_name)) then
+		return false
+	end
+
 	local source = source_of(context_name)
 	if source ~= "custom" then
 		return source == "silence"
@@ -1746,6 +1763,9 @@ Context.on_failure(function()
 		Messages.show_error("error_game_change")
 	end
 end)
+Context.on_boss_event_failure(function(err)
+	GameCheck.report_failure("the game's boss events could not be registered: " .. tostring(err))
+end)
 Context.init(mod, GameCheck.hook, log_detail, log)
 Context.set_borrowing(borrows_folders)
 Context.set_has_songs(has_songs)
@@ -1833,7 +1853,7 @@ end)
 local function stop_if_suppressed(wwise_world, event_name, playing_id, ...)
 	if playing_id then
 		if Suppression.should_stop_event(event_name) then
-			WwiseWorld.stop_event(wwise_world, playing_id)
+			GameEngine.stop_event(wwise_world, playing_id)
 		else
 			Suppression.watch_event(wwise_world, event_name, playing_id)
 		end

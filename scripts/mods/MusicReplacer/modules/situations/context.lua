@@ -85,10 +85,11 @@ local learned_groups = {}
 local change_listeners = {}
 local state_listeners = {}
 local mission_listeners = {}
-local listeners_registered = false
+local has_tried_boss_events = false -- True once registering the boss events was tried, whether it worked or not.
 local log_detail = function() end -- It does nothing unless Context.init is given a real logger.
 local log = function() end -- The same for the important lines, which are always logged.
 local failure_listeners = {}
+local boss_event_failure_listeners = {}
 
 -- A listener that fails is logged with its error, and Context.on_failure's listeners tell the player.
 local function listener_failed(description, err)
@@ -1489,6 +1490,11 @@ function Context.on_failure(listener)
 	failure_listeners[#failure_listeners + 1] = listener
 end
 
+-- Register a function to call with the error when the game's boss events could not be registered, which nothing has logged yet.
+function Context.on_boss_event_failure(listener)
+	boss_event_failure_listeners[#boss_event_failure_listeners + 1] = listener
+end
+
 -- Register a function to call on every real transition of a music state group, after context.lua has tracked it.
 -- The listener receives (group_name, new_state) for music_combat, music_zone, music_game_state, music_objective, and expeditions_intensity.
 function Context.on_state_change(listener)
@@ -1563,8 +1569,15 @@ function Context.init(mod, hook, detail_logger, logger)
 	end
 end
 
+-- The end is registered first, so a failure in between never leaves a boss fight that starts and cannot end.
+local function register_boss_events(mod)
+	Managers.event:register(mod, "boss_encounter_end", "on_boss_end")
+	Managers.event:register(mod, "boss_encounter_start", "on_boss_start")
+end
+
 -- Call from the main mod file's mod.update.
 -- Managers.event does not exist at mod-load time, so the boss callbacks are registered on the first tick where it does.
+-- That is tried once, since a game update that broke it breaks it on every tick.
 function Context.update(mod, dt)
 	local current_mission_name, current_mission_is_hub, current_mission_is_operation, template = read_mission()
 
@@ -1675,14 +1688,16 @@ function Context.update(mod, dt)
 		end
 	end
 
-	if listeners_registered then
+	if has_tried_boss_events or not (Managers and Managers.event) then
 		return
 	end
 
-	if Managers and Managers.event then
-		Managers.event:register(mod, "boss_encounter_start", "on_boss_start")
-		Managers.event:register(mod, "boss_encounter_end", "on_boss_end")
-		listeners_registered = true
+	has_tried_boss_events = true
+	local ok, err = pcall(register_boss_events, mod)
+	if not ok then
+		for _, listener in ipairs(boss_event_failure_listeners) do
+			listener(err)
+		end
 	end
 end
 
@@ -1859,12 +1874,12 @@ end
 
 -- Call from the main mod file's mod.on_unload.
 function Context.shutdown(mod)
-	if listeners_registered and Managers and Managers.event then
+	if has_tried_boss_events and Managers and Managers.event then
 		Managers.event:unregister(mod, "boss_encounter_start")
 		Managers.event:unregister(mod, "boss_encounter_end")
 	end
 
-	listeners_registered = false
+	has_tried_boss_events = false
 end
 
 return Context

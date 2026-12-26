@@ -21,7 +21,7 @@ local function new_wwise_game_sync_manager(engine)
 	function Manager._set_state(self, group_name, new_state)
 		if self._wwise_state_group_states[group_name] ~= new_state then
 			self._wwise_state_group_states[group_name] = new_state
-			Wwise.set_state(group_name, new_state)
+			engine.send_state(group_name, new_state)
 		end
 	end
 
@@ -168,6 +168,10 @@ local function new_event_manager(engine)
 	local events = {}
 
 	function events:register(object, event_name, method_name)
+		if event_name == engine.refused_event then
+			engine.refused_registrations = engine.refused_registrations + 1
+			error("the event manager refuses " .. event_name)
+		end
 		engine.event_listeners[#engine.event_listeners + 1] = { object = object, event_name = event_name, method_name = method_name }
 	end
 
@@ -190,7 +194,9 @@ end
 -- * `lua`: the Mods.lua table, for example `{ os = fake_os }`. Empty by default.
 -- * `modules`: stand-ins for the mod's own modules, by file name, which mod:io_dofile() returns instead of the real ones.
 -- * `metadata`: the values mod:get_metadata() returns, such as the version.
--- * `missing`: what the game does not have, by class name: true for a class it has not loaded, or the name of a method that is gone.
+-- * `refused_event`: an event that Managers.event raises an error for when it is registered. `refused_registrations` counts the tries.
+-- * `missing`: what the game does not have, by class or engine table name.
+--   It is true for a class it has not loaded, or the name of a function that is gone.
 function FakeEngine.new(options)
 	options = options or {}
 
@@ -200,6 +206,8 @@ function FakeEngine.new(options)
 		hooks = {},
 		delayed_hooks = {},
 		missing = options.missing or {},
+		refused_event = options.refused_event,
+		refused_registrations = 0,
 		messages = {},
 		event_listeners = {},
 		wwise_calls = {},
@@ -230,10 +238,13 @@ function FakeEngine.new(options)
 		return mods[name]
 	end
 
+	-- The game's own way to set a state, which goes on working when `missing` takes Wwise.set_state away, as after a rename.
+	engine.send_state = function(group_name, state)
+		engine.wwise_calls[#engine.wwise_calls + 1] = { group_name, state }
+	end
+
 	Wwise = {
-		set_state = function(group_name, state)
-			engine.wwise_calls[#engine.wwise_calls + 1] = { group_name, state }
-		end,
+		set_state = engine.send_state,
 		set_parameter = function(name, value)
 			engine.parameter_calls[#engine.parameter_calls + 1] = { name, value }
 			engine.wwise_parameters[name] = value
@@ -374,7 +385,8 @@ function FakeEngine.new(options)
 		if missing == true then
 			CLASS[class_name] = nil
 		else
-			CLASS[class_name][missing] = nil
+			local owner = CLASS[class_name] or rawget(_G, class_name)
+			owner[missing] = nil
 		end
 	end
 
@@ -419,7 +431,7 @@ end
 -- Sets a state group without going through any hook, as the game does while DMF has the mod's hooks disabled.
 function FakeEngine:set_state_unseen(group_name, state)
 	self.wwise_game_sync._wwise_state_group_states[group_name] = state
-	Wwise.set_state(group_name, state)
+	self.send_state(group_name, state)
 end
 
 -- Sets every listed group again to the value it already has, as the game does on every tick.

@@ -6,6 +6,7 @@
 local Suppression = {}
 
 local Contexts = get_mod("MusicReplacer"):io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/contexts")
+local GameEngine = get_mod("MusicReplacer"):io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/game_engine")
 
 -- The game's music that starts from a Wwise event instead of a state.
 -- Each is a plain substring, matched against the full event name.
@@ -59,7 +60,7 @@ local function force_group_to_none(group_name)
 
 	forced_groups[group_name] = true
 	log_detail(string.format("[suppress] forcing %s %s -> None", group_name, real_value))
-	Wwise.set_state(group_name, "None")
+	GameEngine.set_state(group_name, "None")
 end
 
 local function restore_group(group_name)
@@ -69,7 +70,7 @@ local function restore_group(group_name)
 
 	forced_groups[group_name] = false
 	log_detail(string.format("[suppress] restoring %s to %s", group_name, tostring(real_states[group_name])))
-	Wwise.set_state(group_name, real_states[group_name] or "None")
+	GameEngine.set_state(group_name, real_states[group_name] or "None")
 end
 
 -- Forces a group to "None" and keeps forcing it after every real transition while on.
@@ -175,13 +176,26 @@ function Suppression.init(detail_logger)
 	log_detail = detail_logger or log_detail
 end
 
+-- False when a game update has removed what it takes to silence the game's music for `context_name`.
+-- The state groups carry most of that music, and a context whose own music starts from an event needs its events stopped too.
+-- The play_exploration events do not count, since they start at any time in a mission, so counting them would leave it without songs.
+function Suppression.can_silence(context_name)
+	if not GameEngine.has("set_state") then
+		return false
+	end
+	if OWN_EVENT_CHECKS[context_name] then
+		return GameEngine.has("stop_event") and GameEngine.has("trigger_resource_event")
+	end
+	return true
+end
+
 -- The single trigger_resource_event hook in MusicReplacer.lua calls this for every Wwise event.
--- Returns true if the caller should stop the event it just started.
+-- Returns true if the caller should stop the event it just started, which is never once the game cannot stop events any more.
 -- A cutscene's music is stopped as it starts only while Cutscene itself plays a song or silence, or waits to.
 -- The same goes for the intro's stinger and Mission Intro.
 -- Under any other context, that situation can still be set to the game's music, so its event waits for Suppression.engage.
 function Suppression.should_stop_event(event_name)
-	if type(event_name) ~= "string" then
+	if type(event_name) ~= "string" or not GameEngine.has("stop_event") then
 		return false
 	end
 
@@ -241,7 +255,7 @@ function Suppression.on_state_change(group_name, new_state)
 		forced_groups.music_zone = false -- The game just set a real zone, which replaces any forced value.
 	elseif reforced_groups[group_name] and new_state ~= "None" then
 		forced_groups[group_name] = true
-		Wwise.set_state(group_name, "None")
+		GameEngine.set_state(group_name, "None")
 	else
 		forced_groups[group_name] = false -- The game just set a real state, which replaces any forced value.
 	end
@@ -254,9 +268,10 @@ end
 -- Stops any cutscene music still playing, since a custom song takes over now or is about to.
 -- A cutscene's music already over has nothing left to stop, which Wwise ignores.
 local function stop_cutscene_music()
+	local can_stop = GameEngine.has("stop_event")
 	for _, event in ipairs(cutscene_events) do
-		local ok = pcall(WwiseWorld.stop_event, event.world, event.playing_id)
-		if ok then
+		local ok = pcall(GameEngine.stop_event, event.world, event.playing_id)
+		if ok and can_stop then
 			log_detail(string.format("[suppress] stopped the cutscene's music event: %s", event.name))
 		end
 	end
