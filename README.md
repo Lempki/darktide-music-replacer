@@ -65,7 +65,7 @@ Everything below is optional detail.
 * Mixes the game's music into a folder's songs, or keeps it in one folder, with a Vanilla marker file, and does the same with silence through a Silence marker file.
 * Lets you give each situation its own volume, shuffle, repeat, and fade length.
 * Lets you try out any situation's songs in the Meat Grinder, or play a folder of its own there.
-* Has optional keys to skip to the next or previous song, restart, pause, or remove the song playing now, turn Shuffle and Repeat Song on or off, and lower or raise the volume.
+* Has optional keys to skip to the next or previous song, restart or remove the song playing now, pause all music, turn Shuffle and Repeat Song on or off, and lower or raise the volume.
 * Names each new song and what each key did, and says when something went wrong, in short messages in a corner of the screen, on every screen, loading screens included.
 * Evens out the loudness of your songs, without changing your files.
 * Can play your songs through a reverb, an EQ, and an echo, or faster or slower, in all situations or only the ones you choose.
@@ -194,7 +194,8 @@ While the game's music plays as the pick among songs, the playback keys do this:
 * **Next Song** moves on to a song.
 * **Previous Song** goes back to the song before the pick at any time, since the pick has no start to go back to. With no song before it, such as when the marker is the situation's first pick and Shuffle is on, it says `The game's music is playing` and does nothing else.
 * **Remove from Rotation** takes the marker out of the folder's rotation.
-* **Restart Song** and **Pause / Resume** say `The game's music is playing` and do nothing else, since the game's music is not the mod's to start over or pause.
+* **Restart Song** says `The game's music is playing` and does nothing else, since the game's music is not the mod's to start over.
+* **Pause / Resume** silences the game's music, and the next press brings it back.
 
 With Resume Songs on, a situation that comes back plays the game's music again if the marker was its pick, the way a song continues, such as Explore after a fight. The notice of how many songs the mod found does not count markers.
 

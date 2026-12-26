@@ -40,6 +40,7 @@ local MESSAGE_ARGUMENTS = {
 	control_restart_song = 1,
 	control_paused = 1,
 	control_resumed = 1,
+	music_paused = 0,
 	control_no_song = 0,
 	control_only_song = 2,
 	control_song_gone = 2,

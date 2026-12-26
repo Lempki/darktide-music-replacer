@@ -94,8 +94,9 @@ local emptied = {}
 -- While it is paused, song_length holds the length AudioClient knew for it, and song_length_is_real whether that is no estimate.
 local playing_track = nil
 
--- True while the Pause / Resume key holds the song in playing_track, at its `position`.
--- AudioClient has stopped it, but the game's music stays silenced, so the situation is quiet until the song resumes.
+-- True while the Pause / Resume key keeps all music silent, whichever situations come and go, until a key ends the pause.
+-- playing_track then holds the paused song or marker's pick, with its `position` and its `folder`, or nil when the pause has none.
+-- current_folder is nil in every situation but the paused song's own, so a key finds no song to act on there.
 local paused = false
 
 -- The situation that takes over once the song playing now ends, while Let Songs Finish holds the change back, else nil.
@@ -505,7 +506,7 @@ end
 -- The songs that can still continue where they stopped, which AudioClient keeps open: the remembered ones and the paused one.
 local function resumable_songs()
 	local songs = ResumePoints.all()
-	if paused then
+	if paused and playing_track and not playing_track.marker then
 		songs[#songs + 1] = { file_path = playing_track.file_path, position = playing_track.position }
 	end
 	return songs
@@ -634,12 +635,14 @@ end
 
 local play_context
 local play_track
+local hold_pause
 
 -- Ends the wait that Let Songs Finish held a change back for, so the situation that waited takes over now.
 -- The caller logs why, since each reason reads differently in the log.
-local function hand_over_to_waiting_situation()
+-- `ends_pause` is play_context()'s.
+local function hand_over_to_waiting_situation(ends_pause)
 	current_context = context_after_song
-	play_context(current_context, true)
+	play_context(current_context, true, ends_pause)
 end
 
 -- The AudioClient.play options for `track` from `folder`, whose on_finished plays the context's next song.
@@ -754,9 +757,19 @@ end
 
 -- is_new_context separates a real context change from advancing within the same context.
 -- Advancing means a playlist continuation, and only a real change should fade in again.
-play_context = function(context_name, is_new_context)
+-- A pause keeps every context silent, so only a key that ends it plays one, with `ends_pause`.
+play_context = function(context_name, is_new_context, ends_pause)
 	-- Whatever plays now is decided afresh, so no change waits for a song any more.
 	context_after_song = nil
+
+	if paused and not ends_pause then
+		hold_pause()
+		-- Only a change of situation ends a loading screen here, since the one before it can stay for a moment after the loading starts.
+		if is_new_context and ResumePoints.enter(context_name) then
+			Messages.show_notice("music_paused")
+		end
+		return
+	end
 
 	if is_new_context then
 		-- The same situation plays again, as when it is set to Vanilla or its song was removed, so it does not continue the song itself.
@@ -1066,6 +1079,34 @@ local function will_silence_game_music(context_name)
 	return AudioClient.available() and not gave_up[folder] and Library.has_files(folder) and not Library.has_vanilla_marker(folder)
 end
 
+-- Keeps the situation the player is in now silent while the pause lasts.
+-- Nothing is picked for it and no resume point is used up, so a situation that passes by unheard leaves its songs as they were.
+-- VanillaVolume keeps the game's own music silent, which still plays on in a situation that has it, so the pause ends in the middle of it.
+hold_pause = function()
+	-- Its horde, boss fight, or event is over, or a loading screen came, so the paused song gives way like any other song.
+	if playing_track and ResumePoints.is_over(playing_track.context_name, current_context) then
+		remember_playing_track(current_context)
+		playing_track = nil
+	end
+
+	local source = current_context and source_of(current_context) or "game"
+	local is_song_here = playing_track ~= nil and playing_track.context_name == current_context and source == "custom"
+		and playing_track.folder == folder_for(current_context)
+	current_folder = is_song_here and playing_track.folder or nil
+	context_status = SOURCE_NAMES[source] .. ", paused"
+
+	-- The game's music is silenced for the song or silence that the end of the pause brings, so none of it is heard then.
+	local is_silenced = current_context ~= nil and will_silence_game_music(current_context)
+	if is_song_here then
+		is_silenced = playing_track.marker ~= "vanilla"
+	end
+	if not is_silenced then
+		Suppression.release()
+	elseif not Suppression.serves(silenced_context(current_context)) then
+		silence_game_music(current_context)
+	end
+end
+
 -- Silences the game's own music for the pending change through its wait, so that music does not play until the song starts.
 -- A change that turned back, or that brings the game's music, leaves nothing silenced for it.
 local function silence_for_pending_change()
@@ -1111,7 +1152,7 @@ local function notify_control(text_id, ...)
 	Messages.show(text_id, ...)
 end
 
--- True while one of the player's songs plays for the current situation, or is paused, the only music the keys act on.
+-- True while one of the player's songs plays for the current situation, or is paused there, the only music the keys act on.
 -- A marker's pick among songs counts too, so the keys move on from it.
 -- A lone marker does not, since there is nothing to move on to.
 local function has_song_to_control()
@@ -1124,10 +1165,10 @@ local function has_song_to_control()
 	return paused or AudioClient.is_playing()
 end
 
--- Seconds into the song playing now, or into the paused song.
+-- Seconds into the song playing now, or into the paused song while its own situation is back.
 local function song_position()
 	if paused then
-		return playing_track.position
+		return current_folder and playing_track.position or 0
 	end
 	return AudioClient.position()
 end
@@ -1191,6 +1232,13 @@ local function play_manual_pick(file_path, duration, is_only_file, start_positio
 	end
 end
 
+-- Plays the paused song or marker's pick on from where it stopped.
+local function resume_paused_song()
+	-- Shuffle can have changed for another situation, or in a menu, since the pause began.
+	follow_shuffle(current_context)
+	play_manual_pick(playing_track.file_path, playing_track.duration, playing_track.is_only_file, playing_track.position)
+end
+
 -- Starts the song playing or paused now over from its file.
 -- A song whose file a rescan no longer finds in the folder keeps playing, since opening the file again would fail and lose it.
 local function restart_playing_song()
@@ -1198,6 +1246,9 @@ local function restart_playing_song()
 	if not file_path then
 		log(string.format("[control] %s: %s is no longer in %s, so it keeps playing", current_context, playing_track.file_path,
 			current_folder))
+		if paused then
+			resume_paused_song()
+		end
 		notify_control("control_song_gone", folder_label(), song_name(playing_track.file_path))
 		return
 	end
@@ -1206,9 +1257,33 @@ local function restart_playing_song()
 	notify_control("control_restart_song", song_name(file_path))
 end
 
--- Plays the paused song on from where it stopped.
-local function resume_paused_song()
-	play_manual_pick(playing_track.file_path, playing_track.duration, playing_track.is_only_file, playing_track.position)
+-- Ends a pause for the situation the player is in now, and says what plays.
+-- The paused song continues in its own situation, and any other plays as if it had just started.
+-- With no pause to end, it says that none of your songs plays, for a key named `control` that found none to act on.
+local function end_pause_or_say_no_song(control)
+	if not paused then
+		say_no_song(control)
+		return
+	end
+
+	log(string.format("[control] %s: %s ends the pause", tostring(current_context), control))
+	local continues_song = current_folder ~= nil
+	if continues_song then
+		resume_paused_song()
+		if not AudioClient.available() then
+			hand_back(NO_OUTPUT_STATUS)
+		end
+	else
+		remember_playing_track(current_context)
+		playing_track = nil
+		play_context(current_context, true, true)
+	end
+
+	if not AudioClient.is_playing() then
+		notify_control("song_now_playing", mod:localize(Suppression.engaged() and "silence_pick_name" or "vanilla_pick_name"))
+	else
+		notify_control(continues_song and "control_resumed" or "song_now_playing", song_name(playing_track.file_path))
+	end
 end
 
 -- True when the song playing or paused now is the only one its folder still holds.
@@ -1222,14 +1297,14 @@ end
 -- The skipped song keeps no resume point, since the song that replaces it is the one a later context change remembers.
 mod.next_song = function()
 	if not has_song_to_control() then
-		say_no_song("next song")
+		end_pause_or_say_no_song("next song")
 		return
 	end
 
 	-- While Let Songs Finish holds a change back, moving on means going to the situation that waits.
 	if context_after_song then
 		log(string.format("[control] %s: next song, so %s takes over now", current_context, context_after_song))
-		hand_over_to_waiting_situation()
+		hand_over_to_waiting_situation(true)
 		if AudioClient.is_playing() and playing_track then
 			notify_control("control_next_song", song_name(playing_track.file_path))
 		end
@@ -1250,6 +1325,9 @@ mod.next_song = function()
 	local file_path, duration, is_only_file = Playlist.next(current_folder, playing_track.file_path)
 	if not file_path then
 		log(string.format("[control] %s: next song, but %s has no songs left", current_context, current_folder))
+		if paused then
+			resume_paused_song()
+		end
 		notify_control("control_no_songs_left", folder_label())
 		return
 	end
@@ -1263,7 +1341,7 @@ end
 -- A marker's pick is no song of the mod's to start over or pause, so those keys say no song plays.
 mod.restart_song = function()
 	if not has_song_to_control() or marker_pick() then
-		say_no_song("restart song")
+		end_pause_or_say_no_song("restart song")
 		return
 	end
 
@@ -1278,7 +1356,7 @@ local PREVIOUS_SONG_SECONDS = 3
 -- The Previous Song key: goes back to the song that played before in this situation, or starts the song playing now over.
 mod.previous_song = function()
 	if not has_song_to_control() then
-		say_no_song("previous song")
+		end_pause_or_say_no_song("previous song")
 		return
 	end
 
@@ -1290,7 +1368,7 @@ mod.previous_song = function()
 	if not file_path then
 		-- Nothing played before the marker's pick, which cannot be started over.
 		if marker_pick() then
-			say_no_song("previous song")
+			end_pause_or_say_no_song("previous song")
 			return
 		end
 		log(string.format("[control] %s: previous song, starting this one over", current_context))
@@ -1303,33 +1381,36 @@ mod.previous_song = function()
 	notify_control("control_previous_song", pick_name(file_path))
 end
 
--- What the overlay's status tag reads while a song is paused. It starts with "Custom", so the tag keeps Custom's color.
-local PAUSED_STATUS = "Custom, paused"
-
--- The Pause / Resume key: stops the song playing now while the game's music stays silent, and the next press resumes it where it stopped.
--- A context change ends the pause, and the paused song keeps its resume point like any song that was playing.
+-- The Pause / Resume key: silences all music, your songs and the game's, until the next press or another key ends the pause.
 mod.pause_song = function()
-	if not has_song_to_control() or marker_pick() then
-		say_no_song("pause")
+	if paused or not enabled then
+		end_pause_or_say_no_song("resume")
 		return
 	end
 
-	if paused then
-		log(string.format("[control] %s: resume", current_context))
-		resume_paused_song()
-		notify_control("control_resumed", song_name(playing_track.file_path))
-		return
+	log(string.format("[control] %s: pause", tostring(current_context)))
+	if has_song_to_control() and not marker_pick() then
+		playing_track.position = AudioClient.position()
+		local song_length, song_length_is_real = AudioClient.duration()
+		playing_track.song_length = song_length or playing_track.duration
+		playing_track.song_length_is_real = song_length_is_real
+		AudioClient.stop(mod:get("key_fade_seconds"))
+		notify_control("control_paused", song_name(playing_track.file_path))
+	else
+		-- A marker stays the situation's pick, and otherwise playing_track is a song that stopped before.
+		if marker_pick() then
+			playing_track.position = 0
+		else
+			playing_track = nil
+		end
+		notify_control("music_paused")
 	end
 
-	log(string.format("[control] %s: pause", current_context))
-	playing_track.position = AudioClient.position()
-	local song_length, song_length_is_real = AudioClient.duration()
-	playing_track.song_length = song_length or playing_track.duration
-	playing_track.song_length_is_real = song_length_is_real
-	AudioClient.stop(mod:get("key_fade_seconds"))
+	if playing_track then
+		playing_track.folder = current_folder
+	end
 	paused = true
-	context_status = PAUSED_STATUS
-	notify_control("control_paused", song_name(playing_track.file_path))
+	hold_pause()
 end
 
 -- The song the first press of Remove from Rotation asked about: file_path, and the seconds left for a second press.
@@ -1364,7 +1445,7 @@ local function remove_playing_song()
 	if next_path then
 		play_manual_pick(next_path, duration, is_only_file)
 	else
-		play_context(current_context, true)
+		play_context(current_context, true, true)
 	end
 
 	-- Shown after the replay, so the removal is the message that stays, not the song the next folder starts.
@@ -1599,12 +1680,14 @@ local function overlay_snapshot()
 
 	local hold, hold_seconds, hold_length = Context.hold()
 	local volume, lowered_level, song_level, song_measured = AudioClient.levels()
-	local song = (AudioClient.is_playing() or paused) and playing_track and playing_track.file_path or nil
+	-- The paused song shows only in its own situation, since the end of the pause brings another one's music anywhere else.
+	local is_song_paused = paused and current_folder ~= nil and not playing_track.marker
+	local song = (AudioClient.is_playing() or is_song_paused) and playing_track and playing_track.file_path or nil
 
 	-- AudioClient no longer plays a paused song, so its length is the one it had when it was paused.
 	-- Its level is the one it resumes at, since a resume sets the level again.
 	local duration, duration_is_real = AudioClient.duration()
-	if paused then
+	if is_song_paused then
 		duration, duration_is_real = playing_track.song_length, playing_track.song_length_is_real
 		song_level = Loudness.level(playing_track.file_path)
 		song_measured = Loudness.is_measured(playing_track.file_path)
@@ -1626,6 +1709,7 @@ local function overlay_snapshot()
 		situation = current_context and mod:localize("source_" .. current_context) or nil,
 		idle = not current_context and Context.idle_reason() or nil,
 		status = context_status,
+		paused = paused,
 		skipped = current_context and Context.skipped() or nil,
 		hold = hold,
 		hold_seconds = hold_seconds,
@@ -2292,14 +2376,15 @@ mod.update = function(dt)
 		if was_playing and playing_track and playing_track.position then
 			ResumePoints.interrupt(playing_track.context_name, playing_track.file_path, playing_track.position)
 		end
-		Suppression.release()
-		context_status = NO_OUTPUT_STATUS
+		-- A pause stays silent without an audio output too.
+		if not paused then
+			Suppression.release()
+			context_status = NO_OUTPUT_STATUS
+		end
 	elseif playback_lost and available then
 		playback_lost = false
 		if paused then
-			-- A paused situation stays quiet until the song resumes, so the game's music is silenced again.
-			silence_game_music(current_context)
-			context_status = PAUSED_STATUS
+			hold_pause()
 		elseif marker_pick() == "vanilla" then
 			-- The game's music went on playing for the marker's pick, so only the tag changes back.
 			context_status = VANILLA_PICK_STATUS
@@ -2314,11 +2399,13 @@ mod.update = function(dt)
 	was_playing = AudioClient.is_playing()
 
 	-- An override folder can start to apply while the context stays the same, as when the game names a boss after its music started.
-	-- A paused song resumes first, and the switch follows on the next check.
+	-- During a pause, the check finds out whether its end still brings the paused song, as after a changed file or folder.
 	override_check_elapsed = override_check_elapsed + dt
 	if override_check_elapsed >= OVERRIDE_CHECK_SECONDS then
 		override_check_elapsed = 0
-		if enabled and current_folder and not has_pending_change and not paused and not context_after_song then
+		if paused and not has_pending_change and not context_after_song then
+			hold_pause()
+		elseif enabled and current_folder and not has_pending_change and not context_after_song then
 			local folder = folder_for(current_context)
 			if folder ~= current_folder then
 				log(string.format("[playback] %s: switching from the %s folder to the %s folder", current_context, current_folder, folder))
@@ -2343,7 +2430,7 @@ mod.update = function(dt)
 	if enabled then
 		-- Whether the pending situation plays a custom song can change during its wait, as with its setting or the audio output.
 		silence_for_pending_change()
-		VanillaVolume.update(dt, mod:get("vanilla_music_volume") / 100)
+		VanillaVolume.update(dt, mod:get("vanilla_music_volume") / 100, paused)
 	end
 end
 

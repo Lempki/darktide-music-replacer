@@ -148,11 +148,10 @@ local strings = {
 		en = "Pause / Resume",
 	},
 	pause_song_keybind_tooltip = {
-		en = "Pauses the song playing now, and the next press resumes it where it stopped. " ..
-			"The game's music stays silent while it is paused.\n\n" ..
-			highlight("Next Song") .. ", " .. highlight("Previous Song") .. ", " .. highlight("Restart Song") .. ", " ..
-			"and removing the song with " .. highlight("Remove from Rotation") .. " also end the pause. " ..
-			"A new situation ends it too, and the paused song continues later like any song that was playing.",
+		en = "Silences all music, your songs and the game's, until you press it again. " ..
+			"The pause lasts through fights, menus, and loading screens.\n\n" ..
+			"The next press plays the music of the situation you are in then. In the paused song's own situation, that song continues where it stopped. " ..
+			highlight("Next Song") .. ", " .. highlight("Previous Song") .. ", and " .. highlight("Restart Song") .. " also end the pause.",
 	},
 	remove_song_keybind = {
 		en = "Remove from Rotation",
@@ -693,6 +692,10 @@ local strings = {
 	},
 	control_resumed = {
 		en = "Resumed: %s",
+	},
+	-- Shown for the Pause / Resume key while none of your songs plays, and after a loading screen during a pause.
+	music_paused = {
+		en = "Music paused",
 	},
 	control_no_song = {
 		en = "No song of yours is playing",

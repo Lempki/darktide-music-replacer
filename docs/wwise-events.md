@@ -377,6 +377,8 @@ While the mod is on, it holds the parameter at the slider's value times [Vanilla
 
 The mod holds the parameter while your songs or silence play too. The game's music fades out under a song that takes over, so its tail keeps that level instead of jumping up.
 
+During a pause, the mod fades the parameter to 0 over half a second, and back once the pause ends. It stops none of the game's music for a pause, whether a state or an event started it. In a situation with your songs or silence, that music is silenced as usual during the pause too.
+
 Each update compares the parameter Wwise holds with the value it should have, so a value the game sets itself, as when the slider moves, is replaced on the mod's next update. Turning the mod off, or reloading it, sets the parameter back to the slider's value.
 
 ## Log lines
@@ -502,7 +504,7 @@ You spectate from the moment the camera leaves your body after you die until you
 
 | Log line | What it means |
 |---|---|
-| `[vanilla] the game's music plays at 50% of the Music slider` | The mod started to lower the game's music, or Vanilla Music Volume changed. |
+| `[vanilla] the game's music plays at 50% of the Music slider` | The mod started to lower the game's music, or Vanilla Music Volume changed. A pause logs 0%. |
 
 The line waits until the setting has stayed the same for a second, so a drag logs the value it ends on, not every percent it passes.
 

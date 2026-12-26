@@ -153,7 +153,7 @@ These keys control the song playing now. Every key starts unbound.
 | [Next Song](#next-song) | Crossfades to another song from the folder playing now. |
 | [Previous Song](#previous-song) | Goes back to the song before, or starts the song playing now over. |
 | [Restart Song](#restart-song) | Jumps back to the start of the song playing now. |
-| [Pause / Resume](#pause--resume) | Pauses the song playing now, and the next press resumes it where it stopped. |
+| [Pause / Resume](#pause--resume) | Silences all music until the next press, which resumes the song where it stopped. |
 | [Remove from Rotation](#remove-from-rotation) | Press it twice to stop the song playing now from ever being picked in its folder again. |
 | [Toggle Shuffle](#toggle-shuffle-and-toggle-repeat-song) | Turns Shuffle on or off. |
 | [Toggle Repeat Song](#toggle-shuffle-and-toggle-repeat-song) | Turns Repeat Song on or off. |
@@ -166,7 +166,7 @@ Good to know about the keys:
 * Keys also work while you type in chat, so a key that is not a letter, such as one on the numpad or an F-key, works best.
 * Each press shows a short [message](#on-screen-messages), such as the name of the next song or the new volume.
 * While none of your songs plays, as in a situation set to Vanilla or Silence or with an empty folder, a key that acts on the song says so and changes nothing.
-* Toggle Shuffle, Toggle Repeat Song, Lower Volume, and Raise Volume work whatever plays, and the mod options keep what they change.
+* Pause / Resume, Toggle Shuffle, Toggle Repeat Song, Lower Volume, and Raise Volume work whatever plays. The mod options keep what the last four change.
 
 ### Next Song
 
@@ -198,9 +198,28 @@ A song whose file you deleted or moved while it played keeps playing instead of 
 
 ### Pause / Resume
 
-The game's music stays silent while your song is paused, and the debug overlay's tag reads `Custom, paused`.
+For example, you pause the Explore song, a fight starts and ends, and you open a menu. All of it is silent. Press the key again back in Explore, and the song continues where it stopped.
 
-Next Song, Previous Song, Restart Song, and removing the song with Remove from Rotation also end the pause. A new situation ends it too, and the paused song continues later like any song that was playing.
+The pause silences your songs and the game's music in every situation, also in one set to Vanilla, until you end it. It lasts through loading screens, and a message says `Music paused` after each. Turning the mod off or restarting the game ends it. The game's music plays on unheard during the pause, so it does not continue where you paused it, and a track can be over by then.
+
+What the next press plays depends on where you are then:
+
+| You are in | What plays |
+|---|---|
+| The paused song's own situation | The song continues exactly where it stopped, also with Resume Songs off. |
+| Another situation | Its music starts as usual, and the message names it, such as `Now playing: song.mp3` or `Now playing: the game's music`. |
+| A new horde, boss fight, or event after the one you paused in | Its music starts with a new pick. |
+| Any situation after a loading screen | Its music starts with a new pick. |
+
+When the pause ends in another situation, the paused song continues later by the rules of [Resume Songs](#resume-songs). The situations that came and went during the pause used up none of their songs.
+
+The other keys do this during a pause:
+
+* Next Song, Previous Song, and Restart Song end the pause. In the paused song's own situation they act on that song, and in any other they start its music.
+* Remove from Rotation removes the paused song in its own situation and moves on to another one, which ends the pause. In any other situation, it says `No song of yours is playing`.
+* The toggles and the volume keys change their settings, and the music stays paused.
+
+The debug overlay's tag shows what the situation is set to and the pause, such as `Vanilla, paused`.
 
 ### Remove from Rotation
 
@@ -218,7 +237,7 @@ The message says whether it is now on or off. It names the situation when the ke
 
 ### Key Fade Length
 
-The Key Fade Length goes from 0 to 10 seconds, and 0 switches at once. It also sets the fades when a key pauses or resumes the song.
+The Key Fade Length goes from 0 to 10 seconds, and 0 switches at once. It also sets the fades when a key pauses or resumes the song. The game's music fades out and in over half a second for a pause.
 
 [Fade Length](#fade-length) still sets the fades when the situation changes and when a song ends by itself. Next Song changes the situation too when it ends a wait of [Let Songs Finish](#let-songs-finish), so the Fade Length applies there.
 
@@ -431,6 +450,7 @@ While For Key Presses is off, For Song Changes also names the song that Next Son
 | Songs found | How many songs the mod found and in how many folders, or where to put songs when there are none. |
 | Files skipped | How many files were skipped and why, right after Songs found. |
 | Songs measured | How many songs Even Out Loudness measured, once it has measured every song that needed it. |
+| Music paused | That [Pause / Resume](#pause--resume) still silences the music, after each loading screen. |
 
 The first two show once the mod has checked the audio folders: at launch, after Rescan Audio Folders, and after files change. Files skipped shows only when files were skipped.
 

@@ -227,9 +227,9 @@ The player gets one message per launch, however many parts are gone, and the mod
 |---|---|
 | `Wwise.set_state` | The game's music everywhere, in place of songs and Silence, since it cannot be silenced. |
 | `WwiseWorld.stop_event` or `WwiseWorld.trigger_resource_event` | The game's music in Cutscene and Mission Intro. Elsewhere songs play, and so do the `play_exploration` events and the rest of a cutscene's music. |
-| `Wwise.set_parameter` | The game's music at its own Music slider, whatever Vanilla Music Volume says. |
+| `Wwise.set_parameter` | The game's music at its own Music slider, whatever Vanilla Music Volume says, and also during a pause in a situation set to Vanilla. |
 | `WwiseWorld.get_global_parameter` | No difference, except that a value the game sets itself stays until the slider or Vanilla Music Volume changes. |
-| `Application.user_setting` | Songs as if the game's Master and Music sliders stood at 100, and the game's music at its own Music slider. |
+| `Application.user_setting` | Songs as if the game's Master and Music sliders stood at 100, and the game's music at its own Music slider, also during a pause in a situation set to Vanilla. |
 
 Without `WwiseWorld.trigger_resource_event`, the debug overlay shows no horde's horn either.
 

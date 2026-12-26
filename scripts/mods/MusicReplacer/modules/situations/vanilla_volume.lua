@@ -13,6 +13,12 @@ local TOLERANCE = 0.001
 
 local log_detail = function() end -- It does nothing unless VanillaVolume.init is given a real logger.
 
+-- A pause fades the game's music out and back in over this long, which is over before a change of situation settles.
+local PAUSE_FADE_SECONDS = 0.5
+
+-- The share of its volume that a pause leaves the game's music now, from 0 to 1.
+local pause_level = 1
+
 -- The value the mod last set, compared instead of Wwise's own while that cannot be read.
 local last_set = nil
 
@@ -70,14 +76,19 @@ end
 
 -- Call every update while the mod is on, with the seconds since the last one.
 -- `share` is the Vanilla Music Volume as a share of the game's Music slider, from 0 to 1.
+-- While `is_paused` is true, the music is silent and still plays on, whether a state or an event started it.
 -- The share holds while the player's songs or silence play too.
 -- The game's music fades out under a song that takes over, and its tail would jump up if the slider's own value came back then.
 -- The game sets the parameter itself whenever its slider moves or its settings apply, so the value is compared with what Wwise holds.
 -- Wwise takes a new value on its next update, so it reads the old one for a moment after a set, and the set repeats until then.
-function VanillaVolume.update(dt, share)
+function VanillaVolume.update(dt, share, is_paused)
 	if not can_follow_slider() then
 		return
 	end
+
+	local fade_step = dt / PAUSE_FADE_SECONDS
+	pause_level = math.max(0, math.min(1, pause_level + (is_paused and -fade_step or fade_step)))
+	share = share * pause_level
 
 	log_settled_share(dt, share)
 
@@ -98,6 +109,7 @@ function VanillaVolume.restore()
 		return
 	end
 
+	pause_level = 1
 	logged_share = 1
 	latest_share = 1
 	set_parameter(slider_value())

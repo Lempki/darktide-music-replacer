@@ -325,6 +325,11 @@ function Suppression.release()
 	set_levers()
 end
 
+-- True while the levers are on for `context_name`, which is nil while Menu plays over no situation.
+function Suppression.serves(context_name)
+	return is_engaged and engaged_context == context_name
+end
+
 -- True while the levers are on for a custom song or silence.
 function Suppression.engaged()
 	return is_engaged

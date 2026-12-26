@@ -316,6 +316,9 @@ describe("debug_overlay.lua view", function()
 		assert_equal(game.folder, nil)
 		assert_equal(game.level, "")
 		assert_equal(DebugOverlay.view({ context = "event", status = "Silence" }).idle, "Nothing plays")
+		local paused = DebugOverlay.view({ context = "event", status = "Vanilla, paused", paused = true })
+		assert_equal(paused.idle, "Nothing plays")
+		assert_equal(paused.kind, "game")
 
 		local snapshot = full_snapshot()
 		snapshot.song = string.rep("a", 60) .. ".mp3"

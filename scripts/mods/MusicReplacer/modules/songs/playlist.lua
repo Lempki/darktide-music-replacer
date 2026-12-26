@@ -193,6 +193,9 @@ end
 
 -- Turns Shuffle on or off. The history of one order says nothing about the other, so it ends here.
 function Playlist.set_shuffle(on)
+	if is_shuffled == (on == true) then
+		return
+	end
 	is_shuffled = on == true
 	Playlist.forget_history()
 end

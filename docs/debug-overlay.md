@@ -40,7 +40,7 @@ The tag is green for Custom, gold for Vanilla, and red for Silence. It also give
 | Tag | What it means |
 |---|---|
 | `Custom` | Your songs play. |
-| `Custom, paused` | You paused the song with the Pause / Resume key. |
+| `Custom, paused` | You paused the music with the Pause / Resume key. `Vanilla, paused` and `Silence, paused` show it in a situation set to those. |
 | `Vanilla` | The situation is set to Vanilla, or no situation applies. |
 | `Vanilla, marker` | The folder's [Vanilla marker](../README.md#the-vanilla-marker) is the pick. |
 | `Vanilla, no songs` | The mod found no playable file in the folder. |

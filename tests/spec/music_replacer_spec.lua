@@ -546,6 +546,7 @@ describe("MusicReplacer.lua a song that situations share", function()
 		harness.mod.pause_song()
 		assert_deep_equal(kept_open(harness), { ["combat/a.mp3"] = 70 })
 		to_explore(harness, 5)
+		harness.mod.pause_song()
 		assert_resumed(harness, "explore/a.mp3", 70, "combat/a.mp3")
 	end)
 
@@ -573,6 +574,9 @@ describe("MusicReplacer.lua a song that situations share", function()
 				assert_equal(harness:playing(), nil)
 
 				to_explore(harness, 0)
+				if is_paused then
+					harness.mod.pause_song()
+				end
 				assert_resumed(harness, "explore/a.mp3", 50, "combat/a.mp3")
 			end
 		end
@@ -3318,14 +3322,13 @@ describe("MusicReplacer.lua the Vanilla marker", function()
 		assert_equal(harness:last_on_screen_message(), "<control_previous_song: a.mp3>")
 	end)
 
-	it("says the game's music plays for Restart Song and Pause / Resume while the marker's pick plays", function()
+	it("says the game's music plays for Restart Song while the marker's pick plays", function()
 		local harness = in_hub(MARKER_FIRST)
 
-		for _, control in ipairs({ "restart_song", "pause_song" }) do
-			press(harness, control)
-			assert_equal(harness:last_on_screen_message(), "<control_game_music_playing>")
-			assert_equal(harness:playing(), nil)
-		end
+		press(harness, "restart_song")
+
+		assert_equal(harness:last_on_screen_message(), "<control_game_music_playing>")
+		assert_equal(harness:playing(), nil)
 	end)
 
 	it("says the game's music plays for Previous Song when nothing played before the marker's pick", function()
@@ -3465,14 +3468,13 @@ describe("MusicReplacer.lua the Silence marker", function()
 		assert_equal(harness.overlay.options.snapshot().status, "Custom")
 	end)
 
-	it("says none of your songs plays for Restart Song and Pause / Resume while the marker's pick plays", function()
+	it("says none of your songs plays for Restart Song while the marker's pick plays", function()
 		local harness = in_hub(MARKER_FIRST)
 
-		for _, control in ipairs({ "restart_song", "pause_song" }) do
-			press(harness, control)
-			assert_equal(harness:last_on_screen_message(), "<control_no_song>")
-			assert_equal(harness:playing(), nil)
-		end
+		press(harness, "restart_song")
+
+		assert_equal(harness:last_on_screen_message(), "<control_no_song>")
+		assert_equal(harness:playing(), nil)
 	end)
 
 	it("fades the song out over Fade Length when a Silence marker is the pick, and over Key Fade Length when a key picks it", function()
@@ -5071,14 +5073,14 @@ describe("MusicReplacer.lua the Pause / Resume key", function()
 		assert_equal(#harness.client.plays, plays)
 	end)
 
-	it("stays paused and silences the game's music again once playback works again", function()
+	it("stays paused and silent while playback does not work, and once it works again", function()
 		local harness = paused_in_hub(50)
 		local plays = #harness.client.plays
 
 		harness.client.available = false
 		harness:tick(0.1)
-		assert_equal(harness.engine:wwise_state("music_zone"), "hub")
-		assert_equal(harness.overlay.options.snapshot().status, "Vanilla, no audio output")
+		assert_equal(harness.engine:wwise_state("music_zone"), "None")
+		assert_equal(harness.overlay.options.snapshot().status, "Custom, paused")
 		harness.client.available = true
 		harness:tick(0.1)
 
@@ -5088,7 +5090,7 @@ describe("MusicReplacer.lua the Pause / Resume key", function()
 	end)
 
 	-- The first boss to come near names the folder, so the folder changes once it is gone while another stays near.
-	it("switches to another override folder only once the paused song resumes", function()
+	it("plays another override folder once the pause ends, when it applies by then, and the paused song if its own applies again", function()
 		local harness = MainHarness.new({ files = {
 			boss_near = { { name = "a.mp3", duration = 300 } },
 			["boss_near/chaos_spawn"] = { { name = "spawn.mp3", duration = 300 } },
@@ -5108,9 +5110,12 @@ describe("MusicReplacer.lua the Pause / Resume key", function()
 		assert_equal(harness:playing(), nil)
 
 		press(harness, "pause_song")
-		assert_equal(harness:playing(), "boss_near/a.mp3")
-		harness:wait(0.6)
 		assert_equal(harness:playing(), "boss_near/chaos_spawn/spawn.mp3")
+		press(harness, "pause_song")
+		harness:bosses({ ogryn })
+		harness:wait(0.6)
+		press(harness, "pause_song")
+		assert_equal(harness:playing(), "boss_near/a.mp3")
 	end)
 
 	it("ends the pause when Next Song plays another song", function()
@@ -5136,30 +5141,496 @@ describe("MusicReplacer.lua the Pause / Resume key", function()
 		assert_equal(harness:playing(), "hub/a.mp3")
 	end)
 
-	it("ends the pause at a situation change, and the paused song continues later where it stopped", function()
-		local harness = in_mission()
-		harness.client.position = 42
-		harness:tick(0.1)
-		press(harness, "pause_song")
-
-		harness:fight(true)
-		harness:settle()
-		assert_equal(harness:playing(), "combat/c.mp3")
-		assert_equal(harness.overlay.options.snapshot().status, "Custom")
-
-		harness:fight(false)
-		harness:wait(8)
-		harness:settle()
-		assert_equal(harness:playing(), "explore/x.mp3")
-		assert_equal(harness:last_play().opts.start_position, 42)
-	end)
-
-	it("says no song of yours is playing in a situation set to Vanilla", function()
-		local harness = in_hub(nil, { settings = { source_hub = "game" } })
+	it("says no song of yours is playing while the mod is turned off", function()
+		local harness = in_hub()
+		harness.mod.on_disabled(false)
 
 		press(harness, "pause_song")
 
 		assert_equal(harness:last_on_screen_message(), "<control_no_song>")
+	end)
+end)
+
+describe("MusicReplacer.lua a pause while the situation changes", function()
+	local function two_songs_each()
+		return {
+			explore = { { name = "x.mp3", duration = 300 }, { name = "y.mp3", duration = 300 } },
+			combat = { { name = "c.mp3", duration = 200 }, { name = "d.mp3", duration = 200 } },
+			event = { { name = "e.mp3", duration = 200 }, { name = "f.mp3", duration = 200 } },
+			menu = { { name = "m.mp3", duration = 200 }, { name = "n.mp3", duration = 200 } },
+			hub = { { name = "a.mp3", duration = 200 }, { name = "b.mp3", duration = 200 } },
+		}
+	end
+
+	local function press(harness, control)
+		harness.mod[control]()
+		harness:tick(0.1)
+	end
+
+	-- Returns a harness that has settled into a mission's explore music, 42 seconds into its song.
+	local function in_explore(settings, files)
+		local harness = MainHarness.new({ settings = settings, files = files or two_songs_each() })
+		harness:cold_start_to_hub()
+		harness:leave_hub()
+		harness:enter_mission("lm_cooling", "zone_3")
+		harness:settle()
+		harness.client.position = 42
+		harness:tick(0.1)
+		return harness
+	end
+
+	-- The same, with the pause started there.
+	local function paused_in_explore(settings, files)
+		local harness = in_explore(settings, files)
+		press(harness, "pause_song")
+		return harness
+	end
+
+	local function start_fight(harness)
+		harness:fight(true)
+		harness:settle()
+	end
+
+	local function end_fight(harness)
+		harness:fight(false)
+		harness:wait(9)
+	end
+
+	local function status(harness)
+		return harness.overlay.options.snapshot().status
+	end
+
+	local function music_volume(harness)
+		return math.floor(harness.engine.wwise_parameters.options_music_slider + 0.5)
+	end
+
+	local function assert_continues(harness, file_path, position)
+		assert_equal(harness:playing(), file_path)
+		assert_equal(harness:last_play().opts.start_position, position)
+	end
+
+	it("starts no song and shows no message as a fight, a menu, an event, and the mission's end come and go", function()
+		local harness = paused_in_explore()
+		local plays, shown = #harness.client.plays, #harness.on_screen_message.shown
+
+		start_fight(harness)
+		harness:state("options", "ingame_menu")
+		harness:settle()
+		harness:state("options", "None")
+		harness:settle()
+		harness:state("music_objective", "kill_event")
+		harness:settle()
+		harness:end_with_victory("zone_3")
+
+		assert_equal(#harness.client.plays, plays)
+		assert_equal(#harness.on_screen_message.shown, shown)
+		assert_equal(music_volume(harness), 0)
+	end)
+
+	it("names the situation the player is in and what it is set to in the debug overlay, and the paused song only in its own", function()
+		local harness = paused_in_explore({ source_combat = "game", source_event = "silence" })
+		local function shown()
+			local snapshot = harness.overlay.options.snapshot()
+			return { snapshot.context, snapshot.status, snapshot.song, snapshot.folder, snapshot.position }
+		end
+		assert_deep_equal(shown(), { "explore", "Custom, paused", "x.mp3", "explore", 42 })
+
+		start_fight(harness)
+		assert_deep_equal(shown(), { "combat", "Vanilla, paused", nil, nil, 0 })
+
+		harness:state("music_objective", "kill_event")
+		harness:settle()
+		assert_deep_equal(shown(), { "event", "Silence, paused", nil, nil, 0 })
+	end)
+
+	it("continues the paused song where it stopped once its situation is back, also with Resume Songs off or near its end", function()
+		for _, case in ipairs({ { position = 42 }, { position = 42, settings = { resume_songs = false } }, { position = 295 } }) do
+			local harness = in_explore(case.settings)
+			harness.client.position = case.position
+			press(harness, "pause_song")
+			start_fight(harness)
+			harness.client.position = 0
+			end_fight(harness)
+
+			press(harness, "pause_song")
+
+			assert_continues(harness, "explore/x.mp3", case.position)
+			assert_equal(harness:last_on_screen_message(), "<control_resumed: x.mp3>")
+		end
+	end)
+
+	it("plays the situation the player is in now with Pause / Resume, Next Song, Previous Song, and Restart Song", function()
+		for _, control in ipairs({ "pause_song", "next_song", "previous_song", "restart_song" }) do
+			local harness = paused_in_explore()
+			start_fight(harness)
+
+			press(harness, control)
+
+			assert_continues(harness, "combat/c.mp3", nil)
+			assert_equal(harness:last_on_screen_message(), "<song_now_playing: c.mp3>", control)
+			assert_equal(status(harness), "Custom")
+		end
+	end)
+
+	it("continues the paused song by the usual rules after the pause ended in another situation", function()
+		for _, case in ipairs({ { position = 42, expected = 42 }, { position = 42, settings = { resume_songs = false } }, { position = 295 } }) do
+			local harness = in_explore(case.settings)
+			harness.client.position = case.position
+			press(harness, "pause_song")
+			start_fight(harness)
+			press(harness, "pause_song")
+
+			end_fight(harness)
+
+			assert_continues(harness, case.expected and "explore/x.mp3" or "explore/y.mp3", case.expected)
+		end
+	end)
+
+	it("uses up no pick, no resume point, and no earlier song of a situation that passes by unheard", function()
+		local harness = in_explore()
+		press(harness, "next_song")
+		start_fight(harness)
+		harness.client.position = 30
+		end_fight(harness)
+		press(harness, "pause_song")
+
+		start_fight(harness)
+		end_fight(harness)
+		press(harness, "pause_song")
+		assert_equal(harness:playing(), "explore/y.mp3")
+
+		start_fight(harness)
+		assert_continues(harness, "combat/c.mp3", 30)
+	end)
+
+	it("still goes back to the song before with Previous Song after a fight passed by unheard, during the pause and after it", function()
+		for _, is_resumed in ipairs({ false, true }) do
+			local harness = in_explore()
+			press(harness, "next_song")
+			harness.client.position = 1
+			press(harness, "pause_song")
+			start_fight(harness)
+			end_fight(harness)
+			if is_resumed then
+				press(harness, "pause_song")
+			end
+
+			press(harness, "previous_song")
+
+			assert_equal(harness:last_on_screen_message(), "<control_previous_song: x.mp3>")
+		end
+	end)
+
+	it("keeps no song from before a pause that began in the game's music", function()
+		local harness = in_explore({ resume_songs = false, source_combat = "game" })
+		start_fight(harness)
+
+		press(harness, "pause_song")
+
+		assert_deep_equal(kept_open(harness), {})
+	end)
+
+	it("lets go of an event's paused song once the event is over, so a new event gets a new pick", function()
+		local harness = in_explore()
+		harness:state("music_objective", "kill_event")
+		harness:settle()
+		assert_equal(harness:playing(), "event/e.mp3")
+		press(harness, "pause_song")
+		assert_deep_equal(kept_open(harness)["event/e.mp3"], 42)
+
+		harness:state("music_objective", "None")
+		harness:wait(20)
+		assert_equal(harness.overlay.options.snapshot().context, "explore")
+		assert_equal(kept_open(harness)["event/e.mp3"], nil)
+
+		harness:state("music_objective", "kill_event")
+		harness:settle()
+		press(harness, "pause_song")
+		assert_continues(harness, "event/f.mp3", nil)
+	end)
+
+	it("lets go of the paused song at a loading screen, and says after it that the music is paused", function()
+		local harness = MainHarness.new({ files = two_songs_each() })
+		harness:cold_start_to_hub()
+		harness:settle()
+		harness.client.position = 42
+		press(harness, "pause_song")
+		local plays, shown = #harness.client.plays, #harness.on_screen_message.shown
+		harness:leave_hub()
+		harness:wait(5)
+		assert_deep_equal(kept_open(harness), {})
+		assert_equal(#harness.on_screen_message.shown, shown)
+
+		harness:enter_mission("lm_cooling", "zone_3")
+		harness:settle()
+
+		-- The preparation screen comes after one loading screen, and the intro after another.
+		assert_equal(#harness.on_screen_message.shown, shown + 2)
+		assert_equal(harness:last_on_screen_message(), "<music_paused>")
+		assert_equal(harness.on_screen_message.kinds[shown + 2], "notice")
+		assert_equal(#harness.client.plays, plays)
+		assert_equal(status(harness), "Custom, paused")
+
+		harness:end_with_defeat()
+		harness:wait(5)
+		harness:state("music_zone", "hub")
+		harness:mission("hub_ship")
+		harness:state("music_game_state", "mission")
+		harness:wait(5)
+		press(harness, "pause_song")
+		assert_continues(harness, "hub/b.mp3", nil)
+	end)
+
+	it("says that the music is paused after the loading screen, also when a menu stays open as the loading starts", function()
+		local harness = MainHarness.new({ files = two_songs_each() })
+		harness:cold_start_to_hub()
+		harness:settle()
+		harness:state("options", "vendor_menu")
+		harness:settle()
+		harness.client.position = 42
+		press(harness, "pause_song")
+		local shown = #harness.on_screen_message.shown
+
+		harness:state("music_game_state", "loading")
+		harness:wait(2)
+		assert_equal(#harness.on_screen_message.shown, shown)
+
+		harness:state("options", "None")
+		harness:enter_mission("lm_cooling", "zone_3")
+		harness:settle()
+		assert_equal(harness:last_on_screen_message(), "<music_paused>")
+		assert_equal(harness.on_screen_message.kinds[#harness.on_screen_message.shown], "notice")
+		assert_deep_equal(kept_open(harness), {})
+	end)
+
+	it("resumes a song paused on a loading screen there, and says nothing after it once the pause is over", function()
+		local files = two_songs_each()
+		files.loading = { { name = "l.mp3", duration = 200 } }
+		local harness = in_explore(nil, files)
+		harness:end_with_defeat()
+		harness:wait(5)
+		assert_equal(harness:playing(), "loading/l.mp3")
+		harness.client.position = 12
+		press(harness, "pause_song")
+		harness:wait(5)
+
+		press(harness, "pause_song")
+		assert_continues(harness, "loading/l.mp3", 12)
+
+		harness:state("music_zone", "hub")
+		harness:mission("hub_ship")
+		harness:state("music_game_state", "mission")
+		harness:wait(5)
+		assert_equal(harness:playing(), "hub/b.mp3")
+		assert_equal(harness:last_on_screen_message(), "<song_now_playing: b.mp3>")
+	end)
+
+	it("pauses the game's music, silence, and an empty folder too, and says what plays once the pause ends", function()
+		local cases = {
+			{ settings = { source_hub = "game" }, status = "Vanilla", message = "<song_now_playing: <vanilla_pick_name>>" },
+			{ settings = { source_hub = "silence" }, status = "Silence", message = "<song_now_playing: <silence_pick_name>>" },
+			{ files = {}, status = "Custom", ended = "Vanilla, no songs", message = "<song_now_playing: <vanilla_pick_name>>" },
+		}
+		for _, case in ipairs(cases) do
+			local harness = in_hub(case.files, { settings = case.settings })
+			press(harness, "pause_song")
+			harness:tick(0.5)
+			assert_equal(harness:last_on_screen_message(), "<music_paused>")
+			assert_equal(status(harness), case.status .. ", paused")
+			assert_equal(music_volume(harness), 0)
+
+			press(harness, "pause_song")
+			harness:tick(0.5)
+			assert_equal(harness:last_on_screen_message(), case.message)
+			assert_equal(status(harness), case.ended or case.status)
+			assert_equal(music_volume(harness), 100)
+		end
+	end)
+
+	it("plays a marker's pick on after the pause, and moves on from it with Next Song", function()
+		for _, marker in ipairs({ "vanilla", "silence" }) do
+			for control, expected in pairs({ pause_song = "nothing", restart_song = "nothing", next_song = "hub/a.mp3" }) do
+				local harness = in_hub({ hub = { { name = marker }, { name = "a.mp3", duration = 200 } } })
+				local marker_status = status(harness)
+				press(harness, "pause_song")
+				assert_equal(harness:last_on_screen_message(), "<music_paused>")
+				assert_deep_equal(kept_open(harness), {})
+
+				press(harness, control)
+
+				assert_equal(harness:playing() or "nothing", expected)
+				assert_equal(status(harness), expected == "nothing" and marker_status or "Custom")
+				if expected == "nothing" then
+					assert_equal(harness:last_on_screen_message(), "<song_now_playing: <" .. marker .. "_pick_name>>")
+				end
+			end
+		end
+	end)
+
+	-- The game's music starts from states and from events, so stopping either would leave it silent after the pause.
+	it("leaves the game's music playing unheard in a situation set to Vanilla, so it is there once the pause ends", function()
+		local harness = paused_in_explore({ source_combat = "game" })
+		start_fight(harness)
+		harness:state("music_combat", "normal")
+		assert_equal(harness.engine:wwise_state("music_combat"), "normal")
+		assert_equal(music_volume(harness), 0)
+
+		press(harness, "pause_song")
+		harness:tick(0.5)
+		assert_equal(music_volume(harness), 100)
+	end)
+
+	-- The game can start a cutscene's music a moment before the state that names the cutscene.
+	it("never stops the music of a cutscene that comes during the pause, so it is there once the pause ends", function()
+		local harness = paused_in_explore()
+		local play_event = CLASS.WwiseWorld.trigger_resource_event
+		play_event({}, "wwise/events/cinematics/play_cs03_music_116bpm")
+		harness:wait(1)
+
+		harness:state("music_game_state", "cinematic_pot")
+		harness:settle()
+
+		assert_equal(status(harness), "Vanilla, paused")
+		press(harness, "pause_song")
+		assert_deep_equal(harness.engine.stopped_events, {})
+	end)
+
+	it("silences the game's music for a situation with your songs before the pause ends there", function()
+		local harness = paused_in_explore({ source_event = "game" })
+		harness:state("music_objective", "kill_event")
+		harness:settle()
+		harness:state("music_combat", "normal")
+		start_fight(harness)
+		harness:state("music_objective", "None")
+		harness:wait(20)
+		assert_equal(harness.overlay.options.snapshot().context, "combat")
+
+		assert_equal(harness.engine:wwise_state("music_combat"), "None")
+	end)
+
+	it("lets a song that Let Songs Finish waits for end after the pause, before the situation that waits takes over", function()
+		local harness = in_explore({ let_songs_finish = true, combat_hold_seconds = 0 })
+		start_fight(harness)
+		harness:fight(false)
+		harness:settle()
+		assert_equal(harness.overlay.options.snapshot().after_song, "explore")
+
+		press(harness, "pause_song")
+		-- A new override folder changes nothing until the song has ended.
+		harness.library.files["combat/lm_cooling"] = { { name = "cooling.mp3", duration = 200 } }
+		harness:wait(5)
+		press(harness, "pause_song")
+		assert_continues(harness, "combat/c.mp3", 42)
+		harness:finish_song(200, false)
+		assert_equal(harness:playing(), "explore/x.mp3")
+	end)
+
+	it("goes to the situation that waits with Next Song, and with Let Songs Finish turned off during the pause", function()
+		for _, is_turned_off in ipairs({ false, true }) do
+			local harness = in_explore({ let_songs_finish = true, combat_hold_seconds = 0 })
+			start_fight(harness)
+			harness:fight(false)
+			harness:settle()
+			press(harness, "pause_song")
+			if is_turned_off then
+				harness:set_setting("let_songs_finish", false)
+				assert_equal(harness:playing(), nil)
+			end
+
+			press(harness, is_turned_off and "pause_song" or "next_song")
+
+			assert_equal(harness:playing(), "explore/x.mp3")
+		end
+	end)
+
+	it("starts nothing as settings change, and plays by the new ones once the pause ends", function()
+		local harness = paused_in_explore()
+		local plays = #harness.client.plays
+		harness:set_setting("source_explore", "silence")
+		assert_equal(status(harness), "Silence, paused")
+		harness:set_setting("source_explore", "custom")
+		assert_equal(status(harness), "Custom, paused")
+		harness:set_setting("source_explore", "game")
+		harness:tick(1)
+		assert_equal(#harness.client.plays, plays)
+
+		press(harness, "pause_song")
+
+		assert_equal(harness:playing(), nil)
+		assert_equal(status(harness), "Vanilla")
+	end)
+
+	-- With Shuffle off, Previous Song would go to the folder's other song by name.
+	it("keeps the shuffle of the paused song's situation when the key changes another one's", function()
+		local harness = in_explore({ shuffle_combat = "on" })
+		harness.client.position = 1
+		press(harness, "pause_song")
+		start_fight(harness)
+		press(harness, "toggle_shuffle")
+		assert_equal(harness.settings.shuffle_combat, "off")
+		end_fight(harness)
+		press(harness, "pause_song")
+
+		press(harness, "previous_song")
+
+		assert_equal(harness:last_on_screen_message(), "<control_restart_song: x.mp3>")
+	end)
+
+	it("says no song of yours is playing for Remove from Rotation in another situation, and stays paused", function()
+		local harness = paused_in_explore()
+		press(harness, "remove_song")
+		start_fight(harness)
+
+		press(harness, "remove_song")
+
+		assert_equal(harness:last_on_screen_message(), "<control_no_song>")
+		assert_deep_equal(harness.library.removed_files, {})
+		assert_equal(status(harness), "Custom, paused")
+	end)
+
+	it("plays the paused song on when Next Song or Restart Song finds its files gone", function()
+		for control, message in pairs({ next_song = "<control_no_songs_left: <source_explore>>",
+			restart_song = "<control_song_gone: <source_explore>, x.mp3>" }) do
+			local harness = paused_in_explore()
+			harness.library.files.explore = {}
+			harness.mod.rescan_audio()
+			harness:wait(1)
+
+			press(harness, control)
+
+			assert_continues(harness, "explore/x.mp3", 42)
+			assert_equal(harness:last_on_screen_message(), message)
+		end
+	end)
+
+	it("plays the game's music when the pause ends without an audio output, and the paused song once there is one", function()
+		local harness = paused_in_explore({ resume_songs = false })
+		harness.client.available = false
+		harness:wait(2)
+		assert_equal(status(harness), "Custom, paused")
+
+		press(harness, "pause_song")
+		assert_equal(status(harness), "Vanilla, no audio output")
+		assert_equal(harness:last_on_screen_message(), "<song_now_playing: <vanilla_pick_name>>")
+
+		harness.client.available = true
+		harness:tick(0.1)
+		assert_continues(harness, "explore/x.mp3", 42)
+	end)
+
+	it("ends when the mod is turned off, and the music plays once it is on again", function()
+		local harness = paused_in_explore()
+		start_fight(harness)
+		harness.mod.on_disabled(false)
+		harness:tick(0.1)
+		assert_equal(music_volume(harness), 100)
+
+		harness.mod.on_enabled(false)
+		harness:state("music_zone", "zone_3")
+		harness:settle()
+
+		assert_equal(harness:playing() ~= nil, true)
+		assert_equal(status(harness), "Custom")
 	end)
 end)
 

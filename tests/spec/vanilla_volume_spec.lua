@@ -68,6 +68,36 @@ describe("vanilla_volume.lua", function()
 		assert_deep_equal(engine.parameter_calls, { { "options_music_slider", 30 } })
 	end)
 
+	it("fades the game's music out for a pause and back in after it, over half a second each, whatever the Music slider does", function()
+		local VanillaVolume, engine = new_vanilla_volume(60)
+		VanillaVolume.update(0.1, 0.5, false)
+
+		VanillaVolume.update(0.25, 0.5, true)
+		assert_equal(music_parameter(engine), 15)
+		VanillaVolume.update(0.25, 0.5, true)
+		assert_equal(music_parameter(engine), 0)
+
+		engine.user_settings.options_music_slider = 80
+		Wwise.set_parameter("options_music_slider", 80)
+		VanillaVolume.update(5, 0.5, true)
+		assert_equal(music_parameter(engine), 0)
+
+		VanillaVolume.update(0.25, 0.5, false)
+		assert_equal(music_parameter(engine), 20)
+		VanillaVolume.update(5, 0.5, false)
+		assert_equal(music_parameter(engine), 40)
+	end)
+
+	it("plays at the full share again when the mod is turned off and on during a pause", function()
+		local VanillaVolume, engine = new_vanilla_volume(60)
+		VanillaVolume.update(5, 0.5, true)
+
+		VanillaVolume.restore()
+		assert_equal(music_parameter(engine), 60)
+		VanillaVolume.update(0, 0.5, false)
+		assert_equal(music_parameter(engine), 30)
+	end)
+
 	it("follows a change of the Music slider, which the game sets in Wwise itself", function()
 		local VanillaVolume, engine = new_vanilla_volume(60)
 		VanillaVolume.update(0.1, 0.5)

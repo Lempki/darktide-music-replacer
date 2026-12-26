@@ -138,7 +138,9 @@ end
 -- Call on every context change, before take(), to forget the sequences that the new context ends.
 -- It also forgets the songs of any other context that starts fresh, such as the hub, whose points only last through a menu.
 -- With Resume Songs off, every context starts fresh.
+-- Returns true when `context_name` is the first one after a loading screen.
 function ResumePoints.enter(context_name)
+	local was_loading = is_loading
 	-- The loading and briefing contexts are part of the loading screen, not the next level.
 	-- The preparation screen comes after its loading screen, so a menu over it keeps its song from the first menu on.
 	-- The song from before that loading screen gives way before this runs, so it is not kept.
@@ -153,6 +155,13 @@ function ResumePoints.enter(context_name)
 			points[key] = nil
 		end
 	end
+	return was_loading and not is_loading
+end
+
+-- True when a song of `context_name` cannot continue as `next_context_name` comes, whatever comes after it.
+-- That is when its horde, boss fight, or event is over, or a loading screen came between the two.
+function ResumePoints.is_over(context_name, next_context_name)
+	return (is_loading and next_context_name ~= context_name) or ends_sequence(context_name, next_context_name)
 end
 
 -- Returns the position to keep, or nil when the song is too close to its end.

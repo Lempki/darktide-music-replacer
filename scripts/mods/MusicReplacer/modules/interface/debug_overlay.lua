@@ -267,7 +267,7 @@ function DebugOverlay.view(snapshot)
 	end
 
 	if not snapshot.song then
-		view.idle = view.kind == "silence" and "Nothing plays" or view.kind == "game" and "The game's music plays" or "No song playing"
+		view.idle = (snapshot.paused or view.kind == "silence") and "Nothing plays" or view.kind == "game" and "The game's music plays" or "No song playing"
 	else
 		view.song = plain(snapshot.song)
 		view.time = minutes(snapshot.position) .. " / " .. length_words(snapshot)
