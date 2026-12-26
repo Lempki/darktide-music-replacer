@@ -28,6 +28,7 @@ What changes for players in each release of Music Replacer. The format follows [
 * A song that repeats keeps its right position, however many times it has repeated. Before, it drifted further off with each repeat, by up to a second for a FLAC file and by more for some MP3 files with a variable bit rate.
 * A looping song that stopped near its end now also starts over from its beginning when its situation comes back within a minute. Before, it continued in its last seconds, so its ending faded in and the loop brought its start in loud.
 * A song that continues where it stopped, such as when its situation comes back or after a pause, continues exactly there, however long it was away. Before, some songs continued seconds away after more than a minute, most of all FLAC files without a seek table, `.aac` files, and MP3 files with a variable bit rate.
+* A song that is the only one in the folders of several situations continues where it last stopped, whichever of them played it. Before, each situation went back to where it had last played the song itself, such as Explore after a fight that a horde interrupted.
 
 ## [1.6.0] - 2026-12-24
 

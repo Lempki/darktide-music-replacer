@@ -102,7 +102,7 @@ local paused = false
 -- The current context stays the one whose song plays, so the keys and the overlay still speak about that song.
 local context_after_song = nil
 
--- The song that was playing when playback stopped working, as when the only headset is unplugged: context_name, file_path, position.
+-- The song that was playing when playback stopped working, as when the only headset is unplugged: context_name, file_path, place.
 -- It continues where it was once playback works again, if its context is still the one playing.
 local lost_track = nil
 local was_playing = false -- Whether a custom song played on the last tick, so a song that had already stopped is never taken as lost.
@@ -473,7 +473,7 @@ local function marker_pick()
 end
 
 local function remember_playing_track(next_context_name)
-	if not playing_track or playing_track.context_name == next_context_name then
+	if not playing_track then
 		return
 	end
 
@@ -487,6 +487,12 @@ local function remember_playing_track(next_context_name)
 		-- A marker's pick has no position, so only the pick is kept, and the situation plays it again.
 		stopped_at = 0
 	else
+		return
+	end
+
+	-- The same situation plays again, as when it is set to Vanilla or its song was removed, so it does not continue the song itself.
+	if playing_track.context_name == next_context_name then
+		ResumePoints.stop(stopped_at)
 		return
 	end
 
@@ -588,13 +594,13 @@ local function has_songs(context_name)
 end
 
 -- The remembered song if `folder` still has that file, else the next song from Playlist.next().
--- Returns file_path, duration, is_only_file, and the start position of a resumed song.
+-- Returns file_path, duration, is_only_file, and the place a resumed song starts from.
 -- A song is resumed only from the folder it played from, so a resume point from another folder gives way to a new pick.
-local function choose_file(folder, resume_path, resume_position)
+local function choose_file(folder, resume_path, resume_place)
 	if resume_path then
 		local file_path, duration, is_only_file = Library.find_file(folder, resume_path)
 		if file_path then
-			return file_path, duration, is_only_file, resume_position
+			return file_path, duration, is_only_file, resume_place
 		end
 	end
 
@@ -622,6 +628,7 @@ end
 -- `key_fade_seconds` is the fade of a key that picked a Silence marker, else nil.
 local function play_marker_pick(context_name, file_path, is_only_file, key_fade_seconds)
 	local marker = Library.marker(file_path)
+	ResumePoints.start(file_path)
 	playing_track = { context_name = context_name, file_path = file_path, is_only_file = is_only_file, marker = marker }
 	if marker == "silence" then
 		log(string.format("[playback] %s: %s is the pick, playing silence", context_name, file_path))
@@ -659,6 +666,7 @@ end
 
 -- The AudioClient.play options for `track` from `folder`, whose on_finished plays the context's next song.
 -- `track` holds file_path, duration, is_only_file, start_position, fade_in, and fade_seconds, which only the keys set.
+-- Its place, when it has one, is the ResumePoints place it resumes from.
 local function track_opts(context_name, folder, track)
 	local duration = track.duration
 	local is_looping = plays_looping(track.is_only_file, context_name)
@@ -676,6 +684,7 @@ local function track_opts(context_name, folder, track)
 		end_fade_seconds = situation_fade_seconds(context_name),
 		loop = is_looping,
 		start_position = track.start_position,
+		parked_path = track.place and track.place.file_path,
 		on_finished = function(failed)
 			-- A loop only gets here if its file could not be played.
 			-- After a context change, whatever triggered it already called play_context for the new context.
@@ -754,6 +763,7 @@ play_track = function(context_name, folder, track)
 		tostring(track.duration), plays_looping(track.is_only_file, context_name) and ", looping" or "", loudness and (", " .. loudness) or "",
 		describe_effects(opts.effects, opts.speed)))
 
+	ResumePoints.start(file_path, track.is_only_file, track.place)
 	playing_track = { context_name = context_name, file_path = file_path, duration = track.duration, is_only_file = track.is_only_file }
 
 	AudioClient.play(file_path, opts)
@@ -813,14 +823,14 @@ play_context = function(context_name, is_new_context)
 		return
 	end
 
-	local resume_path, resume_position = nil, nil
+	local resume_path, resume_place = nil, nil
 	if is_new_context then
-		resume_path, resume_position = ResumePoints.take(context_name)
+		resume_path, resume_place = ResumePoints.take(context_name)
 	end
 
 	if lost_track then
 		if lost_track.context_name == context_name then
-			resume_path, resume_position = lost_track.file_path, lost_track.position
+			resume_path, resume_place = lost_track.file_path, lost_track.place
 		end
 		lost_track = nil
 	end
@@ -835,6 +845,7 @@ play_context = function(context_name, is_new_context)
 		if kept_path and AudioClient.retarget(kept_path, track_opts(context_name, playing_folder, kept)) then
 			silence_game_music(context_name)
 			current_folder = playing_folder
+			ResumePoints.start(kept_path, kept_only)
 			playing_track = { context_name = context_name, file_path = kept_path, duration = kept_duration, is_only_file = kept_only }
 			log(string.format("[playback] %s: continuing %s from the %s folder", context_name, kept_path, playing_folder))
 			return
@@ -843,7 +854,7 @@ play_context = function(context_name, is_new_context)
 
 	-- The first folder with a song to play wins, so an override folder whose files are gone gives way to the next.
 	-- The last folder is the situation's main one, or its fallback's, which gives way to the game's music.
-	local folder, file_path, duration, is_only_file, start_position
+	local folder, file_path, duration, is_only_file, start_place
 	for index, candidate in ipairs(candidates) do
 		folder = candidate
 		if gave_up[folder] then
@@ -851,15 +862,15 @@ play_context = function(context_name, is_new_context)
 		end
 
 		-- A folder this situation switched away from earlier continues its own song first.
-		local folder_path, folder_position = nil, nil
+		local folder_path, folder_place = nil, nil
 		if is_new_context then
-			folder_path, folder_position = ResumePoints.take_folder(folder)
+			folder_path, folder_place = ResumePoints.take_folder(folder)
 		end
 
 		if folder_path then
-			file_path, duration, is_only_file, start_position = choose_file(folder, folder_path, folder_position)
+			file_path, duration, is_only_file, start_place = choose_file(folder, folder_path, folder_place)
 		else
-			file_path, duration, is_only_file, start_position = choose_file(folder, resume_path, resume_position)
+			file_path, duration, is_only_file, start_place = choose_file(folder, resume_path, resume_place)
 		end
 		if file_path or index == #candidates then
 			break
@@ -906,12 +917,22 @@ play_context = function(context_name, is_new_context)
 
 	silence_game_music(context_name)
 
-	local track = { file_path = file_path, duration = duration, is_only_file = is_only_file, start_position = start_position, fade_in = is_new_context }
+	-- A lone song that another situation played on continues from there, even in a situation that has not played it yet.
+	if is_new_context and is_only_file and not start_place then
+		start_place = ResumePoints.shared_place(context_name, file_path)
+	end
+	local start_position = start_place and start_place.position
+	if start_place and start_place.file_path ~= file_path then
+		log(string.format("[resume] %s: %s is the same song as %s, so it continues where that stopped", context_name, file_path, start_place.file_path))
+	end
+
+	local track = { file_path = file_path, duration = duration, is_only_file = is_only_file, start_position = start_position,
+		place = start_place, fade_in = is_new_context }
 
 	-- A song's ending is often near silence, so a looping song resumed there fades in unheard, and the loop brings its start in loud.
 	-- So one with less than LOOP_RESUME_MARGIN_SECONDS left after its fade-in starts over from its beginning instead.
 	local song_seconds_left = start_position and plays_looping(is_only_file, context_name)
-		and AudioClient.seconds_left_on_resume(file_path, start_position, duration)
+		and AudioClient.seconds_left_on_resume(start_place.file_path, start_position, duration)
 	if song_seconds_left then
 		local fade_seconds = situation_fade_seconds(context_name) or mod:get("fade_seconds")
 		local seconds_left = song_seconds_left / speed_for(context_name)
@@ -934,6 +955,7 @@ play_context = function(context_name, is_new_context)
 	if is_new_context and is_only_file and previous and previous.is_only_file and AudioClient.is_playing()
 		and Library.same_song(previous.file_path, file_path) and AudioClient.retarget(file_path, track_opts(context_name, folder, track)) then
 		log(string.format("[playback] %s: continuing %s, the same song as %s", context_name, file_path, previous.file_path))
+		ResumePoints.start(file_path, true, start_place)
 		playing_track = { context_name = context_name, file_path = file_path, duration = duration, is_only_file = true, position = previous.position }
 		return
 	end
@@ -1781,7 +1803,7 @@ Hordes.init(log)
 Fonts.init(log)
 BossProbe.init(log_detail)
 Context.on_mission_change(MissionProbe.on_mission_change)
-ResumePoints.init(mod)
+ResumePoints.init(mod, Library.same_song)
 Playlist.init({ usable_entries = Library.usable_entries, find_file = Library.find_file })
 follow_shuffle(nil)
 Context.on_state_change(Suppression.on_state_change)
@@ -2294,7 +2316,8 @@ mod.update = function(dt)
 	if not playback_lost and not available then
 		playback_lost = true
 		if was_playing and playing_track and playing_track.position then
-			lost_track = { context_name = playing_track.context_name, file_path = playing_track.file_path, position = playing_track.position }
+			lost_track = { context_name = playing_track.context_name, file_path = playing_track.file_path,
+				place = ResumePoints.stop(playing_track.position) }
 		end
 		Suppression.release()
 		context_status = NO_OUTPUT_STATUS

@@ -267,19 +267,22 @@ describe("audio_client.lua", function()
 		assert_equal(#streams, 4)
 	end)
 
-	it("leaves a copy that another situation still resumes alone, and opens the song again when its own copy is gone", function()
+	it("continues a song in the stream it was parked in under another folder's path, while other situations still share it", function()
 		local AudioClient, player, streams = load_client()
-		player.resumable = { { file_path = "boss/a.mp3", position = 80 } }
-		AudioClient.play("boss/a.mp3", { fade_in = true })
-		streams[1].current_position = 80
-		AudioClient.play("event/c.mp3", { fade_in = true })
+		player.resumable = { { file_path = "combat/a.mp3", position = 50 } }
+		AudioClient.play("combat/a.mp3", { fade_in = true, loop = true })
+		streams[1].current_position = 50
+		streams[1].real_seconds_left = 53
+		AudioClient.play("horde/h.mp3", { fade_in = true })
 		AudioClient.update(2.1)
+		assert_equal(AudioClient.seconds_left_on_resume("combat/a.mp3", 50, 212), 53)
 
-		AudioClient.play("boss/a.mp3", { fade_in = true, start_position = 15 })
+		player.resumable = {}
+		AudioClient.play("explore/a.mp3", { fade_in = true, loop = true, start_position = 50, parked_path = "combat/a.mp3" })
 
-		assert_equal(#streams, 3)
-		assert_equal(streams[3].opts.start_position, 15)
-		assert_equal(streams[1].paused, true)
+		assert_equal(#streams, 2)
+		assert_equal(streams[1].paused, false)
+		assert_equal(AudioClient.position(), 50)
 	end)
 
 	it("tells what is left of a looping song by its real end while it is open, and by the library's length once it is not", function()

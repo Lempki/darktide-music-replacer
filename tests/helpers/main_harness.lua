@@ -200,7 +200,8 @@ local function new_audio_client()
 		end
 		-- The real client leaves a listed song's open copy alone, so a song that resumes has to be off the list by then.
 		for _, song in ipairs(opts.start_position and client.options.resumable_songs() or {}) do
-			assert(song.file_path ~= file_path or song.position ~= opts.start_position, file_path .. " is still listed as it resumes")
+			local parked_path = opts.parked_path or file_path
+			assert(song.file_path ~= parked_path or song.position ~= opts.start_position, parked_path .. " is still listed as it resumes")
 		end
 		client.current = { file_path = file_path, opts = opts }
 		client.plays[#client.plays + 1] = client.current

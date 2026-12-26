@@ -43,7 +43,7 @@ Everything below is optional detail.
 | …find out which folder plays right now. | Turn on Debug Overlay in the mod options, or bind Toggle Debug Overlay to show it with a key. It shows the folder that plays, and the override names the moment looks for. |
 | …try out my songs without starting a mission. | Under Music per Situation, set Meat Grinder Music to One Situation and pick the situation in Meat Grinder Situation. |
 | …share my song setup with a friend. | Zip your `audio` folder, as [Share your setup](#share-your-setup) explains. Its settings travel with it, in `settings.txt`. |
-| …hear one song through a whole mission without it starting over. | Put a copy of that one file, and nothing else, into each folder you want it in, such as `explore`, `combat`, `horde`, and `boss`. |
+| …hear one song through a whole mission without it starting over. | Put a copy of that one file, and nothing else, into each folder you want it in, such as `explore`, `combat`, `horde`, `boss`, `event`, and `last_stand`. Leave none of these out, since a new horde, boss fight, event, or last stand [starts the song over](docs/settings.md#one-song-in-several-situations) when other music played right before it. |
 | …give one kind of boss its own music. | Make a folder named after the boss inside `boss`, such as `boss\chaos_spawn\`. [Override folders](docs/override-folders.md#folder-names) lists every name. |
 | …give one mission or Operation its own music. | Make a folder named after the mission's code inside the folders you want, such as `explore\spillway\` and `combat\spillway\`. Operations play `event` all the way through, so use `event\op_train\` for Rolling Steel and `event\op_no_mans_land\` for No Man's Land. [Override folders](docs/override-folders.md#missions) lists every mission's folder name. |
 | …give one boss its own music in one mode, or one mission its own music under one circumstance. | Join the names with `+`, such as `boss\chaos_spawn+havoc\` or `explore\spillway+darkness_01\`. [Combining names](docs/override-folders.md#combining-names) explains how. |
@@ -56,7 +56,7 @@ Everything below is optional detail.
 * Starts your boss music as a boss comes near, and plays it on through the fight.
 * Plays a folder's songs in a random order, each once before any song repeats, or in name order with Shuffle off.
 * Loops a folder's only song with no gap, and any song with Repeat Song on.
-* Keeps a folder's only song playing when the next situation's folder also holds only that song, instead of starting it over.
+* Keeps a folder's only song playing when the next situation's folder also holds only that song, instead of starting it over. After other music in between, such as a horde's, [it continues](docs/settings.md#one-song-in-several-situations) where it last stopped.
 * Crossfades when the situation changes, and fades a song out at its end.
 * Continues a song from where it stopped once its situation comes back, such as Explore after a fight.
 * Can let a song play to its end before a less urgent situation takes over.

@@ -11,13 +11,18 @@ local function load_resume_points(settings)
 	return ResumePoints
 end
 
+-- What take() returned, as the file path and the position of its place.
+local function position_of(file_path, place)
+	return file_path, place and place.position
+end
+
 describe("resume_points.lua", function()
 	it("gives back an explore song's position once, then forgets it", function()
 		local ResumePoints = load_resume_points()
 
 		assert_equal(ResumePoints.remember("explore", "explore/a.mp3", 63.5, 200, false), 63.5)
 
-		assert_deep_equal({ ResumePoints.take("explore") }, { "explore/a.mp3", 63.5 })
+		assert_deep_equal({ position_of(ResumePoints.take("explore")) }, { "explore/a.mp3", 63.5 })
 		assert_equal(ResumePoints.take("explore"), nil)
 	end)
 
@@ -27,8 +32,8 @@ describe("resume_points.lua", function()
 		ResumePoints.remember("explore", "explore/a.mp3", 30, 200, false)
 		ResumePoints.remember("combat", "combat/b.mp3", 40, 200, false)
 
-		assert_deep_equal({ ResumePoints.take("combat") }, { "combat/b.mp3", 40 })
-		assert_deep_equal({ ResumePoints.take("explore") }, { "explore/a.mp3", 30 })
+		assert_deep_equal({ position_of(ResumePoints.take("combat")) }, { "combat/b.mp3", 40 })
+		assert_deep_equal({ position_of(ResumePoints.take("explore")) }, { "explore/a.mp3", 30 })
 	end)
 
 	it("remembers no hub, last stand, spectating, or mission end song", function()
@@ -49,8 +54,8 @@ describe("resume_points.lua", function()
 			ResumePoints.enter(context_name)
 		end
 
-		assert_deep_equal({ ResumePoints.take("explore") }, { "explore/a.mp3", 30 })
-		assert_deep_equal({ ResumePoints.take("combat") }, { "combat/b.mp3", 40 })
+		assert_deep_equal({ position_of(ResumePoints.take("explore")) }, { "explore/a.mp3", 30 })
+		assert_deep_equal({ position_of(ResumePoints.take("combat")) }, { "combat/b.mp3", 40 })
 	end)
 
 	it("remembers nothing with the setting off", function()
@@ -58,6 +63,24 @@ describe("resume_points.lua", function()
 
 		assert_equal(ResumePoints.remember("explore", "explore/a.mp3", 30, 200, false), nil)
 		assert_equal(ResumePoints.take("explore"), nil)
+	end)
+
+	it("gives a lone song's shared place only to the situations whose songs always continue", function()
+		local ResumePoints = load_resume_points()
+		ResumePoints.init({ get = function() return true end }, function(file_path, other_path)
+			return file_path:match("[^/]+$") == other_path:match("[^/]+$")
+		end)
+		ResumePoints.start("explore/a.mp3", true)
+		ResumePoints.remember("explore", "explore/a.mp3", 30, 200, true, "horde")
+
+		local takes_it = {
+			explore = true, combat = true, menu = true, mortis_trials_wave = true, mortis_trials_break = true,
+			expedition_combat = true, expedition_safe_room = true,
+		}
+		for _, context in ipairs(FakeEngine.new({}):load("modules/situations/contexts").list) do
+			local place = ResumePoints.shared_place(context.id, context.id .. "/a.mp3")
+			assert_equal(place and place.position, takes_it[context.id] and 30 or nil, context.id)
+		end
 	end)
 
 	it("does not keep a song within 10 seconds of its end, and drops the older point for that context", function()
@@ -137,8 +160,8 @@ describe("resume_points.lua", function()
 		end
 
 		ResumePoints.enter("mortis_trials_wave")
-		assert_deep_equal({ ResumePoints.take("mortis_trials_wave") }, { "mortis_trials_wave/a.mp3", 180 })
-		assert_deep_equal({ ResumePoints.take("mortis_trials_break") }, { "mortis_trials_break/b.mp3", 60 })
+		assert_deep_equal({ position_of(ResumePoints.take("mortis_trials_wave")) }, { "mortis_trials_wave/a.mp3", 180 })
+		assert_deep_equal({ position_of(ResumePoints.take("mortis_trials_break")) }, { "mortis_trials_break/b.mp3", 60 })
 	end)
 
 	it("forgets everything at a loading screen, so the next mission starts fresh", function()
@@ -214,7 +237,7 @@ describe("resume_points.lua", function()
 		ResumePoints.enter("mission_preparation")
 		assert_equal(ResumePoints.remember("mission_preparation", "mission_preparation/a.mp3", 40, 200, false, "menu"), 40)
 		ResumePoints.enter("menu")
-		assert_deep_equal({ ResumePoints.take("mission_preparation") }, { "mission_preparation/a.mp3", 40 })
+		assert_deep_equal({ position_of(ResumePoints.take("mission_preparation")) }, { "mission_preparation/a.mp3", 40 })
 
 		ResumePoints.enter("mission_preparation")
 		ResumePoints.remember("mission_preparation", "mission_preparation/a.mp3", 50, 200, false, "menu")
@@ -231,7 +254,7 @@ describe("resume_points.lua", function()
 		ResumePoints.on_state_change("music_game_state", "mission")
 		ResumePoints.on_state_change("music_zone", "None")
 
-		assert_deep_equal({ ResumePoints.take("explore") }, { "explore/a.mp3", 30 })
+		assert_deep_equal({ position_of(ResumePoints.take("explore")) }, { "explore/a.mp3", 30 })
 	end)
 
 	it("keeps the songs of the folders a situation switched between through a menu, which is no new situation", function()
@@ -242,7 +265,7 @@ describe("resume_points.lua", function()
 		ResumePoints.enter("menu")
 		ResumePoints.enter("event")
 
-		assert_deep_equal({ ResumePoints.take_folder("event/operation_stage_1") }, { "event/operation_stage_1/a.mp3", 50 })
+		assert_deep_equal({ position_of(ResumePoints.take_folder("event/operation_stage_1")) }, { "event/operation_stage_1/a.mp3", 50 })
 	end)
 
 	it("keeps the song a menu interrupts, even in a situation that starts a fresh song on its other returns", function()
@@ -250,7 +273,7 @@ describe("resume_points.lua", function()
 
 		assert_equal(ResumePoints.remember("hub", "hub/a.mp3", 30, 200, false, "menu"), 30)
 
-		assert_deep_equal({ ResumePoints.take("hub") }, { "hub/a.mp3", 30 })
+		assert_deep_equal({ position_of(ResumePoints.take("hub")) }, { "hub/a.mp3", 30 })
 	end)
 
 	it("forgets everything on request, as when the setting is turned off", function()
@@ -271,7 +294,7 @@ describe("resume_points.lua", function()
 				ResumePoints.enter(interruption)
 				ResumePoints.enter("horde")
 
-				assert_deep_equal({ ResumePoints.take("horde") }, { "horde/a.mp3", 45 }, interruption)
+				assert_deep_equal({ position_of(ResumePoints.take("horde")) }, { "horde/a.mp3", 45 }, interruption)
 			end
 		end)
 
@@ -304,7 +327,7 @@ describe("resume_points.lua", function()
 				ResumePoints.enter(interruption)
 				ResumePoints.enter("boss")
 
-				assert_deep_equal({ ResumePoints.take("boss") }, { "boss/a.mp3", 45 }, interruption)
+				assert_deep_equal({ position_of(ResumePoints.take("boss")) }, { "boss/a.mp3", 45 }, interruption)
 			end
 		end)
 
@@ -330,7 +353,7 @@ describe("resume_points.lua", function()
 			ResumePoints.remember("boss", "boss/b.mp3", 20, 200, false, "horde")
 			ResumePoints.enter("horde")
 
-			assert_deep_equal({ ResumePoints.take("horde") }, { "horde/a.mp3", 45 })
+			assert_deep_equal({ position_of(ResumePoints.take("horde")) }, { "horde/a.mp3", 45 })
 			assert_equal(ResumePoints.take("boss"), nil)
 		end)
 
@@ -341,7 +364,7 @@ describe("resume_points.lua", function()
 			ResumePoints.enter("last_stand")
 			ResumePoints.enter("event")
 
-			assert_deep_equal({ ResumePoints.take("event") }, { "event/a.mp3", 45 })
+			assert_deep_equal({ position_of(ResumePoints.take("event")) }, { "event/a.mp3", 45 })
 		end)
 
 		it("ends an event's song when the music drops to a boss, a horde, combat, or explore", function()

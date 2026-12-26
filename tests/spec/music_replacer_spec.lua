@@ -357,6 +357,322 @@ describe("MusicReplacer.lua songs kept open", function()
 	end)
 end)
 
+describe("MusicReplacer.lua a song that situations share", function()
+	local function song(name)
+		return { name = name .. ".mp3", duration = 300 }
+	end
+
+	-- Explore and Combat hold the same lone song, and Horde another one, unless `files` says otherwise.
+	local function in_mission_sharing(files, settings)
+		local all_files = { explore = { song("a") }, combat = { song("a") }, horde = { song("h") } }
+		for folder, songs in pairs(files or {}) do
+			all_files[folder] = songs
+		end
+		local harness = MainHarness.new({ files = all_files, settings = settings })
+		harness:cold_start_to_hub()
+		harness:leave_hub()
+		harness:enter_mission("lm_cooling", "zone_3")
+		harness:settle()
+		return harness
+	end
+
+	-- Each of these moves on to a situation once the song playing now is `position` seconds in.
+	local function to_combat(harness, position)
+		harness.client.position = position
+		harness:state("music_combat", "normal")
+		harness:fight(true)
+		harness:wait(20)
+	end
+
+	local function to_horde(harness, position)
+		harness.client.position = position
+		harness:state("music_combat", "horde_low")
+		harness:settle()
+	end
+
+	local function to_explore(harness, position)
+		harness.client.position = position
+		harness:fight(false)
+		harness:state("music_combat", "normal")
+		harness:wait(20)
+	end
+
+	-- The song playing now, where it was started from, and the path its open stream is kept under.
+	local function assert_resumed(harness, file_path, position, parked_path)
+		local opts = harness:last_play().opts
+		assert_deep_equal({ harness:playing(), opts.start_position, opts.parked_path }, { file_path, position, parked_path })
+	end
+
+	it("continues where the last of them stopped it, in the one stream that is kept open", function()
+		local harness = in_mission_sharing()
+		to_combat(harness, 10)
+		assert_equal(harness.client.retargets, 1)
+		to_horde(harness, 50)
+		assert_deep_equal(harness.client.options.resumable_songs(), { { file_path = "combat/a.mp3", position = 50, is_lone = true } })
+
+		to_explore(harness, 5)
+		assert_resumed(harness, "explore/a.mp3", 50, "combat/a.mp3")
+		assert_equal(harness:logged("[resume] explore: explore/a.mp3 is the same song as combat/a.mp3, so it continues where that stopped"), true)
+		assert_deep_equal(harness.client.options.resumable_songs(), {})
+
+		to_horde(harness, 80)
+		to_combat(harness, 5)
+		assert_resumed(harness, "combat/a.mp3", 80, "explore/a.mp3")
+	end)
+
+	it("continues in a situation that plays it for the first time, when that situation's songs always continue", function()
+		local harness = in_mission_sharing({ menu = { song("a") } })
+		to_horde(harness, 10)
+		to_combat(harness, 5)
+		assert_resumed(harness, "combat/a.mp3", 10, "explore/a.mp3")
+
+		to_horde(harness, 60)
+		harness:state("options", "ingame_menu")
+		harness:settle()
+		assert_resumed(harness, "menu/a.mp3", 60, "combat/a.mp3")
+
+		harness.client.position = 75
+		harness:state("options", "None")
+		harness:settle()
+		assert_equal(harness:playing(), "horde/h.mp3")
+		to_explore(harness, 5)
+		assert_resumed(harness, "explore/a.mp3", 75, "menu/a.mp3")
+	end)
+
+	it("starts over in a new horde, which the situations that share the song then follow", function()
+		local harness = in_mission_sharing({ combat = { song("c") }, horde = { song("a") } })
+		to_horde(harness, 10)
+		to_combat(harness, 60)
+		assert_equal(harness:playing(), "combat/c.mp3")
+
+		to_horde(harness, 5)
+		assert_resumed(harness, "horde/a.mp3", nil, nil)
+		to_combat(harness, 20)
+		to_explore(harness, 5)
+		assert_resumed(harness, "explore/a.mp3", 20, "horde/a.mp3")
+	end)
+
+	it("keeps a place in each folder when one of the folders holds other songs too", function()
+		local explore_and_combat = {
+			{ explore = { song("a"), song("b") }, combat = { song("a"), song("b") } },
+			{ explore = { song("a") }, combat = { song("a"), song("b") } },
+		}
+		for _, files in ipairs(explore_and_combat) do
+			local harness = in_mission_sharing(files)
+			to_combat(harness, 10)
+			local combat_song = harness:playing()
+			to_horde(harness, 50)
+			assert_deep_equal(kept_open(harness), { ["explore/a.mp3"] = 10, [combat_song] = 50 })
+
+			to_explore(harness, 5)
+			assert_resumed(harness, "explore/a.mp3", 10, "explore/a.mp3")
+		end
+	end)
+
+	it("starts over near its end in the next situation too, and the others follow", function()
+		local harness = in_mission_sharing()
+		to_combat(harness, 10)
+		to_horde(harness, 299)
+		to_explore(harness, 5)
+		assert_equal(harness:last_play().opts.start_position, nil)
+
+		to_horde(harness, 20)
+		to_combat(harness, 5)
+		assert_resumed(harness, "combat/a.mp3", 20, "explore/a.mp3")
+	end)
+
+	it("continues across an override folder and a switch between the folders of one situation", function()
+		local harness = in_mission_sharing({
+			["explore/lm_cooling"] = { song("a") },
+			["event/fortification_event"] = { song("a") },
+			["event/escape_event"] = { song("e") },
+		})
+		harness.client.position = 10
+		harness:state("music_objective", "fortification_event")
+		harness:settle()
+		assert_equal(harness:playing(), "event/fortification_event/a.mp3")
+
+		harness.client.position = 50
+		harness:state("music_objective", "escape_event")
+		harness:wait(0.6)
+		assert_equal(harness:playing(), "event/escape_event/e.mp3")
+		harness:state("music_objective", "None")
+		harness:wait(20)
+		assert_resumed(harness, "explore/lm_cooling/a.mp3", 50, "event/fortification_event/a.mp3")
+	end)
+
+	it("continues Boss Near's song where Boss took it, from a folder with several songs too, and not once it ended there", function()
+		for _, ends_in_boss in ipairs({ false, true }) do
+			local harness = in_mission_sharing({ boss = { song("a"), song("b") }, event = { song("e") } })
+			local far_boss = { { unit = "spawn", breed = "chaos_spawn", distance = 60 } }
+			harness:bosses(far_boss)
+			harness:settle()
+			assert_equal(harness:playing(), "boss/a.mp3")
+
+			harness.client.position = 10
+			local boss = harness:new_boss("chaos_spawn")
+			harness:boss_start(boss)
+			harness:settle()
+			if ends_in_boss then
+				harness:finish_song(300)
+				assert_equal(harness:playing(), "boss/b.mp3")
+			end
+			harness.client.position = 50
+			harness:state("music_objective", "kill_event")
+			harness:settle()
+			assert_equal(harness:playing(), "event/e.mp3")
+
+			harness:boss_end(boss)
+			harness:bosses(far_boss)
+			harness:state("music_objective", "None")
+			harness:wait(20)
+			if ends_in_boss then
+				assert_equal(harness:last_play().opts.start_position, nil)
+			else
+				assert_resumed(harness, "boss/a.mp3", 50, "boss/a.mp3")
+			end
+		end
+	end)
+
+	it("continues where it was paused, in its own situation and in the next one", function()
+		local harness = in_mission_sharing()
+		to_combat(harness, 10)
+		harness.client.position = 50
+		harness.mod.pause_song()
+		harness.mod.pause_song()
+		assert_equal(harness:last_play().opts.start_position, 50)
+
+		harness.client.position = 70
+		harness.mod.pause_song()
+		assert_deep_equal(kept_open(harness), { ["combat/a.mp3"] = 70 })
+		to_explore(harness, 5)
+		assert_resumed(harness, "explore/a.mp3", 70, "combat/a.mp3")
+	end)
+
+	it("starts over once Let Songs Finish has played it to its end", function()
+		local harness = in_mission_sharing({}, { let_songs_finish = true })
+		to_combat(harness, 10)
+		to_explore(harness, 50)
+		assert_equal(harness:playing(), "combat/a.mp3")
+
+		harness:finish_song(300)
+
+		assert_resumed(harness, "explore/a.mp3", nil, nil)
+	end)
+
+	it("continues in the next situation after the one playing it is set to Vanilla or Silence, also while it is paused", function()
+		for _, source in ipairs({ "game", "silence" }) do
+			for _, is_paused in ipairs({ false, true }) do
+				local harness = in_mission_sharing()
+				to_combat(harness, 10)
+				harness.client.position = 50
+				if is_paused then
+					harness.mod.pause_song()
+				end
+				harness:set_setting("source_combat", source)
+				assert_equal(harness:playing(), nil)
+
+				to_explore(harness, 0)
+				assert_resumed(harness, "explore/a.mp3", 50, "combat/a.mp3")
+			end
+		end
+	end)
+
+	it("continues after a Vanilla or Silence marker played, and markers share nothing", function()
+		for _, marker in ipairs({ "vanilla", "silence" }) do
+			local harness = in_mission_sharing({ horde = { { name = marker } }, event = { { name = marker } } })
+			to_combat(harness, 10)
+			to_horde(harness, 50)
+			harness:state("music_objective", "kill_event")
+			harness:settle()
+			assert_equal(harness:playing(), nil)
+			harness:state("music_objective", "None")
+
+			to_explore(harness, 0)
+			assert_resumed(harness, "explore/a.mp3", 50, "combat/a.mp3")
+		end
+	end)
+
+	it("continues once the audio output comes back, in its own situation and in the next one", function()
+		for _, moves_on in ipairs({ false, true }) do
+			local harness = in_mission_sharing()
+			to_combat(harness, 10)
+			harness.client.position = 50
+			harness:tick(0.1)
+			harness.client.available = false
+			harness.client.current = nil
+			harness:tick(0.1)
+			if moves_on then
+				to_explore(harness, 0)
+			end
+
+			harness.client.available = true
+			harness:tick(0.1)
+
+			assert_resumed(harness, moves_on and "explore/a.mp3" or "combat/a.mp3", 50, "combat/a.mp3")
+		end
+	end)
+
+	it("continues in the other situations after Remove from Rotation takes it out of one", function()
+		for _, is_paused in ipairs({ false, true }) do
+			local harness = in_mission_sharing()
+			to_combat(harness, 10)
+			harness.client.position = 50
+			if is_paused then
+				harness.mod.pause_song()
+			end
+			harness.mod.remove_song()
+			harness.mod.remove_song()
+			assert_equal(harness:playing(), nil)
+
+			to_explore(harness, 0)
+			assert_resumed(harness, "explore/a.mp3", 50, "combat/a.mp3")
+		end
+	end)
+
+	-- The song that Explore remembers is still in its folder, so it continues, and only Explore's next song is on its own.
+	it("still continues where it stopped after another song joins one of the folders", function()
+		local harness = in_mission_sharing()
+		harness.mod.rescan_audio()
+		to_combat(harness, 10)
+		to_horde(harness, 50)
+		harness.library.files.explore = { song("a"), song("b") }
+		harness.mod.rescan_audio()
+		harness:tick(0.1)
+
+		to_explore(harness, 5)
+		assert_resumed(harness, "explore/a.mp3", 50, "combat/a.mp3")
+		assert_deep_equal(kept_open(harness), {})
+		to_horde(harness, 80)
+		to_combat(harness, 5)
+		assert_resumed(harness, "combat/a.mp3", 80, "explore/a.mp3")
+
+		to_horde(harness, 90)
+		to_explore(harness, 5)
+		harness:finish_song(300)
+		assert_equal(harness:playing(), "explore/b.mp3")
+		to_horde(harness, 30)
+		to_combat(harness, 5)
+		assert_equal(harness:last_play().opts.start_position, nil)
+		to_horde(harness, 40)
+		assert_deep_equal(kept_open(harness), { ["explore/b.mp3"] = 30, ["combat/a.mp3"] = 40 })
+	end)
+
+	it("starts over with Resume Songs off, and after a loading screen", function()
+		local harness = in_mission_sharing({}, { resume_songs = false })
+		to_combat(harness, 10)
+		to_horde(harness, 50)
+		to_explore(harness, 5)
+		assert_resumed(harness, "explore/a.mp3", nil, nil)
+
+		harness = in_mission_sharing()
+		to_combat(harness, 10)
+		to_horde(harness, 50)
+		harness:state("music_game_state", "loading")
+		assert_deep_equal(kept_open(harness), {})
+	end)
+end)
+
 describe("MusicReplacer.lua rescans", function()
 	it("keeps the song that is playing", function()
 		local harness = in_hub()

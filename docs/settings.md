@@ -104,6 +104,16 @@ Every mission and hub visit starts with fresh songs, and a new song is picked on
 
 A song that stopped in its last 10 seconds is not continued, unless it loops. When Windows gives a song a wrong length, the 10 seconds go by that length. A looping song starts over from its beginning instead when less than a second of it would be left after its fade-in. With a Fade Length above 3 seconds, a looping song that has not played from its start to its end yet still continues with more than 4 seconds left.
 
+#### One song in several situations
+
+A song that is the only one in the folders of several situations has one place for all of them. After other music in between, it continues where it last stopped, whichever of them played it:
+
+* Explore, Combat, Mortis Trials Wave and Break, Expedition Combat, Expedition Safe Room, and Menu continue it even when they have not played it yet.
+* A new horde, boss fight, or event starts it over, and so does a last stand. The other situations then continue it from where that one stopped it.
+* Once the song has played to its end in one situation, the others start it over too.
+
+Copies count as one song when their file name and size are the same. In folders with several songs, each situation keeps its own place. Boss Near and Boss share one while Boss Near plays from Boss's folder.
+
 #### Memory
 
 The mod keeps a song open for as long as it can continue, so it continues exactly where it stopped. Each song kept open uses memory, and how much depends on its format:

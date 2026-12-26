@@ -374,16 +374,14 @@ local function has_live_stream()
 end
 
 -- Where the fading or parked song that a resume of `file_path` at `position` continues is in the outgoing list, or nil.
--- The list can hold several copies of a song, as after it started over, or when two situations play the same file.
--- The copy that stopped closest to `position` is the one meant.
--- `claimed`, when given, holds the entries to leave out, as entry -> true.
-local function find_outgoing(file_path, position, claimed)
+-- The list can hold several copies of a song, as after it started over, so the copy that stopped closest to `position` is the one meant.
+local function find_outgoing(file_path, position)
 	local closest, closest_distance = nil, math.huge
 	for index = #outgoing, 1, -1 do
 		local entry = outgoing[index]
 		local stream = entry.stream
 		local distance = math.abs(entry.stopped_at - position)
-		if entry.file_path == file_path and distance < closest_distance and not (claimed and claimed[entry])
+		if entry.file_path == file_path and distance < closest_distance
 			and not stream:ended() and not stream:failure() and not stream:file_failure() then
 			closest, closest_distance = index, distance
 		end
@@ -403,17 +401,11 @@ local function find_resumable_entries()
 	return entries
 end
 
--- Where the entry that `file_path` continues when it resumes at `position` now is in the outgoing list, or nil.
--- The mod lists that song no longer, so a copy that a listed song would continue belongs to another situation.
-local function find_resuming(file_path, position)
-	return find_outgoing(file_path, position, find_resumable_entries())
-end
-
 -- Seconds of the looping song `file_path` left until it repeats if it resumed at `position`, or nil while that is not known.
 -- A song still open continues where it faded out, so only its own real end counts.
 -- One that has to be opened again goes by `duration`, the library's length, which can be nil.
 function AudioClient.seconds_left_on_resume(file_path, position, duration)
-	local index = find_resuming(file_path, position)
+	local index = find_outgoing(file_path, position)
 	if index then
 		return outgoing[index].stream:seconds_to_next_pass()
 	end
@@ -459,6 +451,7 @@ end
 -- speed plays the song that many times faster, 1 by default, which raises or lowers its pitch with it.
 -- share is the situation's Volume, as a linear scale, 1 when not given.
 -- end_fade_seconds is how long the song fades out at its end, the Fade Length when not given.
+-- parked_path is the path a resumed song last played from, when a copy of it in another folder played last.
 -- fade_seconds sets this switch's crossfade instead of the Fade Length, as for the playback keys.
 -- The song's own fade at its end still takes the Fade Length.
 -- Returns false when playback is unavailable.
@@ -479,7 +472,7 @@ function AudioClient.play(file_path, opts)
 	opts = opts or {}
 
 	-- Only a resume continues a parked song. A fresh pick of the same file starts it over, as the resume rules want.
-	local resuming_index = opts.start_position and find_resuming(file_path, opts.start_position)
+	local resuming_index = opts.start_position and find_outgoing(opts.parked_path or file_path, opts.start_position)
 	local revived = resuming_index and table.remove(outgoing, resuming_index)
 	local switch_seconds = opts.fade_seconds or fade_seconds
 
