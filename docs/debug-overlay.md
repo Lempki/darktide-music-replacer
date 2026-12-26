@@ -61,7 +61,7 @@ The row lists the names that an [override folder](override-folders.md) can have 
 | Plain | It has a folder with songs. |
 | Dimmed | It has no folder with songs. |
 
-The names wrap onto a second and third line when they do not fit on one.
+The names wrap onto up to four lines when they do not fit on one.
 
 ### Waiting
 

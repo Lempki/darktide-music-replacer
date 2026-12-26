@@ -26,7 +26,8 @@ local FADE_WIDTH = 120
 local LABEL_WIDTH = 78
 local LABEL_ROOM = 8
 -- The Looks for row wraps its names onto up to this many lines.
-local LOOKS_FOR_LINES = 3
+-- A Havoc run with long condition names needs four.
+local LOOKS_FOR_LINES = 4
 -- The room above and below the divider between two sections.
 local DIVIDER_ROOM = 6
 local WAITING_BAR_WIDTH = 90
