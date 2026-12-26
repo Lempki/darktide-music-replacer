@@ -21,6 +21,7 @@ tools\build.ps1 -Deploy   # Also copy the source straight into the installed mod
 tools\test.ps1            # Run the specs under tests\spec with LuaJIT.
 luajit tools\player_demo.lua <file A> <file B> [--silent]   # Play two files through the mod's player outside the game.
 luajit tools\check_folder_names.lua <folder-names.txt> [<game source>]   # Check the override folder names in the docs against the game's.
+luajit tools\check_game_parts.lua <game source>   # Check that the game still has every part in docs\game-parts.md.
 luacheck .                # Static analysis with the settings in .luacheckrc.
 uvx pre-commit run --all-files   # The shared dev-standards hooks: prose rules, synced config files, and file hygiene.
 ```
@@ -329,6 +330,7 @@ darktide-music-replacer/
 └── tools/
     ├── build.ps1                        # Builds the ZIP and optionally deploys straight into the installed mod folder.
     ├── check_folder_names.lua           # Checks override-folders.md against a folder-names.txt that the mod wrote.
+    ├── check_game_parts.lua             # Checks game-parts.md against the game's source.
     ├── player_demo.lua                  # Plays two files through player.lua outside the game.
     └── test.ps1                         # Runs the specs and exits non-zero on failure.
 ```

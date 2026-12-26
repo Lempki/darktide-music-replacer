@@ -14,12 +14,28 @@ The list matches version 1.14.3 of the game.
 
 1. Start the game with [Detailed Logging](settings.md#detailed-logging) on, enter the Mourningstar, and play a mission.
 2. Search `diagnostic.log` for `[check]`, `does not know`, `could not`, `failed`, `left out`, and `have no color`. These find the rows marked Message and Log.
-3. Compare the files in the tables between the two versions of the game's source, as below. Start with the rows marked Nothing, since nothing else reports those.
-4. Compare the `[probe] music event` lines in the log with the [sounds the mod stops](#the-engine-and-its-sounds).
-5. Check the override folder names with `check_folder_names.lua`, as [development.md](development.md#override-folder-names) describes.
-6. Bring the rows and the version above up to date.
+3. Run `check_game_parts.lua` on the new version of the game's source, as below. It names every file in the tables that is gone, and every name that its file no longer has.
+4. Compare the files in the tables between the two versions of the game's source, as below. Start with the rows marked Nothing, since the log does not report those.
+5. Compare the `[probe] music event` lines in the log with the [sounds the mod stops](#the-engine-and-its-sounds).
+6. Check the override folder names with `check_folder_names.lua`, as [development.md](development.md#override-folder-names) describes.
+7. Bring the rows and the version above up to date.
 
-The public repository `Aussiemon/Darktide-Source-Code` holds the game's Lua, and its commit messages name the game's version. In a clone of it, this shows what changed in a file or folder:
+The public repository `Aussiemon/Darktide-Source-Code` holds the game's Lua, and its commit messages name the game's version. With a clone of it at the new version, this checks the tables:
+
+```powershell
+luajit tools\check_game_parts.lua <game source>
+```
+
+A part it names can also have moved to another file, so search the game's source for the name first.
+
+The script only looks for the names, so it does not see these changes:
+
+* A function that takes other parameters or does something else, or a value with another meaning.
+* A new value, such as a new game state.
+* A part that is gone while its file still has the same word for something else, which is likeliest for common names such as `mission`, `name`, and `update`.
+* The parts and sounds under [The engine and its sounds](#the-engine-and-its-sounds), which have no file.
+
+The comparison in step 4 shows the first three. In the clone, this shows what changed in a file or folder:
 
 ```powershell
 git diff <old commit> <new commit> -- scripts/settings/wwise_game_sync/
@@ -39,7 +55,7 @@ Noticed by says what reports a missing part:
 | Message | A `[check]` line in the log, and one message on the player's screen, as [Checking the game's code](development.md#checking-the-games-code) explains. |
 | Log | A line in the log, with Detailed Logging off too. |
 | DMF error | An error that the Darktide Mod Framework shows. |
-| Nothing | Nothing. Only a comparison of the game's files finds it. |
+| Nothing | Nothing in the game or the log. Only steps 3 and 4 of [After a game update](#after-a-game-update) find it. |
 
 ## The code the mod hooks, calls, or reads
 
@@ -302,7 +318,7 @@ The mod uses these names as they are, so a new one works as an override folder w
 | `settings/breed/breeds/` | Bosses | `chaos_spawn` | [Bosses](override-folders.md#bosses) |
 | `settings/mission_objective/templates/` | Event kinds | `kill_event` | [Event kinds](override-folders.md#event-kinds) |
 | `settings/mission_objective/templates/` | The waves of Mortis Trials | `horde_mode_wave` | [Names for a moment](override-folders.md#names-for-a-moment) |
-| `settings/cinematic_scene/cinematic_scene_templates.lua` | Cutscenes | `path_of_trust_01` | [Cutscenes](override-folders.md#cutscenes) |
+| `settings/cinematic_scene/templates/` | Cutscenes | `path_of_trust_01` | [Cutscenes](override-folders.md#cutscenes) |
 | `ui/views/views.lua` | Menus | `mission_board_view` | [Menus](override-folders.md#menus) |
 | `settings/wwise_game_sync/wwise_game_sync_settings.lua` | Kinds of menu | `vendor_menu` | [Menus](override-folders.md#menus) |
 
