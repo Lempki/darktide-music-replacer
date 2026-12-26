@@ -2,14 +2,17 @@
 
 local FakeEngine = require("tests.helpers.fake_engine")
 
--- Returns the module, its log lines, and the voice channels the game's chat manager lists, by handle.
+-- Returns the module, its detailed log lines, the voice channels the game's chat manager lists, by handle, and its always logged lines.
 local function new_voice_chat()
 	local VoiceChat = FakeEngine.new():load("modules/situations/voice_chat")
 	local logged = {}
+	local always_logged = {}
 	local channels = {}
 	rawset(Managers, "chat", { connected_voip_channels = function() return channels end })
-	VoiceChat.init(function(text) logged[#logged + 1] = text end)
-	return VoiceChat, logged, channels
+	VoiceChat.init(function(text) always_logged[#always_logged + 1] = text end, {
+		detail = function(text) logged[#logged + 1] = text end,
+	})
+	return VoiceChat, logged, channels, always_logged
 end
 
 -- A player as the game keeps them in a voice channel, speaking unless `fields` says otherwise.
@@ -103,12 +106,13 @@ describe("voice_chat.lua", function()
 		})
 	end)
 
-	it("logs a failure to read the game once, and finds no one speaking", function()
-		local VoiceChat, logged = new_voice_chat()
+	it("logs a failure to read the game once, without Detailed Logging too, and finds no one speaking", function()
+		local VoiceChat, logged, _, always_logged = new_voice_chat()
 		rawset(Managers, "chat", { connected_voip_channels = function() error("no voice", 0) end })
 
 		assert_equal(VoiceChat.update(0.1), false)
 		assert_equal(VoiceChat.update(0.1), false)
-		assert_deep_equal(logged, { "[voice] could not read the voice chat: no voice" })
+		assert_deep_equal(always_logged, { "[voice] could not read the voice chat: no voice" })
+		assert_deep_equal(logged, {})
 	end)
 end)

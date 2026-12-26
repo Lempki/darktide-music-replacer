@@ -42,14 +42,17 @@ local function load_on_screen_message()
 end
 
 -- Returns a loaded on_screen_message.lua over `constant_elements`, still turned off, the elements it made, and the logged lines.
+-- The last value counts how often it said that its element cannot show, as `count`.
 local function load_with_element(constant_elements, failing)
 	local engine = FakeEngine.new()
 	local OnScreenMessage = engine:load("modules/interface/on_screen_message")
 	local made = {}
 	local lines = {}
+	local unavailable = { count = 0 }
 	rawset(Managers, "ui", { ui_constant_elements = function() return constant_elements end })
 
 	OnScreenMessage.init(function(line) lines[#lines + 1] = line end, {
+		on_unavailable = function() unavailable.count = unavailable.count + 1 end,
 		create_element = function(parent, draw_layer)
 			if failing then
 				error("no renderer")
@@ -62,7 +65,7 @@ local function load_with_element(constant_elements, failing)
 		end,
 	})
 
-	return OnScreenMessage, made, lines
+	return OnScreenMessage, made, lines, unavailable
 end
 
 -- The lines showing now, oldest first, each as its text, opacity, and place.
@@ -831,7 +834,7 @@ describe("on_screen_message.lua element", function()
 
 	it("logs once and stops trying when its element cannot be made", function()
 		local constant_elements = new_constant_elements()
-		local OnScreenMessage, _, lines = load_with_element(constant_elements, true)
+		local OnScreenMessage, _, lines, unavailable = load_with_element(constant_elements, true)
 
 		OnScreenMessage.set_enabled(true)
 		OnScreenMessage.update()
@@ -839,7 +842,35 @@ describe("on_screen_message.lua element", function()
 
 		assert_equal(#lines, 1)
 		assert_equal(lines[1]:find("[on-screen message] could not be shown", 1, true) ~= nil, true)
+		assert_equal(unavailable.count, 1)
 		assert_equal(constant_elements._visibility_groups[1].visible_elements[CLASS_NAME], nil)
+	end)
+
+	it("logs once and says so when the game no longer has the function for its constant UI", function()
+		local OnScreenMessage, _, lines, unavailable = load_with_element(new_constant_elements())
+		rawset(Managers, "ui", {})
+
+		OnScreenMessage.set_enabled(true)
+		OnScreenMessage.update()
+		OnScreenMessage.update()
+
+		assert_deep_equal(lines, { "[on-screen message] could not be shown: the game no longer has UIManager.ui_constant_elements" })
+		assert_equal(unavailable.count, 1)
+	end)
+
+	it("waits, and logs nothing, while the game has no UI or no constant UI yet", function()
+		local OnScreenMessage, made, lines, unavailable = load_with_element(nil)
+		local ui = Managers.ui
+		rawset(Managers, "ui", nil)
+		OnScreenMessage.set_enabled(true)
+		OnScreenMessage.update()
+
+		rawset(Managers, "ui", ui)
+		OnScreenMessage.update()
+
+		assert_equal(#made, 0)
+		assert_deep_equal(lines, {})
+		assert_equal(unavailable.count, 0)
 	end)
 
 	it("logs each drawing failure once, however often it repeats", function()

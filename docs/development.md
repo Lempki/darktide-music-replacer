@@ -184,9 +184,11 @@ So the hooks themselves are the list of functions to check, and a new hook is co
 | A function of a class that loads with a level, such as `GroupSystem` | In the first level, the hub included. |
 | The level's `side_system`, `dialogue_system`, `mission_objective_system`, and `cinematic_scene_system` | In the first level too. |
 
-The player gets one message per launch, however many parts are gone, and the mod runs on without them. The check in the first level waits for the game's `GameplayStateRun`, since the game adds a level's systems over several frames before it.
+The player gets one message per launch, however many parts are gone, and the mod runs on without them. The check in the first level waits for the game's `GameplayStateRun`, since the game adds a level's systems over several frames before it. When a game update has renamed that state, the check runs as the first level ends instead, and names `GameplayStateRun` too.
 
 * When a class loads with a level but lacks the function, DMF shows an error of its own too.
+* Without the game's `UIManager.ui_constant_elements`, the mod's own message cannot show either. The on-screen messages and the debug overlay each log that they could not be shown, and the player gets one DMF error for both.
+* A game function that fails when the mod reads the dialogue, the voice chat, or the camera is logged once for each error, with Detailed Logging off too.
 * A new level system that the mod reads goes into the list at the top of `game_check.lua`.
 * The check does not see a function whose parameters changed, a renamed field, or an event the game no longer sends, such as `boss_encounter_start`.
 * A `music_game_state` or `music_combat` value the mod does not know is only logged, as [Unknown values](wwise-events.md#unknown-values) explains.

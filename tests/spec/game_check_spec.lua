@@ -16,13 +16,26 @@ local function new_group_system(missing_method)
 	return methods
 end
 
--- Starts a level whose extension manager has every system the mod reads but the one named `missing_system`, if given.
-local function start_level(harness, missing_system)
+-- Gives the level an extension manager with every system the mod reads but the one named `missing_system`, if given.
+local function load_level(missing_system)
 	rawset(Managers.state, "extension", {
 		has_system = function(_, name) return name ~= missing_system end,
 		system = function() return {} end,
 	})
+end
+
+-- Starts a level, as load_level() describes it.
+local function start_level(harness, missing_system)
+	load_level(missing_system)
 	harness.mod.on_game_state_changed("enter", "GameplayStateRun")
+end
+
+-- Ends the level, as the game does before it takes the level's systems and units down.
+-- The player has a character by then, unless `was_left_loading` is true.
+local function end_level(harness, was_left_loading)
+	local player = { player_unit = not was_left_loading and "player_unit" or nil }
+	rawset(Managers, "player", { local_player = function() return player end })
+	harness.engine.wwise_game_sync:on_gameplay_shutdown()
 end
 
 -- The parts the log names as gone, in order.
@@ -157,5 +170,111 @@ describe("game_check.lua in the first level", function()
 			"AttackReportManager.add_attack_result", "PlayerUnitFxExtension.trigger_exclusive_wwise_event", "side_system",
 		})
 		assert_equal(count_messages(harness), 1)
+	end)
+end)
+
+describe("game_check.lua as the first level ends", function()
+	it("names the state it waits for when the game has renamed it, and checks the level then", function()
+		local harness = MainHarness.new({ missing = { GameplayStateRun = true, PlayerUnitFxExtension = true } })
+		load_level("side_system")
+		harness.mod.on_game_state_changed("enter", "GameplayStateRunRenamed")
+		assert_deep_equal(missing_parts(harness), {})
+
+		end_level(harness)
+
+		assert_deep_equal(missing_parts(harness), {
+			"GameplayStateRun", "PlayerUnitFxExtension.trigger_exclusive_wwise_event", "side_system",
+		})
+		assert_equal(count_messages(harness), 1)
+	end)
+
+	it("names the state once per launch", function()
+		local harness = MainHarness.new({ missing = { GameplayStateRun = true } })
+		load_level()
+		end_level(harness)
+		end_level(harness)
+
+		assert_deep_equal(missing_parts(harness), { "GameplayStateRun" })
+		assert_equal(count_messages(harness), 1)
+	end)
+
+	it("passes over a level that was left during its loading, whose systems were still on their way", function()
+		local harness = MainHarness.new({ missing = { GameplayStateRun = true } })
+		load_level("side_system")
+		end_level(harness, true)
+		assert_deep_equal(missing_parts(harness), {})
+
+		load_level()
+		end_level(harness)
+		assert_deep_equal(missing_parts(harness), { "GameplayStateRun" })
+	end)
+
+	-- A mod reload in a level leaves the mod without the level's start.
+	it("reports nothing when the mod missed the level's start and the game has everything", function()
+		local harness = MainHarness.new()
+		load_level()
+		end_level(harness)
+
+		assert_deep_equal(missing_parts(harness), {})
+		assert_equal(count_messages(harness), 0)
+	end)
+
+	it("reports nothing more about a level that was checked as it started", function()
+		local harness = MainHarness.new()
+		start_level(harness)
+		load_level("side_system")
+		end_level(harness)
+
+		assert_deep_equal(missing_parts(harness), {})
+	end)
+end)
+
+-- The texts of the mod's errors that DMF shows, in order.
+local function dmf_errors(harness)
+	local texts = {}
+	for _, message in ipairs(harness.engine.messages) do
+		if message.level == "error" then
+			texts[#texts + 1] = message.text
+		end
+	end
+	return texts
+end
+
+describe("MusicReplacer.lua when the game has no place for the mod's elements", function()
+	it("tells the player through DMF, once for the messages and the overlay", function()
+		local harness = MainHarness.new()
+		assert_deep_equal(dmf_errors(harness), {})
+
+		harness.on_screen_message.options.on_unavailable()
+		harness.overlay.options.on_unavailable()
+
+		assert_deep_equal(dmf_errors(harness), { "<error_elements_unavailable>" })
+	end)
+end)
+
+describe("MusicReplacer.lua when the game's dialogue, voice chat, and camera cannot be read", function()
+	it("logs each failure once, without Detailed Logging too", function()
+		local harness = MainHarness.new({ real_dialogue = true })
+		rawset(Managers.state, "extension", {
+			has_system = function() return true end,
+			system = function() return {} end,
+		})
+		rawset(Managers, "player", {})
+		rawset(Managers, "chat", {})
+
+		harness:tick(0.1)
+		harness:tick(0.1)
+
+		for _, prefix in ipairs({ "[dialogue] could not read the dialogue playing: ", "[voice] could not read the voice chat: ",
+			"[spectate] could not read the camera: " }) do
+			local count = 0
+			for _, line in ipairs(harness.lines) do
+				count = count + (line:find(prefix, 1, true) == 1 and 1 or 0)
+			end
+			assert_equal(count, 1, prefix)
+			for _, line in ipairs(harness.detail_lines) do
+				assert_equal(line:find(prefix, 1, true), nil)
+			end
+		end
 	end)
 end)

@@ -15,6 +15,9 @@ What changes for players in each release of Music Replacer. The format follows [
 
 * The mod still loads when a game update removes the text coloring that the tooltips in the mod options use. The tooltips then show without color. Before, no part of the mod would have loaded.
 * A captain or daemonhost that a game update adds now follows Boss Music for Captains or Boss Music for Daemonhosts from the start. Before, it would have played Boss Near and Boss with those settings off too.
+* An error message now says when the mod's on-screen messages or the Debug Overlay cannot show, such as after a game update. Before, they were missing without a message.
+* `diagnostic.log` now says when the mod cannot read the game's dialogue, voice chat, or camera, with Detailed Logging off too. Before, it said so only with Detailed Logging on.
+* The check for parts that a game update has removed now also runs when the update renamed the game state that the check waits for. Before, the parts that load with a level were not checked then.
 
 ## [1.6.0] - 2026-12-24
 

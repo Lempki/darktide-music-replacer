@@ -1696,6 +1696,16 @@ local function apply_on_screen_message_settings()
 	OnScreenMessage.set_timing(mod:get("message_seconds"), mod:get("message_fade_out_seconds"))
 end
 
+-- The mod's own messages cannot say that they cannot show, so DMF tells the player, once per launch for the messages and the overlay.
+-- Each of them logs the reason itself.
+local is_told_of_elements = false
+local function tell_elements_unavailable()
+	if not is_told_of_elements then
+		is_told_of_elements = true
+		mod:error("%s", mod:localize("error_elements_unavailable"))
+	end
+end
+
 Messages.init({
 	localize = function(text_id, ...) return mod:localize(text_id, ...) end,
 	on_screen_message = OnScreenMessage,
@@ -1707,9 +1717,9 @@ VanillaVolume.init(log_detail)
 EventProbe.init(log_detail)
 MissionProbe.init(log)
 Bosses.init(log)
-Dialogue.init(log_detail)
-VoiceChat.init(log_detail)
-Spectating.init(log_detail)
+Dialogue.init(log, { detail = log_detail })
+VoiceChat.init(log, { detail = log_detail })
+Spectating.init(log, { detail = log_detail })
 Enemies.init(log)
 Hits.init(log)
 Hordes.init(log)
@@ -1761,6 +1771,7 @@ end)
 -- The game stops every mission sound there and destroys the level's Wwise world, so the cutscene music is forgotten too.
 GameCheck.hook_safe("WwiseGameSyncManager", "on_gameplay_shutdown", function()
 	Suppression.forget_cutscene_music()
+	GameCheck.on_level_end()
 end)
 
 -- The game starts a group's sound here, on a player's machine as the server asks, so Hordes learns each group's kind.
@@ -1979,9 +1990,10 @@ mod.on_all_mods_loaded = function()
 		apply_eq(profile)
 		apply_echo(profile)
 	end
-	DebugOverlay.init(log, { snapshot = overlay_snapshot, meter = AudioClient.meter, create_element = create_overlay_element })
+	DebugOverlay.init(log, { snapshot = overlay_snapshot, meter = AudioClient.meter, create_element = create_overlay_element,
+		on_unavailable = tell_elements_unavailable })
 	apply_overlay_settings()
-	OnScreenMessage.init(log, { create_element = create_on_screen_message_element })
+	OnScreenMessage.init(log, { create_element = create_on_screen_message_element, on_unavailable = tell_elements_unavailable })
 	apply_on_screen_message_settings()
 
 	-- The log is first opened at the top of this file, before the messages can show, so a failure to open it shows here.
@@ -2278,9 +2290,9 @@ mod.update = function(dt)
 	end
 end
 
--- DMF calls this for every state of the game. GameplayStateRun starts once a level has all its parts.
+-- DMF calls this for every state of the game.
 mod.on_game_state_changed = function(status, state_name)
-	if status == "enter" and state_name == "GameplayStateRun" then
+	if status == "enter" and state_name == GameCheck.LEVEL_STATE then
 		GameCheck.check_level()
 	end
 end

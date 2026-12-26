@@ -4,6 +4,7 @@
 local VoiceChat = {}
 
 local log = function() end -- It does nothing unless VoiceChat.init is given a real logger.
+local log_detail = function() end -- Lines only Detailed Logging writes, given as options.detail.
 local reported_failures = {} -- Error text -> true, so a failure that repeats every update is logged once.
 
 local was_speaking = false
@@ -35,9 +36,11 @@ local function read_is_speaking()
 	return false
 end
 
--- Call once from the main mod file's top level, with the logger for the detailed log.
-function VoiceChat.init(logger)
+-- Call once from the main mod file's top level.
+-- `options.detail`, if given, receives the lines only Detailed Logging writes.
+function VoiceChat.init(logger, options)
 	log = logger or log
+	log_detail = options and options.detail or log_detail
 end
 
 -- Call every update with the seconds since the last one. Returns true while another player speaks.
@@ -61,11 +64,11 @@ function VoiceChat.update(dt)
 	end
 
 	if not is_speaking then
-		log(string.format("[voice] no other player speaks now, after %.1fs of speech", seconds_since_change))
+		log_detail(string.format("[voice] no other player speaks now, after %.1fs of speech", seconds_since_change))
 	elseif seconds_since_change then
-		log(string.format("[voice] another player speaks, %.1fs after the last speech", seconds_since_change))
+		log_detail(string.format("[voice] another player speaks, %.1fs after the last speech", seconds_since_change))
 	else
-		log("[voice] another player speaks")
+		log_detail("[voice] another player speaks")
 	end
 	was_speaking = is_speaking
 	seconds_since_change = 0

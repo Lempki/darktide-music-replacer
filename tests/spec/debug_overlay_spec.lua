@@ -33,15 +33,17 @@ local function new_constant_elements()
 end
 
 -- Returns a loaded debug_overlay.lua over `constant_elements`, the elements it made, and the logged lines.
+-- The last value is the game's UI, whose `current` is the constant UI, and `unavailable` how often the overlay said that it cannot show.
 local function load_overlay(constant_elements, failing)
 	local engine = FakeEngine.new()
 	local DebugOverlay = engine:load("modules/interface/debug_overlay")
 	local made = {}
 	local lines = {}
-	local ui = { current = constant_elements }
+	local ui = { current = constant_elements, unavailable = 0 }
 	rawset(Managers, "ui", { ui_constant_elements = function() return ui.current end })
 
 	DebugOverlay.init(function(line) lines[#lines + 1] = line end, {
+		on_unavailable = function() ui.unavailable = ui.unavailable + 1 end,
 		snapshot = function() return { context = "hub", status = "Custom" } end,
 		create_element = function(parent, draw_layer)
 			if failing then
@@ -525,6 +527,18 @@ describe("debug_overlay.lua element", function()
 		assert_equal(#lines, 1)
 		assert_equal(lines[1]:find("[overlay] could not be shown", 1, true) ~= nil, true)
 		assert_equal(constant_elements._visibility_groups[1].visible_elements[CLASS_NAME], nil)
+	end)
+
+	it("logs once and says so when the game no longer has the function for its constant UI", function()
+		local DebugOverlay, _, lines, ui = load_overlay(new_constant_elements())
+		rawset(Managers, "ui", {})
+
+		DebugOverlay.set_enabled(true)
+		DebugOverlay.update()
+		DebugOverlay.update()
+
+		assert_deep_equal(lines, { "[overlay] could not be shown: the game no longer has UIManager.ui_constant_elements" })
+		assert_equal(ui.unavailable, 1)
 	end)
 
 	it("logs each drawing failure once, however often it repeats", function()

@@ -21,6 +21,7 @@ Find your problem in this list. If it is not here, or the fix does not help, see
   * ["settings.txt could not be written"](#settingstxt-could-not-be-written).
   * ["The music could not follow a change in the game"](#the-music-could-not-follow-a-change-in-the-game).
   * ["The game no longer has something this mod relies on"](#the-game-no-longer-has-something-this-mod-relies-on).
+  * ["This mod's on-screen messages or overlay cannot show"](#this-mods-on-screen-messages-or-overlay-cannot-show).
 
 [Files the mod writes](#files-the-mod-writes) says what is in the logs, in `settings.txt`, and in the mod's other files.
 
@@ -130,7 +131,14 @@ Report it with your log files, as [Reporting a problem](#reporting-a-problem) sa
 1. Install the newest version of the mod from [Nexus Mods](https://www.nexusmods.com/warhammer40kdarktide/mods/1464).
 2. If the message still shows, report it with your log files, as [Reporting a problem](#reporting-a-problem) says.
 
-A game update has removed or renamed something the mod uses, and the `[check]` lines in `diagnostic.log` name each part. The rest of the mod keeps working. The message shows at most once per launch, at startup or in the first level you enter, the hub included.
+A game update has removed or renamed something the mod uses, and the `[check]` lines in `diagnostic.log` name each part. The rest of the mod keeps working. The message shows at most once per launch, at startup, in the first level you enter, or as you leave it, and the hub counts as a level too.
+
+### "This mod's on-screen messages or overlay cannot show"
+
+1. Install the newest version of the mod from [Nexus Mods](https://www.nexusmods.com/warhammer40kdarktide/mods/1464).
+2. If the message still shows, report it with your log files, as [Reporting a problem](#reporting-a-problem) says.
+
+The mod could not add its text to the game's screen, and the `could not be shown` lines in `diagnostic.log` say why. Your music still plays. The Darktide Mod Framework shows this message, once per launch, as a notification and in the chat by its default settings.
 
 ## Reporting a problem
 

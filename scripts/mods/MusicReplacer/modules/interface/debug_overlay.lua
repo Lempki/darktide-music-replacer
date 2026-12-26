@@ -15,6 +15,7 @@ local slot = ConstantElementSlot.new("ConstantElementMusicReplacerOverlay", DRAW
 local snapshot_fn = function() return nil end
 local meter_fn = function() return 0 end
 local create_element = nil
+local on_unavailable = nil -- Called once when the element cannot be added.
 local log = function() end
 local enabled = false
 local scale = 1 -- The Overlay Size setting, as a factor.
@@ -388,11 +389,13 @@ end
 
 -- `options.snapshot()` returns the state to show, and `options.meter()` how loud the music sounds now.
 -- `options.create_element(constant_elements, draw_layer)` makes the element.
+-- `options.on_unavailable()`, if given, is called once when the element cannot be added to the game's constant UI.
 function DebugOverlay.init(logger, options)
 	log = logger or log
 	snapshot_fn = options.snapshot or snapshot_fn
 	meter_fn = options.meter or meter_fn
 	create_element = options.create_element
+	on_unavailable = options.on_unavailable
 end
 
 -- Call every update. Adds the element once the game's UI exists, and adds it again if the UI was rebuilt.
@@ -404,6 +407,9 @@ function DebugOverlay.update()
 	local err = slot:update(create_element)
 	if err then
 		log("[overlay] could not be shown: " .. err)
+		if on_unavailable then
+			on_unavailable()
+		end
 	end
 end
 

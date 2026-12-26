@@ -6,6 +6,7 @@
 local Spectating = {}
 
 local log = function() end -- It does nothing unless Spectating.init is given a real logger.
+local log_detail = function() end -- Lines only Detailed Logging writes, given as options.detail.
 local reported_failures = {} -- Error text -> true, so a failure that repeats every update is logged once.
 
 -- The unit the camera shows while you spectate, or nil while you do not.
@@ -54,25 +55,27 @@ local read = read_from_game
 
 local function log_change(unit, who)
 	if not unit then
-		log(string.format("[spectate] spectating ended, after %.1fs", seconds_since_change))
+		log_detail(string.format("[spectate] spectating ended, after %.1fs", seconds_since_change))
 	elseif not watched_unit then
 		if seconds_since_change then
-			log(string.format("[spectate] spectating started, watching %s, %.1fs after it last ended", who, seconds_since_change))
+			log_detail(string.format("[spectate] spectating started, watching %s, %.1fs after it last ended", who, seconds_since_change))
 		else
-			log(string.format("[spectate] spectating started, watching %s", who))
+			log_detail(string.format("[spectate] spectating started, watching %s", who))
 		end
 	elseif who == "a teammate" and watched_who == "a teammate" then
-		log("[spectate] now watching another teammate")
+		log_detail("[spectate] now watching another teammate")
 	else
-		log(string.format("[spectate] now watching %s", who))
+		log_detail(string.format("[spectate] now watching %s", who))
 	end
 end
 
--- Call once from the main mod file's top level, with the logger for the detailed log.
+-- Call once from the main mod file's top level.
+-- `options.detail`, if given, receives the lines only Detailed Logging writes.
 -- `options.read()`, if given, stands in for the game in the specs.
 function Spectating.init(logger, options)
 	log = logger or log
 	options = options or {}
+	log_detail = options.detail or log_detail
 	read = options.read or read_from_game
 end
 

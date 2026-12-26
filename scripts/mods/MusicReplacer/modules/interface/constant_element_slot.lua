@@ -28,7 +28,7 @@ function ConstantElementSlot.new(class_name, draw_layer, options)
 		_draw_layer = draw_layer,
 		_use_hud_scale = options ~= nil and options.use_hud_scale == true,
 		_installed_into = nil, -- The constant UI the element was added to, or nil.
-		_install_failed = false,
+		_has_failed = false,
 	}
 	return setmetatable(slot, ConstantElementSlot)
 end
@@ -99,20 +99,32 @@ function ConstantElementSlot:_install(constant_elements, create_element)
 	constant_elements._current_group_name = nil
 end
 
+-- The game's constant UI, or nil while there is none.
+-- The second value is the error when the game no longer has the function that returns it.
 local function constant_elements_now()
 	local ui = Managers and Managers.ui
-	return ui and ui.ui_constant_elements and ui:ui_constant_elements()
+	if not ui then
+		return nil
+	end
+	if not ui.ui_constant_elements then
+		return nil, "the game no longer has UIManager.ui_constant_elements"
+	end
+	return ui:ui_constant_elements()
 end
 
 -- Call every update while the element should show. Adds it once the game's UI exists, and adds it again if the UI was rebuilt.
 -- `create_element(constant_elements, draw_layer)` makes the element.
--- Returns the error when adding the element failed. The slot then stops trying, so the error comes back only once.
+-- Returns the error when the element cannot be added. The slot then stops trying, so the error comes back only once.
 function ConstantElementSlot:update(create_element)
-	if self._install_failed then
+	if self._has_failed then
 		return nil
 	end
 
-	local constant_elements = constant_elements_now()
+	local constant_elements, missing_error = constant_elements_now()
+	if missing_error then
+		self._has_failed = true
+		return missing_error
+	end
 	if not constant_elements or constant_elements == self._installed_into then
 		return nil
 	end
@@ -121,7 +133,7 @@ function ConstantElementSlot:update(create_element)
 
 	local ok, err = pcall(self._install, self, constant_elements, create_element)
 	if not ok then
-		self._install_failed = true
+		self._has_failed = true
 		self:remove()
 		return tostring(err)
 	end

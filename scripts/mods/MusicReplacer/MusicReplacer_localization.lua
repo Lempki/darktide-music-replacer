@@ -531,6 +531,10 @@ local strings = {
 	error_audio_unavailable = {
 		en = "Windows audio playback could not start, so the game's music plays. Details in diagnostic.log.",
 	},
+	-- DMF shows this one, in the game's notifications and the chat, since the mod's own messages cannot show then.
+	error_elements_unavailable = {
+		en = "This mod's on-screen messages or overlay cannot show. Details in diagnostic.log.",
+	},
 	error_game_change = {
 		en = "The music could not follow a change in the game. Details in diagnostic.log.",
 	},

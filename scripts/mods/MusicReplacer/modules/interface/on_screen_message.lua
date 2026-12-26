@@ -70,6 +70,7 @@ OnScreenMessage.WORDS_SHADE = 0.6
 local shown_kinds = { message = true, notice = true, error = true }
 
 local create_element = nil
+local on_unavailable = nil -- Called once when the element cannot be added.
 local log = function() end
 local enabled = false
 
@@ -456,9 +457,11 @@ local function checked_color(color, default)
 end
 
 -- `options.create_element(constant_elements, draw_layer)` makes the element.
+-- `options.on_unavailable()`, if given, is called once when the element cannot be added to the game's constant UI.
 function OnScreenMessage.init(logger, options)
 	log = logger or log
 	create_element = options.create_element
+	on_unavailable = options.on_unavailable
 end
 
 -- Call every update. Adds the element once the game's UI exists, and adds it again if the UI was rebuilt.
@@ -470,6 +473,9 @@ function OnScreenMessage.update()
 	local err = slot:update(create_element)
 	if err then
 		log("[on-screen message] could not be shown: " .. err)
+		if on_unavailable then
+			on_unavailable()
+		end
 	end
 end
 

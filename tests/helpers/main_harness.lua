@@ -309,7 +309,7 @@ end
 local function new_on_screen_message()
 	local on_screen_message = { enabled = false, look = nil, timing = nil, shown = {}, kinds = {} }
 
-	function on_screen_message.init() end
+	function on_screen_message.init(_, options) on_screen_message.options = options end
 	-- `names` keeps where each shown message's song name sits, or false for a message with none.
 	on_screen_message.names = {}
 	function on_screen_message.show(text, kind, name)
@@ -375,6 +375,7 @@ end
 -- * `log_open_error`: diagnostic.log could not be opened, for this reason.
 -- * `tooltip_color_error`: the localization file could not color the tooltips, for this reason.
 -- * `missing`: what the game does not have, as FakeEngine.new() takes it.
+-- * `real_dialogue`: the real dialogue.lua reads the game's managers, in place of its stand-in.
 function MainHarness.new(options)
 	options = options or {}
 
@@ -393,6 +394,7 @@ function MainHarness.new(options)
 	local overlay = new_overlay()
 	local on_screen_message = new_on_screen_message()
 	local lines = {}
+	local detail_lines = {} -- Those of `lines` that only Detailed Logging writes.
 	local noop = function() end
 	-- The next read the bosses stand-in returns, which bosses() sets.
 	local boss_read = {}
@@ -445,7 +447,10 @@ function MainHarness.new(options)
 				init = noop,
 				close = noop,
 				write = function(line) lines[#lines + 1] = line end,
-				detail = function(line) lines[#lines + 1] = line end,
+				detail = function(line)
+					lines[#lines + 1] = line
+					detail_lines[#detail_lines + 1] = line
+				end,
 				folder = function() return "C:/AppData/Fatshark/Darktide/MusicReplacer" end,
 				open_error = function() return options.log_open_error end,
 			},
@@ -465,8 +470,11 @@ function MainHarness.new(options)
 	local harness = setmetatable({ engine = engine, mod = engine.mod, library = library, client = client, loudness = loudness, overlay = overlay,
 		on_screen_message = on_screen_message, lines = lines, settings = settings, audio_files = options.audio_files, boss_read = boss_read,
 		dialogue_read = dialogue_read, enemy_read = enemy_read, read_only_files = read_only_files,
-		boss_kinds = engine:load("modules/situations/boss_kinds") }, MainHarness)
+		boss_kinds = engine:load("modules/situations/boss_kinds"), detail_lines = detail_lines }, MainHarness)
 
+	if options.real_dialogue then
+		engine.modules.dialogue = nil
+	end
 	engine.mod.tooltip_color_error = options.tooltip_color_error
 	engine:load("MusicReplacer")
 	if options.turned_off then

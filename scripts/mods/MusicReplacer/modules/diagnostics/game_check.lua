@@ -2,7 +2,12 @@
 -- Each part that is gone is named in the log, and the player gets one message for all of them.
 -- The rest of the mod keeps working without it.
 
+local WatchedPlayer = get_mod("MusicReplacer"):io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/watched_player")
+
 local GameCheck = {}
+
+-- The game's state that starts once a level has all its parts, and ends with the level.
+GameCheck.LEVEL_STATE = "GameplayStateRun"
 
 -- The parts of a level that the mod reads through the game's extension manager, by the game's names for them.
 -- The modules that read them take a missing one for no level, so only this check tells the two apart.
@@ -101,6 +106,20 @@ function GameCheck.check_level()
 		end
 	end
 	tell_player_once()
+end
+
+-- Call each time a level ends, while the game still has its systems and units.
+-- The first level is checked here when its start went by unnoticed, as when a game update has renamed the state the check waits for.
+-- The game ends a level that was left during its loading too, which lacks the systems still on their way.
+-- The player has no character yet in such a level, so it is passed over.
+function GameCheck.on_level_end()
+	if is_level_checked or not WatchedPlayer.unit() then
+		return
+	end
+	if not find_class(GameCheck.LEVEL_STATE) then
+		report_missing(GameCheck.LEVEL_STATE)
+	end
+	GameCheck.check_level()
 end
 
 return GameCheck

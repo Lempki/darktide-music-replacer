@@ -3,11 +3,12 @@
 
 local FakeEngine = require("tests.helpers.fake_engine")
 
--- Returns the module, its log lines, and the camera, which the tests change as the game would.
+-- Returns the module, its detailed log lines, the camera, which the tests change as the game would, and its always logged lines.
 -- `camera.mode` is "first_person", "dead", or "observer", and `camera.follows` names a unit of `units`.
 local function new_spectating()
 	local Spectating = FakeEngine.new():load("modules/situations/spectating")
 	local logged = {}
+	local always_logged = {}
 
 	local you = { is_human_controlled = function() return true end }
 	local teammate = { is_human_controlled = function() return true end }
@@ -34,8 +35,10 @@ local function new_spectating()
 	})
 	rawset(Managers, "player", { local_player = function() return you end })
 
-	Spectating.init(function(text) logged[#logged + 1] = text end)
-	return Spectating, logged, camera
+	Spectating.init(function(text) always_logged[#always_logged + 1] = text end, {
+		detail = function(text) logged[#logged + 1] = text end,
+	})
+	return Spectating, logged, camera, always_logged
 end
 
 describe("spectating.lua", function()
@@ -146,8 +149,8 @@ describe("spectating.lua", function()
 		assert_equal(logged[3], "[spectate] spectating started, watching a teammate, 48.0s after it last ended")
 	end)
 
-	it("counts a failure to read the camera as no spectating, and logs each kind of failure once", function()
-		local Spectating, logged, camera = new_spectating()
+	it("counts a failure to read the camera as no spectating, and logs each kind once, without Detailed Logging too", function()
+		local Spectating, logged, camera, always_logged = new_spectating()
 		camera.mode = "observer"
 		camera.follows = "teammate"
 		Spectating.update(0.1)
@@ -155,8 +158,9 @@ describe("spectating.lua", function()
 
 		assert_equal(Spectating.update(0.1), false)
 		assert_equal(Spectating.update(0.1), false)
-		assert_equal(#logged, 3)
-		assert_equal(logged[2]:find("[spectate] could not read the camera: ", 1, true), 1)
-		assert_equal(logged[3], "[spectate] spectating ended, after 0.1s")
+		assert_equal(#always_logged, 1)
+		assert_equal(always_logged[1]:find("[spectate] could not read the camera: ", 1, true), 1)
+		assert_equal(#logged, 2)
+		assert_equal(logged[2], "[spectate] spectating ended, after 0.1s")
 	end)
 end)

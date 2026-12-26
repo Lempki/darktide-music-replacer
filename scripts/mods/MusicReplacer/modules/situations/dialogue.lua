@@ -21,6 +21,7 @@ local LOWERING_CATEGORIES = {
 }
 
 local log = function() end -- It does nothing unless Dialogue.init is given a real logger.
+local log_detail = function() end -- Lines only Detailed Logging writes, given as options.detail.
 local read_lines -- Reads the game, as set below, or stands in for it in the specs.
 
 -- Each line's seconds left when last seen, so a line that plays for many updates is logged once.
@@ -113,14 +114,16 @@ local function log_line(line)
 	if lowers_for(line) and not was_lowering and quiet_seconds then
 		text = text .. string.format(", %.1fs after the last such line", quiet_seconds)
 	end
-	log(text)
+	log_detail(text)
 end
 
--- Call once from the main mod file's top level, with the logger for the detailed log.
+-- Call once from the main mod file's top level.
+-- `options.detail`, if given, receives the lines only Detailed Logging writes.
 -- `options.read()`, if given, stands in for the game in the specs.
 function Dialogue.init(logger, options)
 	log = logger or log
 	options = options or {}
+	log_detail = options.detail or log_detail
 	read_lines = options.read or read_lines_from_game
 end
 

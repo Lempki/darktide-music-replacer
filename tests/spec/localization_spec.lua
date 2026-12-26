@@ -67,6 +67,7 @@ local MESSAGE_ARGUMENTS = {
 	silence_pick_name = 0,
 	control_game_music_playing = 0,
 	error_audio_unavailable = 0,
+	error_elements_unavailable = 0,
 	error_game_change = 0,
 	error_game_updated = 0,
 	error_log_unavailable = 0,

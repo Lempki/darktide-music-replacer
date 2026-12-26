@@ -8,7 +8,8 @@ local function new_dialogue()
 	local Dialogue = FakeEngine.new():load("modules/situations/dialogue")
 	local logged = {}
 	local world = { lines = {} }
-	Dialogue.init(function(line) logged[#logged + 1] = line end, {
+	Dialogue.init(nil, {
+		detail = function(line) logged[#logged + 1] = line end,
 		read = function() return world.lines end,
 	})
 	return Dialogue, logged, world
@@ -46,7 +47,7 @@ local function new_dialogue_in_game(level_system, views)
 			system = function() return level_system end,
 		})
 	end
-	Dialogue.init(function(text) logged[#logged + 1] = text end)
+	Dialogue.init(nil, { detail = function(text) logged[#logged + 1] = text end })
 	return Dialogue, logged
 end
 
@@ -267,13 +268,18 @@ describe("dialogue.lua", function()
 		assert_equal(logged[3], "[dialogue] explicator_a says loc_c, category conversations_prio_0, route 0, heard, lowers the music")
 	end)
 
-	it("logs a failure to read the game once, and leaves the music", function()
+	it("logs a failure to read the game once, without Detailed Logging too, and leaves the music", function()
 		local Dialogue = FakeEngine.new():load("modules/situations/dialogue")
 		local logged = {}
-		Dialogue.init(function(text) logged[#logged + 1] = text end, { read = function() error("no system", 0) end })
+		local detailed = {}
+		Dialogue.init(function(text) logged[#logged + 1] = text end, {
+			detail = function(text) detailed[#detailed + 1] = text end,
+			read = function() error("no system", 0) end,
+		})
 
 		assert_equal(Dialogue.update(0.1), false)
 		assert_equal(Dialogue.update(0.1), false)
 		assert_deep_equal(logged, { "[dialogue] could not read the dialogue playing: no system" })
+		assert_deep_equal(detailed, {})
 	end)
 end)

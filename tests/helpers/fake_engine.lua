@@ -291,6 +291,7 @@ function FakeEngine.new(options)
 		AttackReportManager = AttackReportManager,
 		PlayerUnitFxExtension = PlayerUnitFxExtension,
 		PlayerSuppressionExtension = PlayerSuppressionExtension,
+		GameplayStateRun = {},
 	}
 
 	Application = {

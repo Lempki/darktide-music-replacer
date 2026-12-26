@@ -494,6 +494,7 @@ The mod reads the bosses in the level 4 times a second. The log gives each boss 
 * After a pause, a line of dialogue that lowers the music also says how long ago the last such line was.
 * The `[voice]` lines leave out your own voice and players you have muted.
 * The `[spectate]` lines name whom the camera shows as `you`, `a teammate`, or `a bot`.
+* A `could not read` line, such as `[voice] could not read the voice chat`, gives the error when the mod cannot read the game. It shows once for each error, with Detailed Logging off too.
 
 You spectate from the moment the camera leaves your body after you die until you control your character again, or the level ends. That covers waiting to be rescued too.
 
