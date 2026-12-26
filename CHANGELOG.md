@@ -10,6 +10,7 @@ What changes for players in each release of Music Replacer. The format follows [
 * Override folders can be named after one circumstance alone, by the game's code for it, such as `explore\toxic_gas_01\` for Pox Gas. Before, only the names that several circumstances share worked, such as `ventilation_purge_01`, and circumstances without one had no folder.
 * Override folders can be named after a whole live event, such as `explore\rotten_armor\`, which plays in every mission of that event.
 * Override folders follow the conditions of a Havoc run too, such as `explore\mutator_havoc_rotten_armor\`. A folder you already have for a circumstance, such as `explore\darkness_01\`, now also plays in a Havoc run with that condition, and `explore\havoc+darkness_01\` plays only there.
+* The debug overlay shows a `~` in front of a song's length while that is only an estimate, such as `~3:32`.
 
 ### Changes
 
@@ -35,6 +36,8 @@ What changes for players in each release of Music Replacer. The format follows [
 * `diagnostic.log` now says when Windows has no memory for a piece of a song, which makes the song skip ahead, or for measuring a song's loudness. Before, the first was not logged at all, and the second only with Detailed Logging on.
 * A FLAC song whose file does not state its length now fades in and out like any other song. Before, it started and ended at full volume.
 * A FLAC song that is under a second long, or whose file does not state its length, now loops. Before, it broke off up to 4 seconds before its end or did not play at all, and the game's music played after three tries when it was the only song in its folder.
+* A song that does not loop no longer goes silent long before its end with a Fade Length above 4 seconds. This happened to songs whose length Windows gives too short, such as some MP3 files with a variable bit rate.
+* The mod now finds out the real length of an MP3 or `.aac` song within seconds of its start, so a song that stopped in its last 10 seconds gets a new pick at the right place, and the debug overlay shows the right length. Before, it went by the length Windows gives, which was more than a minute off for some MP3 files with a variable bit rate and seconds off for `.aac` files.
 
 ## [1.6.0] - 2026-12-24
 
