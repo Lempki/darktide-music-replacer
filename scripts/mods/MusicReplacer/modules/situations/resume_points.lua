@@ -96,18 +96,12 @@ function ResumePoints.enter(context_name)
 end
 
 -- Returns the position to keep, or nil when the song is too close to its end.
--- A looping song has no end to be close to, so its position is wrapped back into the file and always kept.
+-- A looping song has no end to be close to, so its position is always kept.
+-- It can be past `duration`, since the length Windows gives is too short for some files.
 local function kept_position(position, duration, is_looping)
-	if duration and duration > 0 then
-		if is_looping then
-			return position % duration
-		end
-
-		if position > duration - MIN_REMAINING_SECONDS then
-			return nil
-		end
+	if not is_looping and duration and duration > 0 and position > duration - MIN_REMAINING_SECONDS then
+		return nil
 	end
-
 	return position
 end
 

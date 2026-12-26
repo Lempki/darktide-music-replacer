@@ -1,7 +1,8 @@
 -- Lists, checks, creates, and watches the audio folders through Windows' own file functions, and measures durations with Media Foundation.
 -- It also compares two files byte for byte.
 -- Names go through the wide-character functions, so files named in any script work.
--- Media Foundation's durations match the decoded audio to within milliseconds.
+-- Media Foundation's durations are seconds off for `.aac` files and for MP3 files with a variable bit rate and no length in the file.
+-- For FLAC files, they are rounded down to a whole second.
 
 local AudioFolders = {}
 

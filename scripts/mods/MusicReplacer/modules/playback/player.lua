@@ -163,13 +163,25 @@ local function measure(self, memory, bytes)
 	end
 end
 
--- The frame at which the pass playing now ends, if that end is queued already, else nil.
+-- Follows the voice into the pass playing now. Returns the samples played.
 -- Frames count from the stream's start, as the voice's samples played do.
-local function queued_pass_end(self)
+-- A pass read from the file's start to its end also gives the song's real length, in place of the one Windows gives.
+local function follow_passes(self)
 	local played = self.voice:samples_played()
 	while self.pass_ends[1] and self.pass_ends[1] <= played do
-		table.remove(self.pass_ends, 1)
+		local pass_end = table.remove(self.pass_ends, 1)
+		if self.pass_start_position == 0 then
+			self.duration = (pass_end - self.pass_start_frame) / self.sample_rate
+		end
+		self.pass_start_frame = pass_end
+		self.pass_start_position = 0
 	end
+	return played
+end
+
+-- The frame at which the pass playing now ends, if that end is queued already, else nil.
+local function queued_pass_end(self)
+	follow_passes(self)
 	return self.pass_ends[1]
 end
 
@@ -218,7 +230,7 @@ local function fill(self, max_fills)
 			self.queued_frames = self.queued_frames + bytes / self.block_align
 			if pass_end then
 				-- Dropping the ends already played keeps the list short however long a song loops.
-				queued_pass_end(self)
+				follow_passes(self)
 				self.pass_ends[#self.pass_ends + 1] = pass_end
 			end
 		end
@@ -241,10 +253,13 @@ local function open_stream(path, opts)
 		return nil, err
 	end
 
+	-- Windows refuses a position past the length it gives, which is too short for some files, so the song can really have stopped there.
+	-- The decoder still stands at the file's start then, so the song starts over instead of failing.
 	local start_position = opts.start_position or 0
+	local refused_position = nil
 	if start_position > 0 and not decoder:seek(start_position) then
-		decoder:close()
-		return nil, "seeking to " .. start_position .. "s failed"
+		refused_position = start_position
+		start_position = 0
 	end
 
 	-- Checked before asking for a voice, since XAudio2 refuses such a voice every time, which would look like a failed engine.
@@ -291,13 +306,14 @@ local function open_stream(path, opts)
 		meter_blocks = 0,
 		meter_peak = 0,
 		meter_frames = 0,
-		duration = decoder.duration,
-		start_position = start_position,
+		duration = decoder.duration, -- The length Windows gives, until a whole pass has played and gives the real one.
+		refused_position = refused_position, -- The position asked for when Windows refused it, so the song started over, or nil.
 		loop = opts.loop == true,
-		wraps_position = opts.loop == true,
 		submitted = 0,
 		queued_frames = 0,
-		pass_ends = {},
+		pass_ends = {}, -- The frames at which the queued passes end.
+		pass_start_frame = 0, -- The frame at which the pass playing now began.
+		pass_start_position = start_position, -- Where in the file that pass began, in seconds. Every pass but the first begins at 0.
 		end_frame = nil,
 		finishing = false,
 		failed = nil,
@@ -329,7 +345,8 @@ end
 
 -- Opens `path` and starts it playing.
 -- Returns the stream, or nil, why, and whether XAudio2 refused the voice, which a dead engine also does.
--- opts.start_position starts partway in, in seconds. opts.loop repeats the file with no gap added between its end and its start.
+-- opts.start_position starts partway in, in seconds, or at the file's start when Windows refuses that position.
+-- opts.loop repeats the file with no gap added between its end and its start.
 -- opts.gain and opts.fade set the starting levels, 1 by default.
 -- opts.effects names the effects it plays through, a profile and a setup such as "2/eq+reverb", or is nil for none.
 -- opts.speed plays it that many times faster, 1 by default, which raises or lowers its pitch with it.
@@ -456,8 +473,6 @@ function Stream:set_loop(on)
 	end
 
 	self.loop = on
-	-- The samples played still count every earlier pass, so positions keep wrapping once a stream has looped.
-	self.wraps_position = self.wraps_position or on
 
 	if on then
 		self.end_frame = nil
@@ -467,13 +482,11 @@ function Stream:set_loop(on)
 	return true
 end
 
--- Seconds into the file. A stream that loops, or looped before, wraps back at the file's end.
+-- Seconds into the file. A stream that loops, or looped before, counts from where the pass playing now began.
+-- The length Windows gives is seconds off for some files, so wrapping by it would drift further with each repeat.
 function Stream:position()
-	local position = self.start_position + self.voice:samples_played() / self.sample_rate
-	if self.wraps_position and self.duration and self.duration > 0 then
-		position = position % self.duration
-	end
-	return position
+	local played = follow_passes(self)
+	return self.pass_start_position + (played - self.pass_start_frame) / self.sample_rate
 end
 
 -- The peak of the music playing now, as a share of full scale, before the stream's volume.
@@ -569,7 +582,7 @@ function Stream:update(dt)
 
 	fill(self, FILLS_PER_UPDATE)
 
-	local played = self.voice:samples_played()
+	local played = follow_passes(self)
 	if queued > 0 and played == self.last_samples_played then
 		self.stalled_seconds = self.stalled_seconds + dt
 		if self.stalled_seconds >= STALL_SECONDS then

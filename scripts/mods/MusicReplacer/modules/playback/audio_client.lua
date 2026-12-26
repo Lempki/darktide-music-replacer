@@ -378,7 +378,7 @@ end
 
 -- How long a song plays in real seconds, which its fades go by.
 -- It is nil for a looping song, which never fades out, or one whose length is not known.
--- The decoder's duration matches its positions, while the library's can be off by a second or more.
+-- The stream's own length counts first, since it is the real one once the song has repeated.
 -- It is also there before the library has measured the file.
 -- A song at another speed plays its length in that much less or more time, while its fades take real seconds.
 local function song_seconds(stream, loop, library_duration)
@@ -498,6 +498,9 @@ function AudioClient.play(file_path, opts)
 		end
 
 		if stream then
+			if stream.refused_position then
+				log(string.format("[player] %s starts over, since Windows cannot open it at %.1fs", file_path, stream.refused_position))
+			end
 			if opts.fade_in then
 				stream:fade_to(1, song_fade_seconds(song_seconds(stream, loop, opts.duration_seconds), switch_seconds))
 			end

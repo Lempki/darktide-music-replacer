@@ -526,7 +526,8 @@ function Decoder:read_failure()
 	return self.read_error
 end
 
--- Moves to `seconds` into the file. Returns true on success.
+-- Moves to `seconds` into the file. Returns true on success, and false with reading left where it was.
+-- Media Foundation refuses a position past the length it gives.
 -- Media Foundation lands at or before the asked position, so the audio decoded before it is dropped, and reading starts there exactly.
 function Decoder:seek(seconds)
 	local position = ffi.new("MusicReplacer_PROPVARIANT")

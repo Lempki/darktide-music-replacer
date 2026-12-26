@@ -7,7 +7,7 @@ local BYTES_PER_SECOND = 4000 -- A tiny format, so a quarter-second buffer is 10
 local SLOT_BYTES = 1000
 local POOL = 100000 -- The fake pool's address.
 
--- A fake decoder holding `seconds` of audio.
+-- A fake decoder holding `seconds` of audio. A spec can set another `duration`, as Windows gives some files a wrong one.
 local function new_decoder(seconds)
 	local decoder = {
 		format = { nAvgBytesPerSec = BYTES_PER_SECOND, nBlockAlign = 4, nSamplesPerSec = 1000 },
@@ -28,7 +28,7 @@ local function new_decoder(seconds)
 		if self.refuse_seek then
 			return false
 		end
-		self.remaining = (self.duration - position) * BYTES_PER_SECOND
+		self.remaining = (seconds - position) * BYTES_PER_SECOND
 		return true
 	end
 	function decoder.close(self) self.closed = true end
@@ -36,7 +36,7 @@ local function new_decoder(seconds)
 	return decoder
 end
 
--- A fake voice whose queue only drains when the spec calls voice:play(buffers).
+-- A fake voice whose queue only drains when the spec calls voice:play(buffers), which plays no more than is queued.
 local function new_voice()
 	local voice = { submitted = {}, volumes = {}, queue = 0, played = 0, started = false, destroyed = false }
 
@@ -99,8 +99,9 @@ local function new_voice()
 	end
 	function voice.destroy(self) self.destroyed = true end
 	function voice.play(self, buffers)
-		self.queue = math.max(0, self.queue - buffers)
-		self.played = self.played + buffers * 250
+		local played = math.min(buffers, self.queue)
+		self.queue = self.queue - played
+		self.played = self.played + played * 250
 	end
 
 	return voice
@@ -338,6 +339,28 @@ describe("player.lua", function()
 		assert_equal(stream:position(), 30.5)
 	end)
 
+	it("starts a song over when Windows refuses the position it stopped at, and counts from there", function()
+		for _, loop in ipairs({ true, false }) do
+			local Player, decoder, voice = load_player(60)
+			decoder.refuse_seek = true
+			local stream = Player.open("a.mp3", { start_position = 30, loop = loop })
+
+			assert_equal(stream.refused_position, 30)
+			assert_equal(stream:position(), 0)
+			voice:play(2)
+			assert_equal(stream:position(), 0.5)
+			assert_equal(stream:file_failure(), nil)
+			assert_equal(decoder.closed, false)
+		end
+	end)
+
+	it("still fails a file with no audio to read when Windows refuses the position it stopped at", function()
+		local Player, decoder = load_player(0)
+		decoder.refuse_seek = true
+		assert_equal(Player.open("a.mp3", { start_position = 30, loop = true }):file_failure() ~= nil, true)
+		assert_equal(Player.open("a.mp3", { start_position = 30 }):ended(), true)
+	end)
+
 	it("sets the voice to gain times fade, and fades on an equal-power curve", function()
 		local Player, _, voice = load_player(60)
 		local stream = Player.open("a.mp3", { gain = 0.5, fade = 0 })
@@ -458,13 +481,53 @@ describe("player.lua", function()
 		assert_deep_equal({ Player.open("a.mp3") }, { nil, "creating the output failed", false })
 	end)
 
-	it("wraps a looping stream's position back into the file", function()
-		local Player, _, voice = load_player(1)
-		local stream = Player.open("a.mp3", { loop = true })
+	it("wraps a looping stream's position at the song's real end, whatever length Windows gives", function()
+		for _, windows_duration in ipairs({ 0.75, 1, 1.5 }) do
+			local Player, decoder, voice = load_player(1)
+			decoder.duration = windows_duration
+			local stream = Player.open("a.mp3", { loop = true })
 
-		voice:play(6)
+			local positions = {}
+			for index = 1, 10 do
+				positions[index] = stream:position()
+				voice:play(1)
+				stream:update(0.016)
+			end
 
-		assert_equal(stream:position(), 0.5)
+			assert_deep_equal(positions, { 0, 0.25, 0.5, 0.75, 0, 0.25, 0.5, 0.75, 0, 0.25 }, "Windows gives " .. windows_duration)
+		end
+	end)
+
+	it("counts a looping stream's position from the song's start again after it started partway in", function()
+		local Player, decoder, voice = load_player(1)
+		decoder.duration = 0.75
+		local stream = Player.open("a.mp3", { loop = true, start_position = 0.5 })
+
+		local positions = {}
+		for index = 1, 4 do
+			positions[index] = stream:position()
+			voice:play(1)
+			stream:update(0.016)
+		end
+
+		assert_deep_equal(positions, { 0.5, 0.75, 0, 0.25 })
+	end)
+
+	it("knows the song's real length once a whole pass has played, and not after a pass that started partway in", function()
+		local Player, decoder, voice = load_player(1)
+		decoder.duration = 1.5
+		local stream = Player.open("a.mp3", { loop = true, start_position = 0.5 })
+		assert_equal(stream.duration, 1.5)
+
+		voice:play(2)
+		stream:update(0.016)
+		assert_equal(stream.duration, 1.5)
+
+		voice:play(2)
+		stream:update(0.016)
+		voice:play(2)
+		stream:update(0.016)
+		assert_equal(stream.duration, 1)
 	end)
 
 	it("loops once looping is turned on while it plays", function()
@@ -511,7 +574,7 @@ describe("player.lua", function()
 
 		assert_equal(voice.submitted[#voice.submitted].last, true)
 		assert_equal(stream:ended(), true)
-		assert_equal(stream:position() < 1, true, tostring(stream:position()))
+		assert_equal(stream:position(), 1)
 	end)
 
 	it("ends at the end of the pass it is in once looping is turned off after its next pass was queued", function()

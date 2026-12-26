@@ -36,6 +36,7 @@ typedef struct {
 
 -- Returns media_decoder.lua initialized with a fake reader over a file of `seconds`, whose every frame holds its own index.
 -- A seek lands at the start of the chunk before the one the asked position is in, as Media Foundation lands at or before it.
+-- A seek past the file's length is refused, as Media Foundation refuses one.
 -- With `windows.refuses` set, no file opens by its path. `windows.calls` lists what the decoder tried.
 -- `windows.has_cover` lets the stand-in for song_file.lua hand over a song, and `windows.reason` is why it cannot.
 local function load_decoder(seconds, windows)
@@ -109,6 +110,9 @@ local function load_decoder(seconds, windows)
 		[6] = function(_, out) out[0] = new_object({}) return 0 end, -- GetCurrentMediaType
 		[7] = succeed, -- SetCurrentMediaType
 		[8] = function(_, position) -- SetCurrentPosition
+			if tonumber(position.value) > seconds * HUNDRED_NANOSECONDS then
+				return -1
+			end
 			local asked_chunk = math.floor(tonumber(position.value) * SAMPLE_RATE / HUNDRED_NANOSECONDS / CHUNK_FRAMES)
 			next_frame = math.max(0, asked_chunk - 1) * CHUNK_FRAMES
 			return 0
@@ -245,6 +249,15 @@ describe("media_decoder.lua", function()
 		assert_equal(decoder:seek(0), true)
 
 		assert_deep_equal({ read_frames(decoder, 50) }, { 0, 100 })
+	end)
+
+	it("reads on from the file's start when Windows refuses the first seek", function()
+		local decoder = load_decoder(1).open("a.mp3")
+
+		assert_equal(decoder:seek(1.5), false)
+
+		assert_deep_equal({ read_frames(decoder, 50) }, { 0, 100 })
+		assert_equal(decoder:read_failure(), nil)
 	end)
 
 	it("opens a file by its path when Windows takes it", function()

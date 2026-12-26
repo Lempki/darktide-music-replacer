@@ -77,8 +77,9 @@ local function load_client(levels)
 	-- `engine_failure_reason` is a failure left behind by a stream.
 	-- `refuse` maps a path to why it cannot be opened, and `refuse_voice` maps a path to how many voices XAudio2 refuses it.
 	-- `refusal_failure`, when set, is the engine failure a refused voice records, as a dead engine's error code does.
+	-- `refuse_position` maps a path on disk to the position from which Windows refuses to open it, so the song starts over.
 	-- `durations` maps a path on disk to the length its decoder finds, which is 200 seconds for any other.
-	local player = { resets = 0, refuse = {}, refuse_voice = {}, durations = {}, output = true, start_failed = false, engine_failure_reason = nil }
+	local player = { resets = 0, refuse = {}, refuse_voice = {}, refuse_position = {}, durations = {}, output = true, start_failed = false, engine_failure_reason = nil }
 
 	function player.available()
 		if not player.start_failed and not player.output then
@@ -100,6 +101,10 @@ local function load_client(levels)
 		end
 		local stream = new_stream(path, opts)
 		stream.duration = player.durations[path] or stream.duration
+		if player.refuse_position[path] and stream.current_position >= player.refuse_position[path] then
+			stream.refused_position = stream.current_position
+			stream.current_position = 0
+		end
 		streams[#streams + 1] = stream
 		return stream
 	end
@@ -714,6 +719,29 @@ describe("audio_client.lua", function()
 		assert_equal(streams[1].destroyed, true)
 		assert_equal(streams[2].path, "audio/hub/a.mp3")
 		assert_equal(streams[2].opts.start_position, 42)
+	end)
+
+	it("starts a song over that Windows cannot open where it stopped, also after rebuilding the engine, and does not count it as failed", function()
+		local AudioClient, player, streams, _, lines = load_client()
+		local finished = 0
+		local opts = { fade_in = true, loop = true, start_position = 250, on_finished = function() finished = finished + 1 end }
+		player.refuse_position["audio/hub/a.mp3"] = 212
+
+		AudioClient.play("hub/a.mp3", opts)
+		AudioClient.update(0.1)
+
+		assert_equal(AudioClient.position(), 0)
+		assert_equal(lines[#lines], "[player] hub/a.mp3 starts over, since Windows cannot open it at 250.0s")
+
+		streams[1].current_position = 230
+		streams[1].failed = "the voice stopped playing with audio queued"
+		AudioClient.update(0.1)
+		AudioClient.update(0.1)
+
+		assert_equal(#streams, 2)
+		assert_equal(AudioClient.position(), 0)
+		assert_equal(lines[#lines], "[player] hub/a.mp3 starts over, since Windows cannot open it at 230.0s")
+		assert_equal(finished, 0)
 	end)
 
 	it("resumes a song through the effects after rebuilding the engine, if it played through them", function()

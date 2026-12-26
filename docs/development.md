@@ -108,6 +108,7 @@ It calls both from Lua through LuaJIT's ffi, which the mod loader exposes as `Mo
 * The pool is allocated once per stream, about 0.7 MB for 44.1 kHz stereo, and grows with the rate and the channels.
 * A stream queues 2 slots before it starts, and each update refills at most 2, so no single frame pays for a whole refill.
 * A looping stream reads on from the file's start in the same buffer, so the loop adds no gap. Silence in the file itself, such as an MP3's encoder padding, still plays.
+* A looping stream counts its position from the frame where the pass playing now began. The length Windows gives is seconds off for some files, and wrapping by it would drift further with each repeat. After one whole pass, the stream knows the song's real length.
 * XAudio2 voice state is polled every update rather than reported through callbacks, since LuaJIT cannot safely take calls from XAudio2's thread.
 * Each decoded buffer's peaks are measured in 50 ms blocks as it is queued, for the debug overlay's [level meter](debug-overlay.md#level).
 * The meter reads the block at the voice's play position, times the stream's volume, so it shows the music as you hear it.
