@@ -9,6 +9,9 @@ local FILE = FOLDER .. "/folder-names.txt"
 local MISSIONS = "scripts/settings/mission/mission_templates"
 local ZONES = "scripts/settings/zones/zones"
 local CIRCUMSTANCES = "scripts/settings/circumstance/circumstance_templates"
+local HAVOC_CIRCUMSTANCES = "scripts/settings/circumstance/templates/havoc_circumstance_template"
+local HAVOC_SETTINGS = "scripts/settings/havoc_settings"
+local LIVE_EVENTS = "scripts/settings/live_event/live_events"
 local BREEDS = "scripts/settings/breed/breeds"
 local OBJECTIVES = "scripts/settings/mission_objective/mission_objective_templates"
 local CUTSCENES = "scripts/settings/cinematic_scene/cinematic_scene_templates"
@@ -41,6 +44,16 @@ local function game_files()
 			toxic_gas_01 = { wwise_state = "ventilation_purge_01", ui = { display_name = "loc_gas" } },
 			live_event_gas = { wwise_state = "ventilation_purge_01", ui = { display_name = "loc_gas" } },
 			exps_dawn = { wwise_state = "dawn_01" },
+			more_hordes_01 = { wwise_state = "None", ui = { display_name = "loc_circumstance_more_hordes_title" } },
+			rotten_armor = { wwise_state = "None", ui = { display_name = "loc_rotten" } },
+			rotten_armor_gas = { wwise_state = "ventilation_purge_01", ui = { display_name = "loc_rotten_gas" } },
+			mutator_havoc_enraged = { wwise_state = "None", ui = { display_name = "loc_enraged" } },
+		},
+		[HAVOC_CIRCUMSTANCES] = { mutator_havoc_enraged = {} },
+		[HAVOC_SETTINGS] = { circumstances_per_theme = { toxic_gas = { "toxic_gas_01" } } },
+		[LIVE_EVENTS] = {
+			rotten_armor = { name = "loc_rotten_event" },
+			stolen_rations = { name = "loc_rations_event" },
 		},
 		[BREEDS] = {
 			chaos_spawn = { is_boss = true, display_name = "loc_spawn", tags = { monster = true } },
@@ -76,6 +89,9 @@ local TEXTS = {
 	loc_habs = "Hab Dreyko", loc_spillway = "Spillway", loc_mortis = "Mortis Trials", loc_training = "Basic Training", loc_hub = "The Mourningstar",
 	loc_transit = "Chasm Terminus", loc_depths = "The Torrent", loc_horde = "Psykhanium",
 	loc_flash = "Shock Troop Gauntlet", loc_purge = "{#color(128,128,128)}Ventilation Purge{#reset()}", loc_gas = "Pox\nGas ",
+	loc_circumstance_more_hordes_title = "Cirumstance More Hordes header",
+	loc_rotten = "Rotten Armour", loc_rotten_gas = "Rotten Armour (Pox Gas)", loc_rotten_event = "The Rot", loc_rations_event = "Stolen Rations",
+	loc_enraged = "Enraging Elites",
 	loc_spawn = "Chaos Spawn", loc_wizard = "Rodin Karnak", loc_poxwalker = "Poxwalker", loc_crafting = "Shrine",
 }
 
@@ -123,7 +139,9 @@ local function launch(fs, change)
 	if change then
 		change(files)
 	end
-	local paths = { MISSIONS, ZONES, CIRCUMSTANCES, BREEDS, OBJECTIVES, CUTSCENES, VIEWS }
+	local paths = {
+		MISSIONS, ZONES, CIRCUMSTANCES, HAVOC_CIRCUMSTANCES, HAVOC_SETTINGS, LIVE_EVENTS, BREEDS, OBJECTIVES, CUTSCENES, VIEWS,
+	}
 	local loaded_before = {}
 	for _, path in ipairs(paths) do
 		loaded_before[path] = package.loaded[path]
@@ -187,6 +205,34 @@ describe("folder_names.lua", function()
 		assert_equal(section(list(), "Circumstances"), "  dawn_01\n  ventilation_purge_01  Ventilation Purge")
 	end)
 
+	it("lists the live events that a circumstance's code names, by the event's own name", function()
+		assert_equal(section(list(), "Live events"), "  rotten_armor  The Rot")
+	end)
+
+	it("lists Havoc's own conditions and those of its themes", function()
+		assert_equal(section(list(), "Havoc conditions"), "  mutator_havoc_enraged  Enraging Elites\n  toxic_gas_01           Pox Gas")
+	end)
+
+	it("lists at the end every other circumstance's code, without the Mourningstar's or an unfinished name", function()
+		local text = list()
+
+		assert_equal(section(text, "Other circumstances"), table.concat({
+			"  exps_dawn",
+			"  flash_mission_01  Shock Troop Gauntlet",
+			"  live_event_gas    Pox Gas",
+			"  more_hordes_01",
+			"  rotten_armor_gas  Rotten Armour (Pox Gas)",
+		}, "\n"))
+		assert_equal(text:sub(-#"Rotten Armour (Pox Gas)\n"), "Rotten Armour (Pox Gas)\n")
+	end)
+
+	it("lists Havoc's conditions among the other circumstances when the game no longer has their file", function()
+		local text = list(function(files) files[HAVOC_CIRCUMSTANCES] = nil end)
+
+		assert_equal(section(text, "Havoc conditions"), nil)
+		assert_equal(section(text, "Other circumstances"):find("  mutator_havoc_enraged  Enraging Elites\n", 1, true) ~= nil, true)
+	end)
+
 	it("lists the bosses, without a lord, whose fight is an event", function()
 		assert_equal(section(list(), "Bosses"), "  chaos_spawn  Chaos Spawn")
 	end)
@@ -208,20 +254,16 @@ describe("folder_names.lua", function()
 		assert_equal(section(text, "Expeditions"), "  high_combat\n  low_combat\n  med_combat")
 	end)
 
-	it("wraps a long list of missions, and keeps it in its column", function()
+	it("keeps a long list of missions on one line", function()
 		local text = list(function(files)
 			for index = 1, 9 do
 				files[MISSIONS]["mission_with_a_code_" .. index] = { zone_id = "transit", objectives = "spillway" }
 			end
 		end)
 
-		assert_equal(section(text, "Event kinds"), table.concat({
-			"  escape_event   Hab Dreyko, Spillway, mission_with_a_code_1, mission_with_a_code_2, mission_with_a_code_3,",
-			"                 mission_with_a_code_4, mission_with_a_code_5, mission_with_a_code_6, mission_with_a_code_7,",
-			"                 mission_with_a_code_8, mission_with_a_code_9",
-			"  hacking_event  Hab Dreyko",
-			"  twins_event    any mission",
-		}, "\n"))
+		assert_equal(section(text, "Event kinds"):match("^[^\n]+"), "  escape_event   Hab Dreyko, Spillway, mission_with_a_code_1, "
+			.. "mission_with_a_code_2, mission_with_a_code_3, mission_with_a_code_4, mission_with_a_code_5, mission_with_a_code_6, "
+			.. "mission_with_a_code_7, mission_with_a_code_8, mission_with_a_code_9")
 	end)
 
 	it("lists only the cutscenes that a mission uses and that play as cutscenes", function()
@@ -275,6 +317,14 @@ describe("folder_names.lua", function()
 		assert_equal(section(text, "Event kinds"), nil)
 		assert_equal(section(text, "Missions") ~= nil, true)
 		assert_equal(lines[1]:find("[folder names] left out Event kinds: ", 1, true), 1)
+	end)
+
+	it("leaves out a section whose names are no longer text", function()
+		local text, lines = list(function(files) files[MISSIONS].spillway.zone_id = 7 end)
+
+		assert_equal(section(text, "Missions"), nil)
+		assert_equal(section(text, "Event kinds") ~= nil, true)
+		assert_equal(lines[1]:find("[folder names] left out Missions: ", 1, true), 1)
 	end)
 
 	it("writes the file at the first launch, and not again while the list stays the same", function()

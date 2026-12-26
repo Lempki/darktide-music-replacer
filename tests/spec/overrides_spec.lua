@@ -471,6 +471,7 @@ describe("context.lua override names", function()
 			{ name = "rotten_armor", expected = "fm_cargo rotten_armor" },
 			{ name = "rotten_armor_darkness", expected = "fm_cargo rotten_armor_darkness rotten_armor darkness_01" },
 			{ name = "saints_grudge_core_gas", expected = "fm_cargo saints_grudge_core_gas saints_grudge ventilation_purge_01" },
+			{ name = "hub_skulls", expected = "fm_cargo hub_skulls" },
 			{ name = "default", expected = "fm_cargo" },
 			{ name = "not_a_circumstance", expected = "fm_cargo" },
 		}

@@ -4,6 +4,7 @@
 -- Each section reads its own files, so one that a game update has changed leaves out only that section.
 
 local Contexts = get_mod("MusicReplacer"):io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/contexts")
+local Circumstances = get_mod("MusicReplacer"):io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/circumstances")
 
 local FolderNames = {}
 
@@ -21,6 +22,9 @@ local HEADER = [[
 local MISSIONS = "scripts/settings/mission/mission_templates"
 local ZONES = "scripts/settings/zones/zones"
 local CIRCUMSTANCES = "scripts/settings/circumstance/circumstance_templates"
+local HAVOC_CIRCUMSTANCES = "scripts/settings/circumstance/templates/havoc_circumstance_template"
+local HAVOC_SETTINGS = "scripts/settings/havoc_settings"
+local LIVE_EVENTS = "scripts/settings/live_event/live_events"
 local BREEDS = "scripts/settings/breed/breeds"
 local OBJECTIVES = "scripts/settings/mission_objective/mission_objective_templates"
 local CUTSCENES = "scripts/settings/cinematic_scene/cinematic_scene_templates"
@@ -34,8 +38,17 @@ local ANY_MISSION = "any mission"
 local MORTIS_TRIALS_SITUATION = "mortis_trials_wave"
 local EXPEDITIONS_SITUATION = "expedition_combat"
 
--- The longest line of missions beside an event kind, in bytes, so the list needs no scrolling sideways.
-local MAX_MISSIONS_LENGTH = 100
+-- The game's texts for these are unfinished, such as "Cirumstance More Hordes header", so they count as missing.
+local UNFINISHED_TEXTS = {
+	loc_circumstance_more_hordes_title = true,
+	loc_circumstance_more_monsters_title = true,
+	loc_circumstance_more_specials_title = true,
+	loc_circumstance_more_witches_title = true,
+}
+
+-- The circumstance of a mission without one, and what the codes of the Mourningstar's own start with, where no circumstance's folder plays.
+local NO_CIRCUMSTANCE = "default"
+local HUB_CODE_PREFIX = "hub_"
 
 local log = function() end -- It does nothing unless FolderNames.init is given a real logger.
 local file_path_on_disk = nil
@@ -50,7 +63,7 @@ local meat_grinder_name = nil
 -- Some texts hold codes for how the game shows them, such as {#color(128,128,128)} and {#reset()}.
 local function game_text(text_id)
 	local localization = Managers.localization
-	if not text_id or not localization:exists(text_id) then
+	if not text_id or UNFINISHED_TEXTS[text_id] or not localization:exists(text_id) then
 		return nil
 	end
 	local text = localization:localize(text_id):gsub("{#.-}", ""):gsub("%s+", " ")
@@ -79,7 +92,6 @@ end
 -- ###########################################################################
 
 -- A section's rows, each { folder, name }, by the heading they stand under. The heading "" stands for none.
--- A name of several lines continues below itself, in the same column.
 local function add_row(groups, heading, folder, name)
 	groups[heading] = groups[heading] or {}
 	local rows = groups[heading]
@@ -137,21 +149,77 @@ local function mission_groups()
 	return groups
 end
 
--- Many circumstances share one name in the game's music, which is their folder's name.
+-- The name a player sees for `circumstance`, one of the game's templates, or nil when it has none.
+local function circumstance_title(circumstance)
+	return circumstance and circumstance.ui and game_text(circumstance.ui.display_name)
+end
+
+-- Many circumstances share one name in the game's music, which is a folder's name for all of them.
 -- That name is also the code of one of them, whose title stands for them all, since most others only add a condition to it.
 local function circumstance_groups()
 	local circumstances = require(CIRCUMSTANCES)
 	local states = {}
 	for _, circumstance in pairs(circumstances) do
-		if not is_none(circumstance.wwise_state) then
-			states[circumstance.wwise_state] = true
+		local state = Circumstances.music_name(circumstance)
+		if state then
+			states[state] = true
 		end
 	end
 
 	local groups = {}
 	for state in pairs(states) do
-		local main = circumstances[state]
-		add_row(groups, "", state, main and main.ui and game_text(main.ui.display_name))
+		add_row(groups, "", state, circumstance_title(circumstances[state]))
+	end
+	return groups
+end
+
+-- Only the live events that some circumstance's code tells apart have a folder.
+local function live_event_groups()
+	local circumstances = require(CIRCUMSTANCES)
+	local event_ids = {}
+	for code in pairs(circumstances) do
+		local event_id = Circumstances.live_event_of(code, circumstances)
+		if event_id then
+			event_ids[event_id] = true
+		end
+	end
+
+	local live_events = require(LIVE_EVENTS)
+	local groups = {}
+	for event_id in pairs(event_ids) do
+		add_row(groups, "", event_id, game_text(live_events[event_id].name))
+	end
+	return groups
+end
+
+-- The game keeps most of Havoc's conditions in a file of their own, and adds an ordinary circumstance to the runs with a theme.
+local function havoc_groups()
+	local circumstances = require(CIRCUMSTANCES)
+	local codes = {}
+	for code in pairs(require(HAVOC_CIRCUMSTANCES)) do
+		codes[code] = true
+	end
+	for _, theme_codes in pairs(require(HAVOC_SETTINGS).circumstances_per_theme) do
+		for _, code in ipairs(theme_codes) do
+			codes[code] = true
+		end
+	end
+
+	local groups = {}
+	for code in pairs(codes) do
+		add_row(groups, "", code, circumstance_title(circumstances[code]))
+	end
+	return groups
+end
+
+-- The circumstances' codes that no other section has, of which `listed` is the set.
+local function other_circumstance_groups(listed)
+	local groups = {}
+	for code, circumstance in pairs(require(CIRCUMSTANCES)) do
+		local is_hub_code = code:sub(1, #HUB_CODE_PREFIX) == HUB_CODE_PREFIX
+		if code ~= NO_CIRCUMSTANCE and not is_hub_code and not listed[code] then
+			add_row(groups, "", code, circumstance_title(circumstance))
+		end
 	end
 	return groups
 end
@@ -190,23 +258,6 @@ local function wave_objectives()
 	return names
 end
 
--- The titles joined by commas, on as many lines as MAX_MISSIONS_LENGTH needs.
-local function wrapped(titles)
-	local lines = {}
-	local line = nil
-	for _, title in ipairs(titles) do
-		local longer = line and (line .. ", " .. title)
-		if longer and #longer > MAX_MISSIONS_LENGTH then
-			lines[#lines + 1] = line .. ","
-			line = title
-		else
-			line = longer or title
-		end
-	end
-	lines[#lines + 1] = line
-	return table.concat(lines, "\n")
-end
-
 -- Each kind of event with the missions whose objectives have it. Mortis Trials' kinds are its waves, which mortis_trials_groups() lists.
 local function event_groups()
 	local titles = titles_by_objectives()
@@ -226,7 +277,7 @@ local function event_groups()
 
 	local groups = {}
 	for kind, missions in pairs(missions_by_kind) do
-		add_row(groups, "", kind, missions[ANY_MISSION] and ANY_MISSION or wrapped(sorted_keys(missions)))
+		add_row(groups, "", kind, missions[ANY_MISSION] and ANY_MISSION or table.concat(sorted_keys(missions), ", "))
 	end
 	return groups
 end
@@ -305,6 +356,7 @@ local function menu_groups()
 	return groups
 end
 
+-- The sections in order. Each one's `groups` gets the names that the sections before it list, as a set.
 local function sections()
 	local in_missions = "Inside any situation's folder but " .. folders_without_missions() .. "."
 	return {
@@ -312,10 +364,20 @@ local function sections()
 		{ title = "Missions", note = in_missions, groups = mission_groups },
 		{
 			title = "Circumstances",
-			note = "The circumstance is the condition that the Mission Terminal shows for a mission, such as Power Supply Interruption.\n"
-				.. "Others use these folders too, such as Pox Gas, which uses ventilation_purge_01. The page above explains them.\n"
+			note = "The circumstance is the condition that the Mission Terminal or Dukane's Havoc Terminal shows for a mission.\n"
+				.. "The page above explains which circumstances share a folder.\n"
 				.. in_missions,
 			groups = circumstance_groups,
+		},
+		{
+			title = "Live events",
+			note = "Each folder plays in every mission of its event, whatever the circumstance.\n" .. in_missions,
+			groups = live_event_groups,
+		},
+		{
+			title = "Havoc conditions",
+			note = "A Havoc run has several of these at once. When more than one has a folder, the one that the game lists first plays.\n" .. in_missions,
+			groups = havoc_groups,
 		},
 		{
 			title = "Bosses",
@@ -342,6 +404,11 @@ local function sections()
 			note = "Inside menu. Each heading is a kind of menu, and a folder name too. So is the name of any situation a menu opens over, such as hub.\n"
 				.. "The menus that your other mods add are listed too.",
 			groups = menu_groups,
+		},
+		{
+			title = "Other circumstances",
+			note = "Each folder plays only with that one circumstance.\n" .. in_missions,
+			groups = other_circumstance_groups,
 		},
 	}
 end
@@ -371,8 +438,7 @@ local function section_lines(groups)
 		table.sort(rows, sort_by_folder)
 		for _, row in ipairs(rows) do
 			local padding = row.name ~= "" and string.rep(" ", width - #row.folder + 2) or ""
-			local next_line = "\n" .. string.rep(" ", #indent + width + 2)
-			lines[#lines + 1] = indent .. row.folder .. padding .. row.name:gsub("\n", next_line)
+			lines[#lines + 1] = indent .. row.folder .. padding .. row.name
 		end
 	end
 	return lines
@@ -381,15 +447,22 @@ end
 -- The whole list. A section whose files the game no longer has, or has changed, is left out and logged.
 local function list_text()
 	local lines = { HEADER }
+	local listed = {}
 	for _, section in ipairs(sections()) do
-		local ok, section_text = pcall(function()
-			return table.concat(section_lines(section.groups()), "\n")
+		local ok, groups, section_text = pcall(function()
+			local groups = section.groups(listed)
+			return groups, table.concat(section_lines(groups), "\n")
 		end)
 		if ok then
 			local underline = string.rep("=", #section.title)
 			lines[#lines + 1] = table.concat({ "", section.title, underline, section.note, "", section_text }, "\n")
+			for _, rows in pairs(groups) do
+				for _, row in ipairs(rows) do
+					listed[row.folder] = true
+				end
+			end
 		else
-			log(string.format("[folder names] left out %s: %s", section.title, tostring(section_text)))
+			log(string.format("[folder names] left out %s: %s", section.title, tostring(groups)))
 		end
 	end
 	return table.concat(lines, "\n") .. "\n"

@@ -20,9 +20,13 @@ end
 
 -- The name `template`'s circumstance has in the game's music, such as "darkness_01", or nil when it has none there.
 -- Many circumstances share one, such as every one with Power Supply Interruption.
-local function music_name(template)
+-- The game writes a missing name both as "None" and as "none".
+function Circumstances.music_name(template)
 	local state = template.wwise_state
-	return state ~= "None" and state or nil
+	if type(state) ~= "string" or state:lower() == "none" then
+		return nil
+	end
+	return state
 end
 
 -- True when `code` belongs to the live event `event_id`, whose circumstances' codes are its ID or start with it.
@@ -44,7 +48,8 @@ end
 
 -- The ID of the live event that the circumstance `code` belongs to, or nil when it belongs to none.
 -- The longest ID wins, since "saints_grudge_core" starts with the ID of the event "saints" too.
-local function live_event_of(code, templates)
+-- `templates` are the game's circumstances by their codes.
+function Circumstances.live_event_of(code, templates)
 	local longest_id = nil
 	for event_id in pairs(read_game_table(LIVE_EVENTS)) do
 		if is_of_event(code, event_id) and (not longest_id or #event_id > #longest_id) then
@@ -81,8 +86,8 @@ function Circumstances.folder_names(mechanism_data)
 			return
 		end
 		codes[#codes + 1] = code
-		events[#events + 1] = live_event_of(code, templates)
-		music_names[#music_names + 1] = music_name(template)
+		events[#events + 1] = Circumstances.live_event_of(code, templates)
+		music_names[#music_names + 1] = Circumstances.music_name(template)
 	end
 
 	if mechanism_data.circumstance_name then

@@ -42,7 +42,7 @@ Good to know when you make one:
 
 A folder is named after what the game reports, so use the names on this page.
 
-`folder-names.txt` in your `audio` folder lists the names too, with the in-game names in your game's language. The mod reads them from the game at every launch, so the file also has the missions, circumstances, and bosses that a game update adds.
+`folder-names.txt` in your `audio` folder lists the names too, with the in-game names in your game's language. The mod reads them from the game at every launch, so the file also has the missions, circumstances, live events, and bosses that a game update adds.
 
 ### Names for a mission
 
@@ -242,9 +242,33 @@ The game has a code for every circumstance, such as `toxic_gas_01` for Pox Gas. 
 
 Each shared name in the table is also the code of one circumstance, such as `darkness_01` for Power Supply Interruption. That folder still plays for every circumstance that shares the name.
 
+`folder-names.txt` lists the code of every circumstance, with the in-game name where it has one. Most of them are at its end, under Other circumstances.
+
 ### Live events
 
-A live event's missions come with different conditions, and each of those has a code of its own. Most events' codes start with the game's name for the event. For example, `rotten_armor_darkness` is Rotten Armour with Power Supply Interruption, and a folder named `rotten_armor` plays in all of the event's missions.
+A live event's missions come with different conditions, and each of those has a code of its own. Most events' codes start with the game's name for the event. For example, `rotten_armor_darkness` is Rotten Armour with Power Supply Interruption, and a folder named `rotten_armor` plays in all of the event's missions. These events have such a folder:
+
+| In game | Folder name |
+|---|---|
+| Admonition Ascendant | `skulls` |
+| Arcane Ruin | `torment` |
+| Blighted Hordes | `endless_hordes_grudge` |
+| Cartel's Favours | `broker_stimms` |
+| Communication Breakdown | `communication_hack` |
+| Dark Rites | `skulls_guns` |
+| Defend the Faithful | `saints_grudge` |
+| Heretic Raiders | `barren` |
+| Heretical Artefacts | `leftover` |
+| Heretical Might | `barren_elites` |
+| Light the fuse! | `barrel_grounds` |
+| Nurgle's Might | `elite_army` |
+| Rotten Armour | `rotten_armor` |
+| Shambling Horrors | `endless_hordes` |
+| Smuggled Munitions | `plasma_smugglers` |
+| The Day of Atonement | `saints` |
+| The Grandfather's Gifts | `nurgle_explosion`, `nurgle_explosion_2026` |
+| The Rumbling Giants | `abhuman_explosions` |
+| The Waking Giants | `abhuman` |
 
 Two events have codes that start with something else: Stolen Rations, such as `rations_core`, and Unrelenting Hordes, such as `moebian_21st_01`. They need a folder for each code.
 
@@ -259,6 +283,33 @@ Each condition of a Havoc run gives its names too:
 | `explore\havoc+darkness_01\` | With Power Supply Interruption, in a Havoc run only. |
 
 A Havoc run has several conditions at once. When more than one of them has a folder named after its code, the condition that the game lists first wins.
+
+These are Havoc's conditions:
+
+| In game | Folder name |
+|---|---|
+| Contaminated Stimms | `mutator_stimmed_minions` |
+| Cranial Corruption | `mutator_havoc_enemies_parasite_headshot` |
+| Enraging Elites | `mutator_havoc_enraged` |
+| Heinous Rituals | `mutator_havoc_chaos_rituals` |
+| Heretical Disruption | `mutator_havoc_duplicating_enemies` |
+| Hunting Grounds (Power Supply Interruption) | `darkness_hunting_grounds_01` |
+| Marked Healers | `mutator_encroaching_garden` |
+| Moebian 21st | `mutator_havoc_armored_infected` |
+| Power Supply Interruption | `darkness_01` |
+| Pox Gas | `toxic_gas_01` |
+| Pox Gas (Tox Bomber) | `toxic_gas_cultist_grenadier` |
+| Poxwalker Spewers | `mutator_havoc_poxwalker_spewers` |
+| Pus-hardened Skin | `mutator_havoc_tougher_skin` |
+| Rampaging Enemies | `bolstering_minions_01` |
+| Rotten Armour | `mutator_havoc_rotten_armor` |
+| Shambling Pyres | `common_minion_on_fire` |
+| Sniper Gauntlet (Ventilation Purge) | `ventilation_purge_with_snipers_01` |
+| The Blight Spreads | `mutator_havoc_enemies_corrupted` |
+| The Emperor's Fading light (I) | `mutator_increased_difficulty` |
+| The Emperor's Fading light (II) | `mutator_highest_difficulty` |
+| The Garden Encroaches | `mutator_havoc_thorny_armor` |
+| Ventilation Purge | `ventilation_purge_01` |
 
 ## Event kinds
 

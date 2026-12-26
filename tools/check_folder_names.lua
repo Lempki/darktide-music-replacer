@@ -19,7 +19,9 @@ local VIEWS = "scripts/ui/views/views.lua"
 local PAGE_HEADINGS = {
 	["Game modes"] = "### Names for a mission",
 	["Missions"] = "## Missions",
-	["Circumstances"] = "## Circumstances",
+	["Circumstances"] = "### Shared names",
+	["Live events"] = "### Live events",
+	["Havoc conditions"] = "### Havoc",
 	["Bosses"] = "### Bosses",
 	["Event kinds"] = "## Event kinds",
 	["Mortis Trials"] = "### Names for a moment",
@@ -28,6 +30,9 @@ local PAGE_HEADINGS = {
 	["Cutscenes"] = "## Cutscenes",
 	["Menus"] = "## Menus",
 }
+
+-- The section with too many names for the page, which only points to it.
+local SECTION_NOT_ON_PAGE = "Other circumstances"
 
 -- The names the page leaves out on purpose, by section.
 local LEFT_OUT = {
@@ -174,7 +179,7 @@ local listed = {}
 local other_mods_menus = {}
 for _, section in ipairs(sections) do
 	section_by_title[section.title] = section
-	if not PAGE_HEADINGS[section.title] then
+	if not PAGE_HEADINGS[section.title] and section.title ~= SECTION_NOT_ON_PAGE then
 		report("%s: the list has this section, and this script does not know it", section.title)
 	end
 	for name in pairs(section.names) do
@@ -182,11 +187,19 @@ for _, section in ipairs(sections) do
 	end
 end
 
+local function report_missing_section(title)
+	report("%s: the list lacks this section, and diagnostic.log says why", title)
+end
+
+if not section_by_title[SECTION_NOT_ON_PAGE] then
+	report_missing_section(SECTION_NOT_ON_PAGE)
+end
+
 for _, title in ipairs(sorted_keys(PAGE_HEADINGS)) do
 	local section = section_by_title[title]
 	local part = page_part(page, PAGE_HEADINGS[title])
 	if not section then
-		report("%s: the list lacks this section, and diagnostic.log says why", title)
+		report_missing_section(title)
 	elseif not part then
 		report("%s: the page has no heading \"%s\"", title, PAGE_HEADINGS[title])
 	else

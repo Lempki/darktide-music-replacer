@@ -193,13 +193,13 @@ The player gets one message per launch, however many parts are gone, and the mod
 
 ### Override folder names
 
-The mod itself needs no change for a new mission, circumstance, boss, event kind, cutscene, or menu, but [override-folders.md](override-folders.md) lists their names by hand. After a game update, start the game once with the mod, and check the page against the `folder-names.txt` it wrote into the installed mod's `audio` folder:
+The mod itself needs no change for a new mission, circumstance, live event, boss, event kind, cutscene, or menu, but [override-folders.md](override-folders.md) lists their names by hand. After a game update, start the game once with the mod, and check the page against the `folder-names.txt` it wrote into the installed mod's `audio` folder:
 
 ```powershell
 luajit tools\check_folder_names.lua <folder-names.txt> [<game source>]
 ```
 
-The script names every folder name the page lacks, and every one on the page that the game no longer has. The names that the page leaves out on purpose are at the top of the script, with the reason for each.
+The script names every folder name the page lacks, and every one on the page that the game no longer has. The names that the page leaves out on purpose are at the top of the script, with the reason for each. The script checks no names under Other circumstances, since the page only points to them.
 
 The list holds the menus that other mods add too. With a folder of the game's Lua code as the second argument, the script leaves those out, and names them. A menu of the game's own among them means that the code is older than the game.
 
