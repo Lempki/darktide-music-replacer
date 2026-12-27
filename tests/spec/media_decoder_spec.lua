@@ -45,6 +45,8 @@ typedef struct {
 -- `windows.gives_seconds` is the length Windows gives, the file's own by default.
 -- With 0, a seek back to the start works but no audio comes after it, as in a FLAC file that Windows gives 0 seconds.
 -- `windows.open_readers` counts the readers that are open, and `windows.reads` the pieces read from all of them.
+-- `windows.open_samples` counts the pieces that were read and not released yet.
+-- From `windows.changes_at` seconds on, the file's audio has the rate `windows.changed_rate`, as in an mp3 that mixes sample rates.
 -- With `windows.read_error` set, reading fails with it from then on, and with `windows.no_times`, no piece tells how long it plays.
 -- `windows.stated_seconds` is the length a FLAC file states, as song_file.lua reads it.
 -- `windows.has_cover` lets the stand-in for song_file.lua hand over a song, and `windows.reason` is why it cannot.
@@ -56,6 +58,7 @@ local function load_decoder(seconds, windows)
 	windows.asked_positions = {}
 	windows.open_readers = 0
 	windows.reads = 0
+	windows.open_samples = 0
 	local given_seconds = windows.gives_seconds or seconds
 	local function note(call)
 		windows.calls[#windows.calls + 1] = call
@@ -93,7 +96,9 @@ local function load_decoder(seconds, windows)
 			end,
 			[4] = succeed,
 		})
+		windows.open_samples = windows.open_samples + 1
 		return new_object({
+			[2] = function() windows.open_samples = windows.open_samples - 1 return 0 end, -- IUnknown::Release
 			[37] = function(duration) -- IMFSample::GetSampleDuration
 				duration[0] = frames * HUNDRED_NANOSECONDS / SAMPLE_RATE
 				return windows.no_times and -1 or 0
@@ -116,6 +121,10 @@ local function load_decoder(seconds, windows)
 		if next_frame >= total_frames then
 			flags[0] = 0x2
 			return 0
+		end
+		if windows.changes_at and next_frame >= windows.changes_at * SAMPLE_RATE and windows.sample_rate ~= windows.changed_rate then
+			windows.sample_rate = windows.changed_rate
+			flags[0] = 0x20
 		end
 
 		local frames = math.min(CHUNK_FRAMES, total_frames - next_frame)
@@ -218,7 +227,8 @@ local function load_decoder(seconds, windows)
 				if next_frames[address(object)] then
 					windows.open_readers = windows.open_readers - 1
 				end
-				return 0
+				local release = objects[address(object)] and objects[address(object)][2]
+				return release and release() or 0
 			end
 			return objects[address(object)][index](...)
 		end,
@@ -285,6 +295,18 @@ describe("media_decoder.lua", function()
 		read_frames(decoder, 50)
 
 		assert_deep_equal({ read_frames(decoder, 100) }, { 300, 200 })
+	end)
+
+	it("ends a song where its audio changes to another rate, and lets go of every piece, the one it drops included", function()
+		local windows = { changes_at = 0.5, changed_rate = 500 }
+		local decoder = load_decoder(1, windows).open("a.mp3")
+
+		assert_deep_equal({ read_frames(decoder, 1000) }, { 0, 1000 })
+
+		assert_equal(decoder:at_end(), true)
+		assert_equal(decoder:read_failure(), nil)
+		assert_equal(decoder:seek(0), false)
+		assert_equal(windows.open_samples, 0)
 	end)
 
 	it("starts at the file's start again after a seek to 0", function()
@@ -463,6 +485,7 @@ describe("media_decoder.lua", function()
 			count:close()
 			count:close()
 			assert_equal(windows.open_readers, 1)
+			assert_equal(windows.open_samples, 0)
 			assert_deep_equal({ read_frames(decoder, 50) }, { 100, 100 })
 		end
 	end)
