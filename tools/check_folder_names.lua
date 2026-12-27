@@ -13,7 +13,8 @@ end
 local ROOT = arg[0]:gsub("[^/\\]+$", "") .. "../"
 local PAGE = "docs/override-folders.md"
 local CONTEXTS = "scripts/mods/MusicReplacer/modules/situations/contexts.lua"
-local VIEWS = "scripts/ui/views/views.lua"
+-- The game source's files that name its menus: each view, and the music state that several views share, such as credit_store_menu.
+local MENU_SOURCES = { "scripts/ui/views/views.lua", "scripts/settings/wwise_game_sync/wwise_game_sync_settings.lua" }
 
 -- The heading on the page that covers each section of the list.
 local PAGE_HEADINGS = {
@@ -172,7 +173,13 @@ end
 
 local page = read_file(ROOT .. PAGE)
 local sections = read_list(read_file(list_path))
-local views = game_source and read_file(game_source .. "/" .. VIEWS)
+local game_menus = nil
+if game_source then
+	game_menus = ""
+	for _, path in ipairs(MENU_SOURCES) do
+		game_menus = game_menus .. read_file(game_source .. "/" .. path) .. "\n"
+	end
+end
 
 local section_by_title = {}
 local listed = {}
@@ -213,7 +220,7 @@ for _, title in ipairs(sorted_keys(PAGE_HEADINGS)) do
 		end
 
 		for _, name in ipairs(sorted_keys(section.names)) do
-			local is_other_mods = views and title == "Menus" and name:find("_view$") and not views:find("%f[%w_]" .. name .. "%f[^%w_]")
+			local is_other_mods = game_menus and title == "Menus" and not game_menus:find("%f[%w_]" .. name .. "%f[^%w_]")
 			if is_other_mods then
 				other_mods_menus[#other_mods_menus + 1] = name
 			elseif not (on_page[name] or is_left_out[name]) then
