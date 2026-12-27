@@ -44,6 +44,8 @@ Convert the file to a [supported format](../README.md#quickstart), and the mod p
 
 The mod skips a file in a format it does not play, such as `.ogg` or `.opus`, and one that Windows cannot decode.
 
+It also skips a song whose whole path, from the drive letter to the end of the file name, is longer than 259 characters, since Windows does not open it. `diagnostic.log` shows the error `0x80070003` for such a song. Give the file a shorter name.
+
 ### New or changed files are not picked up
 
 Wait a moment first, since the mod lists the folders again 3 seconds after files stop changing. Press Rescan Audio Folders in these cases:
