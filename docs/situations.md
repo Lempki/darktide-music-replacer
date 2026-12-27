@@ -17,11 +17,9 @@ Each folder plays in one situation. The folders most people fill first are in bo
 
 | Folder | When it plays |
 |---|---|
-| `menu` | While a menu or a vendor is open, such as the Esc menu, the Operative Menu, the Shrine of the Omnissiah, or the Barber-Chirurgeon. [Menus](override-folders.md#menus) lists them all. |
 | `title_screen` | On the title screen, before character select. |
 | `character_select` | On the character select screen, also while you create a character, and while you pick a mission or wait for one from there, as some mods allow. |
 | **`hub`** | In the Mourningstar. |
-| `loading` | On every loading screen, wherever it leads: after starting the game, into a mission and out of one, and on the way to the Meat Grinder. |
 | `mission_preparation` | On the mission preparation screen of every game mode, where the party gathers before a mission and can still change loadouts. |
 | `mission_briefing` | In the briefing after the preparation screen (or when you join a mission in progress). |
 | `mission_intro` | In the cutscene that opens a mission, before you can move. With your songs or Silence there, the game's intro stinger is stopped as it starts. |
@@ -34,13 +32,15 @@ Each folder plays in one situation. The folders most people fill first are in bo
 | `last_stand` | While only one character of the team is left alive, and every other player and bot is dead or waits to be rescued. |
 | `spectating` | While you spectate after you die, also while you wait to be rescued. Spectating is set to Skip by default, so the music follows the character the camera shows, a teammate or you. |
 | `victory`, `defeat` | From the moment a mission is won (`victory`) or lost (`defeat`) until the loading screen or a cutscene. It covers the closing shot of the mission and the score screen after it. |
-| `cutscene` | In a cutscene, such as a story mission's cutscene or a scene in the Mourningstar, like those on the Path of Trust. Cutscene is set to Vanilla by default, so set it to Custom to hear your songs. |
 | `mortis_trials_wave` | In Mortis Trials, during a wave or an objective round, through to the final win. |
 | `mortis_trials_break` | In Mortis Trials, between waves. |
 | `expedition_combat` | During a fight in an Expedition. Expeditions play this folder in place of `combat` and `horde`. |
 | `expedition_safe_room` | In an Expedition's safe room. |
 | `expedition_extraction` | While an Expedition's extraction runs, until the mission is won or lost. |
 | `meat_grinder` | In the Meat Grinder training area, with Meat Grinder Folder chosen, as [its section](#meat-grinder) explains. |
+| `loading` | On every loading screen, wherever it leads: after starting the game, into a mission and out of one, and on the way to the Meat Grinder. |
+| `menu` | While a menu or a vendor is open, such as the Esc menu, the Operative Menu, the Shrine of the Omnissiah, or the Barber-Chirurgeon. [Menus](override-folders.md#menus) lists them all. |
+| `cutscene` | In a cutscene, such as a story mission's cutscene or a scene in the Mourningstar, like those on the Path of Trust. Cutscene is set to Vanilla by default, so set it to Custom to hear your songs. |
 
 ## Which situation is more urgent
 
@@ -108,7 +108,7 @@ Combat Music Hold, Horde Music Hold, and Event Music Hold keep combat, horde, an
 
 ## Choosing what plays
 
-The Music per Situation group in the mod options has a Situation dropdown that lists every folder above except `meat_grinder`. Below it, the chosen situation's Music offers the first three choices below, and the mission situations that are more urgent than another also offer Skip. Each situation also has a Volume, its own Shuffle, Repeat Song, Fade Length, and Effects, and a Restore Removed Songs button, which [settings.md](settings.md#music-per-situation) explains:
+In the mod options, open Music per Situation, pick a situation in the Situation dropdown, and choose what its Music setting plays:
 
 | Choice | What plays |
 |---|---|
@@ -119,8 +119,11 @@ The Music per Situation group in the mod options has a Situation dropdown that l
 
 * Custom is the default for every situation but Cutscene, which is set to Vanilla, and Spectating, which is set to Skip.
 * A changed choice applies at once, even to the situation that is playing.
-* Skip is offered for Combat, Horde, Boss Near, Boss, Event, Last Stand, Spectating, Mortis Trials Wave, Expedition Combat, and Expedition Extraction.
+* Only the mission situations that are more urgent than another offer Skip: Combat, Horde, Boss Near, Boss, Event, Last Stand, Spectating, Mortis Trials Wave, Expedition Combat, and Expedition Extraction.
 * While your songs or silence play in place of a skipped situation, its own game music stays silenced. When the situation that plays instead is set to Vanilla, the game's music plays as the game picks it.
+* The Meat Grinder is not in the dropdown, since it has [a setting of its own](#meat-grinder).
+
+Each situation also has its own volume, shuffle, fade length, and more, which [Music per Situation](settings.md#music-per-situation) explains.
 
 ### The Vanilla marker
 

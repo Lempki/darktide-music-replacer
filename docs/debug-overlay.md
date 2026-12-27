@@ -19,7 +19,6 @@ Good to know about the rows:
 * A row that does not apply right now is greyed out, and says `none` or shows dashes.
 * Only the song's progress bar and its Level row go away, while none of your songs plays.
 * The overlay keeps one width, so a name too long for its row is cut short with `...`.
-* A line sets apart each section from the one above it.
 
 ## Situation
 
@@ -61,8 +60,6 @@ The row lists the names that an [override folder](override-folders.md) can have 
 | Bright | It is a name of the folder that plays. |
 | Plain | It has a folder with songs. |
 | Dimmed | It has no folder with songs. |
-
-The names wrap onto up to four lines when they do not fit on one.
 
 ### Waiting
 
@@ -129,7 +126,7 @@ The first row is named after your Combat Distance, 30 m by default. The mod tell
 
 The Enemies column shows how many there are, Nearest how far away the nearest one is, and After you how many of them are after you. [Horn](#horn) shows the horn of the horde under way.
 
-The numbers align right and the horn aligns left. An empty cell shows a dim `–`, and a row with nothing after your team has its label greyed out.
+An empty cell shows a dim `–`, and a row with nothing after your team has its label greyed out.
 
 ### Horn
 
