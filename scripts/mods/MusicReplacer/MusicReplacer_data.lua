@@ -1,6 +1,7 @@
 -- The mod options, grouped and ordered by how often players need them.
--- Their songs, how they play, the keys, and how loud come first, then the on-screen messages.
--- What plays where follows, then what counts as combat, a horde, a boss, and an event, and troubleshooting last.
+-- Their songs, how they play, the keys, how loud, and the effects come first.
+-- What plays where follows, then what counts as combat, a horde, a boss, and an event.
+-- The on-screen messages, which most players leave as they are, and troubleshooting come last.
 -- Every setting names its tooltip: DMF formats named strings, turning "%%" into "%", but shows an implicit description's "%%" as it is.
 
 local Contexts = get_mod("MusicReplacer"):io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/contexts")
@@ -653,141 +654,6 @@ return {
 				},
 			},
 			{
-				setting_id = "on_screen_messages",
-				type = "group",
-				sub_widgets = {
-					{
-						setting_id = "key_press_messages",
-						type = "checkbox",
-						tooltip = "key_press_messages_tooltip",
-						default_value = true,
-					},
-					{
-						setting_id = "song_change_messages",
-						type = "checkbox",
-						tooltip = "song_change_messages_tooltip",
-						default_value = true,
-					},
-					{
-						setting_id = "notice_messages",
-						type = "checkbox",
-						tooltip = "notice_messages_tooltip",
-						default_value = true,
-					},
-					{
-						setting_id = "error_messages",
-						type = "checkbox",
-						tooltip = "error_messages_tooltip",
-						default_value = true,
-					},
-					{
-						setting_id = "message_seconds",
-						type = "numeric",
-						tooltip = "message_seconds_tooltip",
-						default_value = 4,
-						range = { 1, 10 },
-						decimals_number = 1,
-						unit_text = "seconds_unit",
-					},
-					{
-						setting_id = "message_fade_out_seconds",
-						type = "numeric",
-						tooltip = "message_fade_out_seconds_tooltip",
-						default_value = 1,
-						range = { 0, 3 },
-						decimals_number = 1,
-						unit_text = "seconds_unit",
-					},
-					{
-						-- Default draws the default look and hides the look's settings, which keep their values for when Custom is chosen again.
-						setting_id = "message_look",
-						type = "dropdown",
-						tooltip = "message_look_tooltip",
-						default_value = "default",
-						options = {
-							{ text = "look_default", value = "default" },
-							{ text = "look_custom", value = "custom", show_widgets = { 1, 2, 3, 4, 5, 6, 7, 8 } },
-						},
-						sub_widgets = {
-							{
-								setting_id = "message_scale",
-								type = "numeric",
-								tooltip = "message_scale_tooltip",
-								default_value = 100,
-								range = { 50, 200 },
-								decimals_number = 0,
-								unit_text = "percent_unit",
-							},
-							{
-								-- ARGB. The alpha, 217, is 85% opacity.
-								setting_id = "message_color",
-								type = "color",
-								tooltip = "message_color_tooltip",
-								default_value = { 217, 200, 200, 195 },
-								has_alpha = true,
-							},
-							{
-								-- ARGB, an amber at the same 85% opacity as Message Color.
-								setting_id = "notice_color",
-								type = "color",
-								tooltip = "notice_color_tooltip",
-								default_value = { 217, 235, 180, 80 },
-								has_alpha = true,
-							},
-							{
-								-- ARGB, a red at the same 85% opacity as Message Color.
-								setting_id = "error_color",
-								type = "color",
-								tooltip = "error_color_tooltip",
-								default_value = { 217, 240, 100, 90 },
-								has_alpha = true,
-							},
-							{
-								setting_id = "message_backdrop_opacity",
-								type = "numeric",
-								tooltip = "message_backdrop_opacity_tooltip",
-								default_value = 70,
-								range = { 0, 100 },
-								decimals_number = 0,
-								unit_text = "percent_unit",
-							},
-							{
-								setting_id = "message_corner",
-								type = "dropdown",
-								tooltip = "message_corner_tooltip",
-								default_value = "bottom_left",
-								options = {
-									{ text = "corner_bottom_left", value = "bottom_left" },
-									{ text = "corner_bottom_right", value = "bottom_right" },
-									{ text = "corner_top_left", value = "top_left" },
-									{ text = "corner_top_right", value = "top_right" },
-								},
-							},
-							{
-								-- The range is wide enough for any screen, so it assumes no resolution or aspect ratio.
-								-- DMF lets a player type the exact number.
-								setting_id = "message_offset_x",
-								type = "numeric",
-								tooltip = "message_offset_x_tooltip",
-								default_value = 0,
-								range = { 0, 10000 },
-								decimals_number = 0,
-								unit_text = "pixels_unit",
-							},
-							{
-								setting_id = "message_offset_y",
-								type = "numeric",
-								tooltip = "message_offset_y_tooltip",
-								default_value = 0,
-								range = { 0, 10000 },
-								decimals_number = 0,
-								unit_text = "pixels_unit",
-							},
-						},
-					},
-				},
-			},
-			{
 				setting_id = "music_per_situation",
 				type = "group",
 				sub_widgets = {
@@ -1093,6 +959,141 @@ return {
 						unit_text = "seconds_unit",
 					},
 				}),
+			},
+			{
+				setting_id = "on_screen_messages",
+				type = "group",
+				sub_widgets = {
+					{
+						setting_id = "key_press_messages",
+						type = "checkbox",
+						tooltip = "key_press_messages_tooltip",
+						default_value = true,
+					},
+					{
+						setting_id = "song_change_messages",
+						type = "checkbox",
+						tooltip = "song_change_messages_tooltip",
+						default_value = true,
+					},
+					{
+						setting_id = "notice_messages",
+						type = "checkbox",
+						tooltip = "notice_messages_tooltip",
+						default_value = true,
+					},
+					{
+						setting_id = "error_messages",
+						type = "checkbox",
+						tooltip = "error_messages_tooltip",
+						default_value = true,
+					},
+					{
+						setting_id = "message_seconds",
+						type = "numeric",
+						tooltip = "message_seconds_tooltip",
+						default_value = 4,
+						range = { 1, 10 },
+						decimals_number = 1,
+						unit_text = "seconds_unit",
+					},
+					{
+						setting_id = "message_fade_out_seconds",
+						type = "numeric",
+						tooltip = "message_fade_out_seconds_tooltip",
+						default_value = 1,
+						range = { 0, 3 },
+						decimals_number = 1,
+						unit_text = "seconds_unit",
+					},
+					{
+						-- Default draws the default look and hides the look's settings, which keep their values for when Custom is chosen again.
+						setting_id = "message_look",
+						type = "dropdown",
+						tooltip = "message_look_tooltip",
+						default_value = "default",
+						options = {
+							{ text = "look_default", value = "default" },
+							{ text = "look_custom", value = "custom", show_widgets = { 1, 2, 3, 4, 5, 6, 7, 8 } },
+						},
+						sub_widgets = {
+							{
+								setting_id = "message_scale",
+								type = "numeric",
+								tooltip = "message_scale_tooltip",
+								default_value = 100,
+								range = { 50, 200 },
+								decimals_number = 0,
+								unit_text = "percent_unit",
+							},
+							{
+								-- ARGB. The alpha, 217, is 85% opacity.
+								setting_id = "message_color",
+								type = "color",
+								tooltip = "message_color_tooltip",
+								default_value = { 217, 200, 200, 195 },
+								has_alpha = true,
+							},
+							{
+								-- ARGB, an amber at the same 85% opacity as Message Color.
+								setting_id = "notice_color",
+								type = "color",
+								tooltip = "notice_color_tooltip",
+								default_value = { 217, 235, 180, 80 },
+								has_alpha = true,
+							},
+							{
+								-- ARGB, a red at the same 85% opacity as Message Color.
+								setting_id = "error_color",
+								type = "color",
+								tooltip = "error_color_tooltip",
+								default_value = { 217, 240, 100, 90 },
+								has_alpha = true,
+							},
+							{
+								setting_id = "message_backdrop_opacity",
+								type = "numeric",
+								tooltip = "message_backdrop_opacity_tooltip",
+								default_value = 70,
+								range = { 0, 100 },
+								decimals_number = 0,
+								unit_text = "percent_unit",
+							},
+							{
+								setting_id = "message_corner",
+								type = "dropdown",
+								tooltip = "message_corner_tooltip",
+								default_value = "bottom_left",
+								options = {
+									{ text = "corner_bottom_left", value = "bottom_left" },
+									{ text = "corner_bottom_right", value = "bottom_right" },
+									{ text = "corner_top_left", value = "top_left" },
+									{ text = "corner_top_right", value = "top_right" },
+								},
+							},
+							{
+								-- The range is wide enough for any screen, so it assumes no resolution or aspect ratio.
+								-- DMF lets a player type the exact number.
+								setting_id = "message_offset_x",
+								type = "numeric",
+								tooltip = "message_offset_x_tooltip",
+								default_value = 0,
+								range = { 0, 10000 },
+								decimals_number = 0,
+								unit_text = "pixels_unit",
+							},
+							{
+								setting_id = "message_offset_y",
+								type = "numeric",
+								tooltip = "message_offset_y_tooltip",
+								default_value = 0,
+								range = { 0, 10000 },
+								decimals_number = 0,
+								unit_text = "pixels_unit",
+							},
+						},
+					},
+				},
 			},
 			{
 				setting_id = "debug",

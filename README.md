@@ -221,7 +221,7 @@ The Meat Grinder is a good place to try out your songs, so Music per Situation s
 
 ## Settings
 
-The settings are in the in-game mod options under Music Replacer, in twelve groups: Your Songs, Playback, Playback Controls, Volume, Effects, On-Screen Messages, Music per Situation, Combat Music, Horde Music, Boss Music, Event Music, and Debug. Every setting and its default is explained in [docs/settings.md](docs/settings.md).
+The settings are in the in-game mod options under Music Replacer, in twelve groups: Your Songs, Playback, Playback Controls, Volume, Effects, Music per Situation, Combat Music, Horde Music, Boss Music, Event Music, On-Screen Messages, and Debug. Every setting and its default is explained in [docs/settings.md](docs/settings.md).
 
 ## Override folders
 

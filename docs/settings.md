@@ -7,12 +7,12 @@ Every setting of Music Replacer, with its default. The settings are in the in-ga
 * [Playback Controls](#playback-controls) are keys for the next song, pause, volume, and more.
 * [Volume](#volume) sets how loud your songs and the game's music play, and what lowers your songs.
 * [Effects](#effects) are a reverb, an EQ, an echo, and a playback speed for your songs.
-* [On-Screen Messages](#on-screen-messages) says which messages show, and how they look.
 * [Music per Situation](#music-per-situation) sets what each situation plays, and how.
 * [Combat Music](#combat-music) sets what starts Combat, and how long it lasts.
 * [Horde Music](#horde-music) sets what counts as a horde, and when it is at high intensity.
 * [Boss Music](#boss-music) sets what counts as a boss, and how near it has to be.
 * [Event Music](#event-music) sets which events play Event, and for how long.
+* [On-Screen Messages](#on-screen-messages) says which messages show, and how they look.
 * [Debug](#debug) has the detailed log and the debug overlay.
 
 A change in Playback, Volume, Effects, or Music per Situation applies to the song playing now at once. Only [Shuffle](#shuffle) waits for the next song.
@@ -409,92 +409,6 @@ The effects play in this order: the EQ, then the echo, then the reverb. So the e
 
 When the music crossfades between two situations with different effects, each song keeps its own effects as it fades, so the reverb fades out with the song that had it.
 
-## On-Screen Messages
-
-A message is one line of text on a backdrop in a corner of the screen. The messages are drawn in the game's always-visible layer, so they also show on loading screens and the mission briefing.
-
-| Setting | Default | Range | What it does |
-|---|---|---|---|
-| For Key Presses | On | | Shows a message for each press of a Playback Controls key, such as `Next song: song.mp3`. |
-| [For Song Changes](#for-song-changes) | On | | Shows `Now playing:` and the song's name when one of your songs starts by itself. |
-| [For Notices](#for-notices) | On | | Shows a message when there is something you need to know. |
-| For Errors | On | | Shows a message when something goes wrong, such as Windows audio playback failing to start. |
-| Message Duration | 4 seconds | 1 to 10 seconds | How long a message stays at full opacity before it fades out. An error message stays twice as long. |
-| Message Fade Out | 1 second | 0 to 3 seconds | How long a message takes to fade out. |
-| [Look](#look) | Default | Default or Custom | Keeps the default look, or shows the settings to change it. |
-
-Good to know about the messages:
-
-* For Key Presses also shows a message for each press of a Restore or Reset Profile button. With it off, the keys still work.
-* Every message shown is also written to `diagnostic.log`. Notices and errors are written there even while For Notices or For Errors is off.
-* A Message Fade Out of 0 hides a message at once.
-* Message Duration and Message Fade Out also set how long a second press of [Remove from Rotation](#remove-from-rotation) counts.
-* With For Key Presses, For Song Changes, For Notices, and For Errors all off, no message shows.
-
-### For Song Changes
-
-The message shows in these cases:
-
-* A situation starts its music.
-* A song ends and the next one plays.
-* A song resumes where it stopped.
-
-A song that keeps playing into the next situation shows nothing.
-
-While For Key Presses is off, For Song Changes also names the song that Next Song, Previous Song, or Remove from Rotation starts, since no key message names it then.
-
-### For Notices
-
-| Notice | What it says |
-|---|---|
-| Songs found | How many songs the mod found and in how many folders, or where to put songs when there are none. |
-| Files skipped | How many files were skipped and why, right after Songs found. |
-| Songs measured | How many songs Even Out Loudness measured, once it has measured every song that needed it. |
-| Music paused | That [Pause / Resume](#pause--resume) still silences the music, after each loading screen. |
-
-The first two show once the mod has checked the audio folders: at launch, after Rescan Audio Folders, and after files change. Files skipped shows only when files were skipped.
-
-### Look
-
-Default draws the messages with the defaults below. Custom shows these settings and draws the messages as they set. Your changes stay saved while Default is chosen.
-
-| Setting | Default | Range | What it does |
-|---|---|---|---|
-| Message Size | 100% | 50% to 200% | How big the messages are, on top of the game's HUD Scale setting. |
-| Message Color | Grey, 85% opacity | | The color of the messages for key presses and song changes. |
-| Notice Color | Amber, 85% opacity | | The color of the messages that For Notices shows. |
-| Error Color | Red, 85% opacity | | The color of the messages that For Errors shows. |
-| Message Backdrop Opacity | 70% | 0% to 100% | How dark the backdrop behind the messages is. |
-| Message Corner | Bottom Left | The four corners | The corner of the screen the messages show in. |
-| Message Offset X | 0 px | 0 to 10,000 px | Moves the messages sideways, toward the middle of the screen. |
-| Message Offset Y | 0 px | 0 to 10,000 px | Moves the messages up or down, toward the middle of the screen. |
-
-* At a Message Size of 100% and the game's default HUD Scale, both lines fit below the player portrait in the bottom left corner.
-* A color's opacity sets how see-through its messages are.
-* The backdrop is the same as the debug overlay's: a dark box behind the text that fades out toward the middle of the screen. Each message has its own, which fits its text and fades and shrinks with it. At 0%, there is no backdrop.
-* The messages align to the side of their corner, so in a right corner they are right-aligned and grow to the left.
-* At offsets of 0, the backdrop touches the corner's two edges, and the text sits a few pixels inside it. To set an exact offset, type the number into the field.
-
-### How a message shows
-
-A message fades in over 0.4 seconds, stays for the Message Duration, and fades out over the Message Fade Out. A new message that comes while another one shows takes its place in two steps, so the eye follows the old message away before the new one appears where it was:
-
-1. The new message pushes the old one away from the corner over 0.3 seconds, upward in a bottom corner and downward in a top corner, where it shrinks to three quarters of its size.
-2. The new message fades in at the corner over 0.3 seconds.
-
-The pushed message keeps its own Message Duration, so it fades out when it would have, and the two lines show together only while messages come close together. A message pushed out of that second place fades out there over 0.3 seconds, so pressing keys quickly never makes the text flicker.
-
-An error message, red by default, works differently, so there is time to notice it and read it:
-
-* It keeps the corner until its time is up. Messages that come meanwhile show in the smaller second place and replace only each other.
-* Error messages that come together show one after another.
-
-The text itself follows three rules:
-
-* A message that names a song, such as `Now playing: Song.mp3`, draws its own words in a darker shade of Message Color, so the song's name stands out.
-* A message wider than a third of the screen, such as one with a long song name, is cut there and ends with `…`.
-* The same message again, such as a second Restart Song press's, keeps its line and stays another Message Duration, unless it is an error message.
-
 ## Music per Situation
 
 Every situation has settings of its own. Pick one in the Situation dropdown, and only its settings show below. Each situation keeps its settings, whichever one is shown. The dropdown lists every situation but the Meat Grinder, whose [own settings](#meat-grinder) come first in the group. [Where your music plays](../README.md#where-your-music-plays) lists the situations from the most urgent down.
@@ -745,6 +659,92 @@ It shows two more settings while it is on:
 ### Event Music Hold
 
 Some events drop their report for a few seconds between their stages, so the hold keeps the event's song from starting over at every stage. Set it to 0 to follow the game exactly.
+
+## On-Screen Messages
+
+A message is one line of text on a backdrop in a corner of the screen. The messages are drawn in the game's always-visible layer, so they also show on loading screens and the mission briefing.
+
+| Setting | Default | Range | What it does |
+|---|---|---|---|
+| For Key Presses | On | | Shows a message for each press of a Playback Controls key, such as `Next song: song.mp3`. |
+| [For Song Changes](#for-song-changes) | On | | Shows `Now playing:` and the song's name when one of your songs starts by itself. |
+| [For Notices](#for-notices) | On | | Shows a message when there is something you need to know. |
+| For Errors | On | | Shows a message when something goes wrong, such as Windows audio playback failing to start. |
+| Message Duration | 4 seconds | 1 to 10 seconds | How long a message stays at full opacity before it fades out. An error message stays twice as long. |
+| Message Fade Out | 1 second | 0 to 3 seconds | How long a message takes to fade out. |
+| [Look](#look) | Default | Default or Custom | Keeps the default look, or shows the settings to change it. |
+
+Good to know about the messages:
+
+* For Key Presses also shows a message for each press of a Restore or Reset Profile button. With it off, the keys still work.
+* Every message shown is also written to `diagnostic.log`. Notices and errors are written there even while For Notices or For Errors is off.
+* A Message Fade Out of 0 hides a message at once.
+* Message Duration and Message Fade Out also set how long a second press of [Remove from Rotation](#remove-from-rotation) counts.
+* With For Key Presses, For Song Changes, For Notices, and For Errors all off, no message shows.
+
+### For Song Changes
+
+The message shows in these cases:
+
+* A situation starts its music.
+* A song ends and the next one plays.
+* A song resumes where it stopped.
+
+A song that keeps playing into the next situation shows nothing.
+
+While For Key Presses is off, For Song Changes also names the song that Next Song, Previous Song, or Remove from Rotation starts, since no key message names it then.
+
+### For Notices
+
+| Notice | What it says |
+|---|---|
+| Songs found | How many songs the mod found and in how many folders, or where to put songs when there are none. |
+| Files skipped | How many files were skipped and why, right after Songs found. |
+| Songs measured | How many songs Even Out Loudness measured, once it has measured every song that needed it. |
+| Music paused | That [Pause / Resume](#pause--resume) still silences the music, after each loading screen. |
+
+The first two show once the mod has checked the audio folders: at launch, after Rescan Audio Folders, and after files change. Files skipped shows only when files were skipped.
+
+### Look
+
+Default draws the messages with the defaults below. Custom shows these settings and draws the messages as they set. Your changes stay saved while Default is chosen.
+
+| Setting | Default | Range | What it does |
+|---|---|---|---|
+| Message Size | 100% | 50% to 200% | How big the messages are, on top of the game's HUD Scale setting. |
+| Message Color | Grey, 85% opacity | | The color of the messages for key presses and song changes. |
+| Notice Color | Amber, 85% opacity | | The color of the messages that For Notices shows. |
+| Error Color | Red, 85% opacity | | The color of the messages that For Errors shows. |
+| Message Backdrop Opacity | 70% | 0% to 100% | How dark the backdrop behind the messages is. |
+| Message Corner | Bottom Left | The four corners | The corner of the screen the messages show in. |
+| Message Offset X | 0 px | 0 to 10,000 px | Moves the messages sideways, toward the middle of the screen. |
+| Message Offset Y | 0 px | 0 to 10,000 px | Moves the messages up or down, toward the middle of the screen. |
+
+* At a Message Size of 100% and the game's default HUD Scale, both lines fit below the player portrait in the bottom left corner.
+* A color's opacity sets how see-through its messages are.
+* The backdrop is the same as the debug overlay's: a dark box behind the text that fades out toward the middle of the screen. Each message has its own, which fits its text and fades and shrinks with it. At 0%, there is no backdrop.
+* The messages align to the side of their corner, so in a right corner they are right-aligned and grow to the left.
+* At offsets of 0, the backdrop touches the corner's two edges, and the text sits a few pixels inside it. To set an exact offset, type the number into the field.
+
+### How a message shows
+
+A message fades in over 0.4 seconds, stays for the Message Duration, and fades out over the Message Fade Out. A new message that comes while another one shows takes its place in two steps, so the eye follows the old message away before the new one appears where it was:
+
+1. The new message pushes the old one away from the corner over 0.3 seconds, upward in a bottom corner and downward in a top corner, where it shrinks to three quarters of its size.
+2. The new message fades in at the corner over 0.3 seconds.
+
+The pushed message keeps its own Message Duration, so it fades out when it would have, and the two lines show together only while messages come close together. A message pushed out of that second place fades out there over 0.3 seconds, so pressing keys quickly never makes the text flicker.
+
+An error message, red by default, works differently, so there is time to notice it and read it:
+
+* It keeps the corner until its time is up. Messages that come meanwhile show in the smaller second place and replace only each other.
+* Error messages that come together show one after another.
+
+The text itself follows three rules:
+
+* A message that names a song, such as `Now playing: Song.mp3`, draws its own words in a darker shade of Message Color, so the song's name stands out.
+* A message wider than a third of the screen, such as one with a long song name, is cut there and ends with `…`.
+* The same message again, such as a second Restart Song press's, keeps its line and stays another Message Duration, unless it is an error message.
 
 ## Debug
 
