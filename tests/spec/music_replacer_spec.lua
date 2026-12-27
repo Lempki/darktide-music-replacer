@@ -5971,6 +5971,25 @@ describe("MusicReplacer.lua turned off and on", function()
 		assert_equal(harness:playing() ~= nil, true)
 	end)
 
+	-- The hooks miss the way into the mission, so the mod still knows the hub's zone as the game's other states are read again.
+	it("leaves the zone of a level that started while it was turned off as the game set it", function()
+		local harness = in_hub()
+		harness.mod.on_disabled(false)
+
+		harness.engine:set_state_unseen("music_zone", "None")
+		harness.engine:set_state_unseen("music_game_state", "loading")
+		harness.mod.on_game_state_changed("enter", "StateLoading")
+		harness.engine:set_state_unseen("music_zone", "zone_3")
+		harness.engine:set_mission("lm_cooling")
+		harness.engine:set_state_unseen("music_game_state", "mission")
+
+		harness.mod.on_enabled(false)
+		harness.engine:reassert_states({ "music_game_state", "music_zone", "music_combat", "music_objective" })
+		harness:settle()
+
+		assert_equal(harness.engine:wwise_state("music_zone"), "zone_3")
+	end)
+
 	it("continues the mission's song where it was turned off", function()
 		local harness = in_mission()
 		local explore_song = harness:playing()

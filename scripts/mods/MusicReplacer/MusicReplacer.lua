@@ -2189,6 +2189,7 @@ mod.on_disabled = function(initial_call)
 	VanillaVolume.restore()
 	-- DMF disables the hooks while the mod is off, so a level can end unseen, and its cutscene music and groups of enemies with it.
 	Suppression.forget_cutscene_music()
+	Suppression.forget_states()
 	Hordes.forget()
 	log("[mod] turned off, the game's music plays")
 end

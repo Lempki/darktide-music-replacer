@@ -39,6 +39,7 @@ What changes for players in each release of Music Replacer. The format follows [
 * A FLAC song that is under a second long, or whose file does not state its length, now loops. Before, it broke off up to 4 seconds before its end or did not play at all, and the game's music played after three tries when it was the only song in its folder.
 * A song that does not loop no longer goes silent long before its end with a Fade Length above 4 seconds. This happened to songs whose length Windows gives too short, such as some MP3 files with a variable bit rate.
 * The mod now finds out the real length of an MP3 or `.aac` song within seconds of its start, so a song that stopped in its last 10 seconds gets a new pick at the right place, and the debug overlay shows the right length. Before, it went by the length Windows gives, which was more than a minute off for some MP3 files with a variable bit rate and seconds off for `.aac` files.
+* The game's music follows the mission's zone after you turn the mod off in the hub and on again in a mission. Before, the mod kept that zone silenced for the rest of the mission.
 
 ## [1.6.0] - 2026-12-24
 

@@ -265,6 +265,12 @@ function Suppression.on_state_change(group_name, new_state)
 	end
 end
 
+-- Forgets the game's states, which it can change unseen while the mod is off. Call after Suppression.release().
+-- A state forced by an old value would stay forced, since the game sends its real one to Wwise only when it changes.
+function Suppression.forget_states()
+	real_states = {}
+end
+
 -- Stops any cutscene music still playing, since a custom song takes over now or is about to.
 -- A cutscene's music already over has nothing left to stop, which Wwise ignores.
 local function stop_cutscene_music()
