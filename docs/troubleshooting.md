@@ -55,11 +55,15 @@ Check that your songs are in the `audio` folder of the installed mod, `...\Warha
 
 ### A notice says "Skipped 1 file", or a song never plays
 
-Convert the file to a [supported format](../README.md#quickstart), and the mod picks up the new file by itself. `diagnostic.log` names each skipped file, and says what is wrong with it when the mod can tell, such as an Ogg file named `.flac`.
+`diagnostic.log` names each skipped file, and says what is wrong with it when the mod can tell. The mod picks up the new or renamed file by itself.
 
-The mod skips a file in a format it does not play, such as `.ogg` or `.opus`, and one that Windows cannot decode.
+| Why the mod skips the file | What to do |
+|---|---|
+| The mod does not play its format, such as `.ogg` or `.opus`. | Convert it to a [supported format](../README.md#quickstart). |
+| Windows cannot decode it, such as an Ogg file named `.flac`. | Convert it to a [supported format](../README.md#quickstart). |
+| Its whole path, from the drive letter to the end of the file name, is longer than 259 characters. | Give it a shorter name. |
 
-It also skips a song whose whole path, from the drive letter to the end of the file name, is longer than 259 characters, since Windows does not open it. `diagnostic.log` shows the error `0x80070003` for such a song. Give the file a shorter name.
+Windows does not open a path that long, and `diagnostic.log` shows the error `0x80070003` for it.
 
 ### New or changed files are not picked up
 
@@ -110,19 +114,22 @@ The second step is for when the mod has given up. If an audio device is lost in 
 
 ### The same song plays every time
 
-Add more songs to the folder that plays, which the debug overlay's [Folder row](debug-overlay.md#situation) names. A folder with only one song loops that song.
-
-With more than one song in the folder, turn off [Repeat Song](settings.md#repeat-song), which loops the song playing now.
+A folder with only one song loops that song, so add more songs to the folder that plays. The debug overlay's [Folder row](debug-overlay.md#situation) names that folder. If it has more than one song, turn off [Repeat Song](settings.md#repeat-song), which loops the song playing now.
 
 ### Boss music starts before the boss shows up
 
-Set Boss Near to Skip under Music per Situation, and boss music starts with the boss's HP bar. To have it start only a little later, lower [Boss Distance](settings.md#boss-distance) in the Boss Music group instead.
-
 Boss Near plays once a boss is within Boss Distance, 80 m by default, and with its folder empty it plays your `boss` songs.
+
+* To start boss music with the boss's HP bar, set Boss Near to Skip under Music per Situation.
+* To start it only a little later, lower [Boss Distance](settings.md#boss-distance) in the Boss Music group.
 
 ### Combat music does not start in a small fight
 
-Lower Combat Enemies or raise Combat Distance in the [Combat Music](settings.md#combat-music) group, or set Hits Start Combat there. By default, Combat starts once 3 enemies within 30 m are after your team.
+By default, Combat starts once 3 enemies within 30 m are after your team. Any of these changes in the [Combat Music](settings.md#combat-music) group starts it in smaller fights:
+
+* Lower Combat Enemies.
+* Raise Combat Distance.
+* Set Hits Start Combat to Melee, Ranged, or Melee and Ranged, so that such a hit by an enemy starts it too.
 
 These settings do not apply in an Expedition, whose fights play Expedition Combat.
 
@@ -130,23 +137,19 @@ These settings do not apply in an Expedition, whose fights play Expedition Comba
 
 ### "Windows audio playback could not start"
 
+The mod could not start Windows' audio decoder or audio engine, so the game's music plays as usual.
+
 1. If Windows had no audio output at that moment, connect one. The mod keeps trying, and starts once there is one.
 2. On a Windows "N" edition, install the [Media Feature Pack](../README.md#requirements).
 3. Otherwise, look for the reason in `diagnostic.log`, on its `[player] unavailable` line.
 
-The mod could not start Windows' audio decoder or audio engine, so the game's music plays as usual.
-
 ### "diagnostic.log could not be opened"
 
-Your music still plays, and only this launch is not logged. The reason is in the game's console log, the newest file in `%APPDATA%\Fatshark\Darktide\console_logs\`.
-
-The mod could not write `diagnostic.log` in `%APPDATA%\Fatshark\Darktide\MusicReplacer\`. One cause is a Windows username with letters outside the language that Windows uses for older programs, as [Compatibility](../README.md#compatibility) explains.
+Your music still plays, and only this launch is not logged. The mod could not write `diagnostic.log` in `%APPDATA%\Fatshark\Darktide\MusicReplacer\`, and the reason is in the game's console log, the newest file in `%APPDATA%\Fatshark\Darktide\console_logs\`. One cause is a Windows username with letters outside the language that Windows uses for older programs, as [Compatibility](../README.md#compatibility) explains.
 
 ### "settings.txt could not be written"
 
-Check whether `settings.txt` in the `audio` folder is read-only, and if so, turn that off in the file's properties. The mod writes your changes to the file once it can.
-
-The mod options keep your changes meanwhile, also after a restart. Only a copy of the `audio` folder lacks them until then. The message shows once, and again only after a write has worked in between.
+Check whether `settings.txt` in the `audio` folder is read-only, and if so, turn that off in the file's properties. The mod writes your changes to the file once it can. Until then, the mod options keep them, also after a restart, and only a copy of the `audio` folder lacks them. The message shows once, and again only after a write has worked in between.
 
 ### "The music could not follow a change in the game"
 
@@ -175,24 +178,18 @@ Open an [issue](https://github.com/Lempki/darktide-music-replacer/issues) on Git
 | `diagnostic.log` | `%APPDATA%\Fatshark\Darktide\MusicReplacer\` |
 | The newest console log | `%APPDATA%\Fatshark\Darktide\console_logs\` |
 
-`diagnostic.log` covers the current or last game session. If the problem happened in the session before that, attach `diagnostic-prev.log` from the same folder instead.
+`diagnostic.log` covers the current or last game session. If the problem happened in the session before that, attach `diagnostic-prev.log` from the same folder instead. A bug report on the mod's Nexus Mods page works too, but its form takes no files, so share them through a link instead.
 
-A bug report on the mod's Nexus Mods page works too, but its form takes no files, so share them through a link instead.
-
-If you are asked for more detail, turn on [Detailed Logging](settings.md#detailed-logging) in the Debug group of the mod options, and play until the problem happens again. [wwise-events.md](wwise-events.md) and [game-internals.md](game-internals.md) explain what the detailed lines mean.
-
-Without it, the mod already logs the important events: which music plays and why, any file it could not play, and every error and notice, with the details its on-screen message leaves out.
+The mod always logs the important events: which music plays and why, any file it could not play, and every error and notice, with the details its on-screen message leaves out. If you are asked for more detail, turn on [Detailed Logging](settings.md#detailed-logging) in the Debug group of the mod options, and play until the problem happens again. [wwise-events.md](wwise-events.md) and [game-internals.md](game-internals.md) explain what the detailed lines mean.
 
 ## Files the mod writes
 
-The logs are in `%APPDATA%\Fatshark\Darktide\MusicReplacer\`:
+The logs are in `%APPDATA%\Fatshark\Darktide\MusicReplacer\`. Every launch starts a fresh one, and a runaway log stops growing at 10 MB:
 
 | File | What it holds |
 |---|---|
 | `diagnostic.log` | The log of the current or last game session. |
 | `diagnostic-prev.log` | The log of the session before that. |
-
-Every launch starts a fresh log. A runaway log stops growing at 10 MB.
 
 The other files are in the `audio` folder itself, so a copy of the folder brings them along:
 
@@ -203,13 +200,12 @@ The other files are in the `audio` folder itself, so a copy of the folder brings
 | [`settings.txt`](#settingstxt) | The mod options that go with your songs. |
 | `folder-names.txt` | Every name an [override folder](override-folders.md#folder-names) can have, with the in-game names beside them. |
 
-To measure every song again, delete `loudness.txt` while the game is closed. While the game runs, the mod keeps its measurements and writes the file back.
+Good to know about these files:
 
-To put a removed song back, delete its line in `removed.txt`, or the whole file for all of them, and press Rescan Audio Folders. The song files themselves stay where they are all along.
-
-`folder-names.txt` is only for looking names up. The mod brings it up to date at every launch, so changes made in it are lost.
-
-Versions before 1.3.0 kept `loudness.txt` and `removed.txt` in `%APPDATA%`. The first launch after updating moves them into the `audio` folder, unless the `audio` folder already has one.
+* To measure every song again, delete `loudness.txt` while the game is closed. While the game runs, the mod keeps its measurements and writes the file back.
+* To put a removed song back, delete its line in `removed.txt`, or the whole file for all of them, and press Rescan Audio Folders. The song files themselves stay where they are all along.
+* `folder-names.txt` is only for looking names up. The mod brings it up to date at every launch, so changes made in it are lost.
+* Versions before 1.3.0 kept `loudness.txt` and `removed.txt` in `%APPDATA%`. The first launch after updating moves them into the `audio` folder, unless the `audio` folder already has one.
 
 ### settings.txt
 
@@ -219,6 +215,8 @@ The file holds one setting per line as `setting_id = value`, such as `shuffle = 
 * Profile in Effects and Situation in Music per Situation, which only choose what the menu shows.
 
 A setting you change in game is written to the file. To change one by hand, edit the file, and press Rescan Audio Folders or restart the game, since that is when the mod applies the file to the mod options.
+
+Good to know when you edit the file:
 
 * A line the mod does not know, or a value outside its setting's range or choices, is left out and logged, and the setting keeps its value.
 * Comments in the file are not kept, since the mod writes it again in full.
