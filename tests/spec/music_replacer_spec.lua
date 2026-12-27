@@ -334,7 +334,6 @@ describe("MusicReplacer.lua songs kept open", function()
 		harness.mod.remove_song()
 		harness.mod.remove_song()
 
-		assert_equal(harness:playing(), "explore/y.mp3")
 		assert_deep_equal(kept_open(harness), {})
 	end)
 
@@ -630,6 +629,9 @@ describe("MusicReplacer.lua a song that situations share", function()
 			assert_equal(harness:playing(), nil)
 
 			to_explore(harness, 0)
+			if is_paused then
+				harness.mod.pause_song()
+			end
 			assert_resumed(harness, "explore/a.mp3", 50, "combat/a.mp3")
 		end
 	end)
@@ -5822,16 +5824,70 @@ describe("MusicReplacer.lua the Remove from Rotation key", function()
 		assert_equal(harness:playing(), "combat/c.mp3")
 	end)
 
-	it("removes a paused song and plays another one", function()
+	it("removes a paused song and stays paused, and the end of the pause plays another one", function()
 		local harness = in_hub(THREE_HUB_SONGS)
 		press(harness, "pause_song")
 
 		press(harness, "remove_song")
 		press(harness, "remove_song")
+		harness:wait(5)
 
-		assert_equal(harness:playing() ~= nil, true)
-		assert_equal(harness:playing() ~= "hub/a.mp3", true)
-		assert_equal(harness.overlay.options.snapshot().status, "Custom")
+		assert_deep_equal(harness.library.removed_files, { "hub/a.mp3" })
+		assert_equal(harness:playing(), nil)
+		assert_equal(harness.engine:wwise_state("music_zone"), "None")
+		assert_equal(harness:last_on_screen_message(), "<control_removed_song: <source_hub>, a.mp3>")
+		assert_equal(harness.overlay.options.snapshot().status, "Custom, paused")
+		assert_equal(harness.overlay.options.snapshot().song, nil)
+		assert_deep_equal(harness.client.options.resumable_songs(), {})
+
+		press(harness, "pause_song")
+		assert_equal(harness:playing(), "hub/b.mp3")
+		assert_equal(harness:last_on_screen_message(), "<song_now_playing: b.mp3>")
+	end)
+
+	it("stays paused after a folder's last song or a marker's pick is removed", function()
+		local cases = {
+			{ files = { { name = "only.mp3", duration = 200 } }, after = "nothing" },
+			{ files = { { name = "vanilla" }, { name = "a.mp3", duration = 200 } }, after = "hub/a.mp3" },
+		}
+		for _, case in ipairs(cases) do
+			local harness = in_hub({ hub = case.files })
+			press(harness, "pause_song")
+			press(harness, "remove_song")
+			press(harness, "remove_song")
+			harness:wait(5)
+			assert_equal(#harness.library.removed_files, 1)
+			assert_equal(harness:playing(), nil)
+			assert_equal(harness.overlay.options.snapshot().paused, true)
+
+			press(harness, "pause_song")
+			assert_equal(harness:playing() or "nothing", case.after)
+		end
+	end)
+
+	it("plays the situation that waited for a paused song to end once that song is removed and the pause is over", function()
+		local harness = MainHarness.new({ settings = { let_songs_finish = true, combat_hold_seconds = 0 }, files = {
+			explore = { { name = "x.mp3", duration = 300 } },
+			combat = { { name = "c.mp3", duration = 200 }, { name = "d.mp3", duration = 200 } },
+		} })
+		harness:cold_start_to_hub()
+		harness:leave_hub()
+		harness:enter_mission("lm_cooling", "zone_3")
+		harness:settle()
+		harness:fight(true)
+		harness:settle()
+		harness:fight(false)
+		harness:settle()
+		assert_equal(harness.overlay.options.snapshot().after_song, "explore")
+
+		press(harness, "pause_song")
+		press(harness, "remove_song")
+		press(harness, "remove_song")
+		harness:wait(5)
+		assert_equal(harness:playing(), nil)
+
+		press(harness, "pause_song")
+		assert_equal(harness:playing(), "explore/x.mp3")
 	end)
 
 	it("names an override folder after its situation", function()

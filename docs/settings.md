@@ -216,14 +216,14 @@ When the pause ends in another situation, the paused song continues later by the
 The other keys do this during a pause:
 
 * Next Song, Previous Song, and Restart Song end the pause. In the paused song's own situation they act on that song, and in any other they start its music.
-* Remove from Rotation removes the paused song in its own situation and moves on to another one, which ends the pause. In any other situation, it says `No song of yours is playing`.
+* Remove from Rotation removes the paused song in its own situation, and the music stays paused. The next press of Pause / Resume then plays another song. In any other situation, it says `No song of yours is playing`.
 * The toggles and the volume keys change their settings, and the music stays paused.
 
 The debug overlay's tag shows what the situation is set to and the pause, such as `Vanilla, paused`.
 
 ### Remove from Rotation
 
-The first press asks, and a second press removes the song and moves on to another one. The second press counts while the question shows, through its fade in, the Message Duration, and the Message Fade Out. The same time counts with For Key Presses off, when no question shows. Both messages name the song and where it plays, such as `Hub`, or `Boss (chaos_spawn)` for an override folder.
+The first press asks, and a second press removes the song and moves on to another one, except during a [pause](#pause--resume). The second press counts while the question shows, through its fade in, the Message Duration, and the Message Fade Out. The same time counts with For Key Presses off, when no question shows. Both messages name the song and where it plays, such as `Hub`, or `Boss (chaos_spawn)` for an override folder.
 
 The file stays where it is, and a copy of the song in another folder still plays there. After a folder's last song, the situation plays as if the folder were empty.
 

@@ -1431,6 +1431,7 @@ end
 
 -- Takes the song playing now out of its folder's rotation and moves on, as Next Song does.
 -- After the folder's last song, the situation plays again, which falls back as for an empty folder.
+-- A pause lasts, since the key asks for no music, and its end picks another song.
 local function remove_playing_song()
 	local file_path = playing_track.file_path
 	RemovedSongs.add(file_path)
@@ -1439,6 +1440,20 @@ local function remove_playing_song()
 	Loudness.forget(file_path)
 	log(string.format("[control] %s: removed %s from rotation", current_context, file_path))
 	local label = folder_label()
+
+	if paused then
+		-- The situations that share the song still continue it from here.
+		ResumePoints.stop(stopping_point())
+		playing_track = nil
+		if context_after_song then
+			-- The situation that waited for the song to end has nothing left to wait for.
+			hand_over_to_waiting_situation()
+		else
+			hold_pause()
+		end
+		notify_control("control_removed_song", label, pick_name(file_path))
+		return
+	end
 
 	-- The situation plays again at once, even while a change is still settling, so the removed song never plays on.
 	local next_path, duration, is_only_file = Playlist.next(current_folder, file_path)
