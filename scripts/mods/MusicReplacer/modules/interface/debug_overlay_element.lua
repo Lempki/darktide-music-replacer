@@ -533,7 +533,7 @@ return function(DebugOverlay, Fonts)
 			next_row(row)
 		end
 
-		-- Before the starting overlay has a situation, or while the mod is turned off, the situation row says so on its own.
+		-- Before the starting overlay has a situation, the situation row says so on its own.
 		if not view.tag then
 			row = 26 * s
 			self:_text("situation", x, y, row)

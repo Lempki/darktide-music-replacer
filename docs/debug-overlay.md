@@ -2,7 +2,7 @@
 
 The debug overlay shows, in the top left corner of the screen, which situation the mod sees, the song playing, and how loud it plays. It is useful for checking which music a moment counts as.
 
-Turn on Debug Overlay in the Debug group of the mod options, or bind a key to Toggle Debug Overlay there, which shows and hides it in a mission too. The other settings in [Debug](settings.md#debug) change its size and backdrop.
+Turn on Debug Overlay in the Debug group of the mod options, or bind a key to Toggle Debug Overlay there, which shows and hides it in a mission too. While the mod is turned off, the overlay is hidden. The other settings in [Debug](settings.md#debug) change its size and backdrop.
 
 ![The debug overlay at the Barber-Chirurgeon: Menu with a green Custom tag, the menu/vendor_menu folder, Looks for with vendor_menu bright and barber_vendor_background_view and hub dimmed, Underneath naming Hub with a green Custom tag, and a greyed-out Waiting row. Below a line come the song with its bar and time, the Level meter with Lowered unlit, Loudness lit, and -7.3 dB, Fade in and Fade out during a crossfade, with the name of the outgoing song, and Measuring at 19 / 54.](images/debug-overlay.png)
 
@@ -31,7 +31,7 @@ Good to know about the rows:
 | Underneath | The situation under the menu while Menu plays, with a tag for what that situation is set to. |
 | [Waiting](#waiting) | What the music waits for before it changes. |
 
-While no situation applies, the first row names the reason instead. `Unknown Music State` means the game reports a music state the mod does not know, and `No situation` covers everything else. While the mod is turned off, the row says `Turned off`.
+While no situation applies, the first row names the reason instead. `Unknown Music State` means the game reports a music state the mod does not know, and `No situation` covers everything else.
 
 ### The tag
 

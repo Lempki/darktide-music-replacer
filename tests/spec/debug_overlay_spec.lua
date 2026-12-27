@@ -451,12 +451,6 @@ describe("debug_overlay.lua view", function()
 		assert_equal(DebugOverlay.view({ status = "Vanilla" }).situation, "No situation")
 	end)
 
-	it("says so while the mod is turned off", function()
-		local DebugOverlay = load_overlay(new_constant_elements())
-
-		assert_equal(DebugOverlay.text({ turned_off = true }), "Music Replacer: turned off")
-	end)
-
 	it("reads the meter safely, as 0 when it fails", function()
 		local DebugOverlay = load_overlay(new_constant_elements())
 		assert_equal(DebugOverlay.meter(), 0)

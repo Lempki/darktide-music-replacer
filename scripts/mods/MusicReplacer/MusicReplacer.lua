@@ -1689,10 +1689,6 @@ local hordes_near = nil
 
 -- The state the debug overlay shows. Kept to plain values, so building it never changes what plays.
 local function overlay_snapshot()
-	if not enabled then
-		return { turned_off = true }
-	end
-
 	local hold, hold_seconds, hold_length = Context.hold()
 	local volume, lowered_level, song_level, song_measured = AudioClient.levels()
 	-- The paused song shows only in its own situation, since the end of the pause brings another one's music anywhere else.
@@ -1788,7 +1784,9 @@ local function apply_overlay_settings()
 		song = mod:get("debug_overlay_song"),
 		mission = mod:get("debug_overlay_mission"),
 	})
-	DebugOverlay.set_enabled(mod:get("debug_overlay") == true, mod:get("debug_overlay_scale") / 100, mod:get("debug_overlay_opacity") / 100)
+	-- DMF runs none of the mod's keys and hides its settings while the mod is off, so an overlay that stayed could not be hidden.
+	local is_shown = enabled and mod:get("debug_overlay") == true
+	DebugOverlay.set_enabled(is_shown, mod:get("debug_overlay_scale") / 100, mod:get("debug_overlay_opacity") / 100)
 end
 
 -- The on-screen message's element uses the game's UI classes too, so it is only loaded once the message is first shown.
@@ -2206,6 +2204,7 @@ mod.on_disabled = function(initial_call)
 	Suppression.forget_cutscene_music()
 	Suppression.forget_states()
 	Hordes.forget()
+	apply_overlay_settings()
 	log("[mod] turned off, the game's music plays")
 end
 
@@ -2219,6 +2218,7 @@ mod.on_enabled = function(initial_call)
 	-- The hooks missed every state change while the mod was off.
 	Context.relearn()
 	AudioClient.try_again()
+	apply_overlay_settings()
 	log("[mod] turned on, catching up with the game's music states")
 end
 

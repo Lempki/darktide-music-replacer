@@ -2953,13 +2953,32 @@ describe("MusicReplacer.lua debug overlay", function()
 		assert_equal(snapshot.measuring_total, nil)
 	end)
 
-	it("reports that the mod is turned off", function()
+	it("hides while the mod is turned off, and shows again once it is turned on", function()
 		local harness = in_hub()
-		harness.loudness.progress_done = 12
-		harness.loudness.progress_total = 40
-		harness.mod.on_disabled(false)
+		harness:set_setting("debug_overlay", true)
 
-		assert_deep_equal(harness.overlay.options.snapshot(), { turned_off = true })
+		harness.mod.on_disabled(false)
+		assert_equal(harness.overlay.enabled, false)
+
+		harness.mod.on_enabled(false)
+		assert_equal(harness.overlay.enabled, true)
+	end)
+
+	it("stays hidden when the mod is turned on with Debug Overlay off", function()
+		local harness = in_hub()
+
+		harness.mod.on_disabled(false)
+		harness.mod.on_enabled(false)
+
+		assert_equal(harness.overlay.enabled, false)
+	end)
+
+	it("starts hidden while the mod starts turned off, and shows once it is turned on", function()
+		local harness = MainHarness.new({ files = TWO_HUB_SONGS, settings = { debug_overlay = true }, turned_off = true })
+		assert_equal(harness.overlay.enabled, false)
+
+		harness.mod.on_enabled(false)
+		assert_equal(harness.overlay.enabled, true)
 	end)
 end)
 

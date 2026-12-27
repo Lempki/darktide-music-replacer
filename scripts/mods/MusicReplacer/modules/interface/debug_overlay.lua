@@ -162,11 +162,6 @@ function DebugOverlay.view(snapshot)
 		return view
 	end
 
-	if snapshot.turned_off then
-		view.situation = "Turned off"
-		return view
-	end
-
 	-- DMF marks a string it has no text for as "<id>", so the context's own name stands in.
 	local situation = snapshot.situation
 	if not situation or situation:find("^<") then
