@@ -2,7 +2,7 @@
 
 How Darktide reports which mission or game mode is running, as Music Replacer sees it. It is a reference for reading `diagnostic.log`, next to [wwise-events.md](wwise-events.md), which covers the music states and events.
 
-In the log, each situation from the README is a context, named after its audio folder, such as `explore` or `event`.
+In the log, each [situation](situations.md) is a context, named after its audio folder, such as `explore` or `event`.
 
 * [The mission line](#the-mission-line) is what the log says about each mission.
 * [Zones](#zones) lists the values of `music_zone`, and the area each one names.

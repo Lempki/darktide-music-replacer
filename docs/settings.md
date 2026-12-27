@@ -76,7 +76,7 @@ Turned off, the song playing now plays to the end of the pass it is in, and then
 
 ### Let Songs Finish
 
-When the music would switch to a situation that is no more urgent, such as from Combat back to Explore, the song playing now plays to its end first, and then that situation takes over. A looping song plays to the end of the pass it is in. [Where your music plays](../README.md#where-your-music-plays) lists a mission's situations from the most urgent down.
+When the music would switch to a situation that is no more urgent, such as from Combat back to Explore, the song playing now plays to its end first, and then that situation takes over. A looping song plays to the end of the pass it is in. [Which situation is more urgent](situations.md#which-situation-is-more-urgent) lists a mission's situations from the most urgent down.
 
 These switches still happen at once:
 
@@ -406,7 +406,7 @@ When the music crossfades between two situations with different effects, each so
 
 ## Music per Situation
 
-Every situation has settings of its own. Pick one in the Situation dropdown, and only its settings show below. Each situation keeps its settings, whichever one is shown. The dropdown lists every situation but the Meat Grinder, whose [own settings](#meat-grinder) come first in the group. [Where your music plays](../README.md#where-your-music-plays) lists the situations from the most urgent down.
+Every situation has settings of its own. Pick one in the Situation dropdown, and only its settings show below. Each situation keeps its settings, whichever one is shown. The dropdown lists every situation but the Meat Grinder, whose [own settings](#meat-grinder) come first in the group. [Situations](situations.md) says when each one plays.
 
 | Setting | Default | Range | What it does |
 |---|---|---|---|
@@ -431,13 +431,13 @@ Good to know about these settings:
 
 ### Music
 
-Music is Custom by default, but Vanilla for Cutscene and Skip for Spectating. [Choosing what plays](../README.md#choosing-what-plays) in the README explains each choice.
+Music is Custom by default, but Vanilla for Cutscene and Skip for Spectating. [Choosing what plays](situations.md#choosing-what-plays) explains each choice.
 
 Only the mission situations that are more urgent than another offer Skip. A change to or from Skip applies at once, without the short wait that a situation change takes.
 
 ### Meat Grinder
 
-These two come first in the group, above the Situation dropdown. [Meat Grinder](../README.md#meat-grinder) in the README explains each choice.
+These two come first in the group, above the Situation dropdown. [Meat Grinder](situations.md#meat-grinder) on the page about situations explains each choice.
 
 | Setting | Default | Range | What it does |
 |---|---|---|---|
@@ -519,7 +519,7 @@ While you are dead or waiting to be rescued, the music follows the character the
 
 While it shows a teammate, every distance in the mod options is measured from that teammate, and Only You counts the enemies after them.
 
-This is the music while Spectating is set to Skip, its default. With any other choice, Spectating plays its own music instead, as [Where your music plays](../README.md#where-your-music-plays) explains.
+This is the music while Spectating is set to Skip, its default. With any other choice, Spectating plays its own music instead, as [More about the situations](situations.md#more-about-the-situations) explains.
 
 ## Horde Music
 

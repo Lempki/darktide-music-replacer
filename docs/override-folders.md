@@ -134,7 +134,7 @@ The names inside `menu` have an order of their own, which [Menus](#menus) explai
 
 An override folder with no songs is skipped. The next one that applies plays, or else its parent folder, or else the game's music.
 
-A [Vanilla marker](../README.md#the-vanilla-marker) or a [Silence marker](../README.md#the-silence-marker) counts as a song here. So an override folder that holds only a marker keeps the game's music, or silence, for its moment.
+A [Vanilla marker](situations.md#the-vanilla-marker) or a [Silence marker](situations.md#the-silence-marker) counts as a song here. So an override folder that holds only a marker keeps the game's music, or silence, for its moment.
 
 ### When the music switches
 

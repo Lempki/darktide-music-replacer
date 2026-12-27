@@ -2,7 +2,7 @@
 
 This page explains how Darktide's music reaches the player through Wwise, how Music Replacer follows, silences, and lowers it, and how to find out where a sound comes from. It describes Darktide 1.14.3, and is a reference for reading `diagnostic.log`.
 
-In the log, each situation from the README is a context, named after its audio folder, such as `explore` or `mission_briefing`.
+In the log, each [situation](situations.md) is a context, named after its audio folder, such as `explore` or `mission_briefing`.
 
 * [Tracing a sound](#tracing-a-sound) finds out where a sound you hear comes from.
 * [Where the game's music comes from](#where-the-games-music-comes-from) names its two sources.
@@ -331,7 +331,7 @@ While a custom song or Silence plays, the mod silences:
 * `music_combat` and `expeditions_intensity`, which it always sets together.
 * The group that carries the context, as the table below lists. While Menu plays, that is the group of the situation underneath.
 * `music_game_state` in `hub` too, while Havoc's reward screen sets it to `loadout`.
-* `music_objective`, in every context that the README lists from the most urgent down.
+* `music_objective`, in every context that [Which situation is more urgent](situations.md#which-situation-is-more-urgent) lists from the most urgent down.
 * Every event whose name contains `events/music/play_exploration`, which it stops as the event starts. One that starts while the mod is not silencing the game's music plays as usual.
 * The music events of cutscenes and the intro's stinger, as [Cutscene music](#cutscene-music) explains.
 
@@ -361,7 +361,7 @@ The mod remembers the music events of the current level's cutscenes, up to the l
 
 ### While a change waits
 
-A new context's song waits until the change has settled, as [the README](../README.md#when-the-music-switches) explains. The mod silences the one group that carries the context as soon as the context changes, and the rest once the song starts:
+A new context's song waits until the change has settled, as [When the music switches](situations.md#when-the-music-switches) explains. The mod silences the one group that carries the context as soon as the context changes, and the rest once the song starts:
 
 * The game's music for that context is silent through the wait too.
 * Whatever else the game plays goes on until the song starts, as when a menu opens in the hub.

@@ -43,7 +43,7 @@ Turn on Debug Overlay in the Debug group of the mod options, and read the tag be
 |---|---|
 | One that ends in `paused` | Press your [Pause / Resume](settings.md#pause--resume) key. |
 | `Silence` | Set the situation to Custom or Vanilla under Music per Situation. |
-| `Silence, marker` | Take the [Silence marker](../README.md#the-silence-marker) out of the folder. |
+| `Silence, marker` | Take the [Silence marker](situations.md#the-silence-marker) out of the folder. |
 | `Custom` or `Vanilla` | Raise the game's Master and Music sliders, and the volumes in the mod's [Volume](settings.md#volume) group. |
 
 * A pause lasts through fights, menus, and loading screens, until you end it. The keys also work while you type in chat, so a letter bound to Pause / Resume pauses the music there too.
@@ -90,7 +90,7 @@ Turn on Debug Overlay in the Debug group of the mod options, and read the tag be
 | `Vanilla, its songs would not play` | Press Rescan Audio Folders to have the mod try the songs again. |
 | `Vanilla, no audio output` | See [Your music stops after you unplug your headset](#your-music-stops-after-you-unplug-your-headset). |
 | `Vanilla, cannot be silenced` | See ["The game no longer has something this mod relies on"](#the-game-no-longer-has-something-this-mod-relies-on). |
-| `Vanilla, marker` | Take the [Vanilla marker](../README.md#the-vanilla-marker) out of the folder, unless you want the game's music there. |
+| `Vanilla, marker` | Take the [Vanilla marker](situations.md#the-vanilla-marker) out of the folder, unless you want the game's music there. |
 
 ### Cutscenes play the game's music
 

@@ -380,6 +380,7 @@ darktide-music-replacer/
 │   ├── game-parts.md                    # The parts of the game the mod relies on, and the steps after a game update.
 │   ├── override-folders.md              # The optional override folders, for players.
 │   ├── settings.md                      # Every setting and its default, for players.
+│   ├── situations.md                    # When each folder plays, and what it can be set to play, for players.
 │   ├── troubleshooting.md               # Common problems and their fixes, reporting one, and the files the mod writes, for players.
 │   └── wwise-events.md                  # The game's music states and events, how the mod silences them, and tracing a sound.
 ├── tests/

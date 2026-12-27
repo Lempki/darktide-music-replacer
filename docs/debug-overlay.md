@@ -42,13 +42,13 @@ The tag is green for Custom, gold for Vanilla, and red for Silence. It also give
 | `Custom` | Your songs play. |
 | `Custom, paused` | You paused the music with the Pause / Resume key. `Vanilla, paused` and `Silence, paused` show it in a situation set to those. |
 | `Vanilla` | The situation is set to Vanilla, or no situation applies. |
-| `Vanilla, marker` | The folder's [Vanilla marker](../README.md#the-vanilla-marker) is the pick. |
+| `Vanilla, marker` | The folder's [Vanilla marker](situations.md#the-vanilla-marker) is the pick. |
 | `Vanilla, no songs` | The mod found no playable file in the folder. |
 | `Vanilla, its songs would not play` | Three songs in a row failed. |
 | `Vanilla, no audio output` | Windows audio is not available, or the mod gave up on it after repeated failures. |
 | `Vanilla, cannot be silenced` | A game update has removed what the mod silences the game's music with. |
 | `Silence` | The situation is set to Silence. |
-| `Silence, marker` | The folder's [Silence marker](../README.md#the-silence-marker) is the pick. |
+| `Silence, marker` | The folder's [Silence marker](situations.md#the-silence-marker) is the pick. |
 
 The tag also names a skipped situation that is going on, such as `Custom, boss skipped`.
 
