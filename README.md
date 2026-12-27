@@ -44,6 +44,15 @@ Under Music per Situation in the mod options, you choose whether each situation 
 
 A folder can also hold [override folders](docs/override-folders.md), with music for one boss, mission, circumstance, vendor, or live event. For example, songs in `boss\chaos_spawn\` play while a Chaos Spawn is the boss. `folder-names.txt` in your `audio` folder lists every name they can have.
 
+## Good to know
+
+Four defaults are worth knowing before you play. To change one, open Music per Situation in the mod options. The first three are in its Situation dropdown:
+
+* **Boss music starts before the fight,** once a boss is within 80 m. To start it when the boss's HP bar shows, set Boss Near to Skip.
+* **Cutscenes play the game's music,** even with songs in `cutscene`. To hear your songs, set Cutscene to Custom.
+* **Spectating has no music of its own,** even with songs in `spectating`. The music follows the character you watch instead. To hear your songs, set Spectating to Custom.
+* **The Meat Grinder is silent.** Its own setting, [Meat Grinder Music](docs/situations.md#meat-grinder), is above the dropdown. Meat Grinder Folder plays your songs from `meat_grinder`, and One Situation lets you try out the songs of any situation.
+
 ## Common setups
 
 | I want to… | Do this |
@@ -72,15 +81,6 @@ A folder can also hold [override folders](docs/override-folders.md), with music 
 It changes only the music, not sound effects or voice lines, and only for you, not for your squadmates. It plays only the files in its own audio folders, and downloads or streams nothing.
 
 [Settings](docs/settings.md) explains every setting and its default.
-
-## Good to know
-
-Four defaults are worth knowing before you play. To change one, open Music per Situation in the mod options. The first three are in its Situation dropdown:
-
-* **Boss music starts before the fight,** once a boss is within 80 m. To start it when the boss's HP bar shows, set Boss Near to Skip.
-* **Cutscenes play the game's music,** even with songs in `cutscene`. To hear your songs, set Cutscene to Custom.
-* **Spectating has no music of its own,** even with songs in `spectating`. The music follows the character you watch instead. To hear your songs, set Spectating to Custom.
-* **The Meat Grinder is silent.** Its own setting, [Meat Grinder Music](docs/situations.md#meat-grinder), is above the dropdown. Meat Grinder Folder plays your songs from `meat_grinder`, and One Situation lets you try out the songs of any situation.
 
 ## Share your setup
 
@@ -134,8 +134,8 @@ For the curious, [How it works](docs/how-it-works.md) says in plain words what t
 
 ## Contributing
 
-* Fixes and bug reports are welcome, as pull requests or [issues](https://github.com/Lempki/darktide-music-replacer/issues). For a bug, attach the files listed under [Reporting a problem](docs/troubleshooting.md#reporting-a-problem).
-* Translations are very welcome too, as pull requests. [docs/development.md](docs/development.md) explains where the texts live and how to add a language.
+* Fixes are welcome as pull requests, and bug reports as [issues](https://github.com/Lempki/darktide-music-replacer/issues).
+* Translations are very welcome too, as pull requests. [Development](docs/development.md#translations) explains where the texts live and how to add a language.
 
 ## Credits
 
