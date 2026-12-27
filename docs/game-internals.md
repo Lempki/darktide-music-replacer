@@ -82,35 +82,42 @@ The mission line names a mission by its code. These are the in-game names of the
 
 ## Missions and modes with notes
 
+The sections below cover these missions. An empty cell means that the mission has none.
+
+| Where | Code | `mission_type` | `game_mode_name` | `music_zone` |
+|---|---|---|---|---|
+| [The prologue](#the-prologue) | `prologue` | | `prologue` | `prologue` |
+| [The Mourningstar](#the-mourningstar) | `hub_ship` | | `hub` | `hub` |
+| The Mourningstar in the prologue | `om_hub_01`, `om_hub_02` | | `prologue_hub` | `hub` |
+| [The Meat Grinder](#the-meat-grinder) | `tg_shooting_range` | | `shooting_range` | `shooting_range` |
+| [Basic Training and Advanced Training](#basic-training-and-advanced-training) | `om_basic_combat_01` | | `training_grounds` | |
+| [Mortis Trials](#mortis-trials) | `psykhanium` | `horde` | `survival` | `horde_mode` |
+| [The Orthus Offensive](#the-orthus-offensive) | `km_enforcer_twins` | `assassination` | `coop_complete_objective` | `zone_twins` |
+| [Expeditions](#expeditions) | `exp_wastes` | `expeditions` | `expedition` | `expeditions` |
+| [Rolling Steel](#operations) | `op_train` | `operations` | `coop_complete_objective` | |
+| [No Man's Land](#operations) | `op_no_mans_land` | `operations` | `coop_complete_objective` | `operations` |
+
 ### The prologue
 
-The code is `prologue`. Tancred Bastion is the prologue that a new character plays, with `game_mode_name` `prologue` and the zone `prologue`.
-
-Its objectives set `music_objective` to `prologue_explore`, `prologue_combat`, and `prologue_end_event`, so most of it resolves to `event`. The `event\prologue\` override folder covers every event in the prologue, and `event\prologue_explore\`, `event\prologue_combat\`, and `event\prologue_end_event\` cover its parts.
-
-Its cutscenes start music events of their own, which the mod stops once a custom song takes over after one.
+Tancred Bastion is the prologue that a new character plays. Its objectives set `music_objective` to `prologue_explore`, `prologue_combat`, and `prologue_end_event`, so most of it resolves to `event`. The `event\prologue\` override folder covers every event in the prologue, and `event\prologue_explore\`, `event\prologue_combat\`, and `event\prologue_end_event\` cover its parts. Its cutscenes start music events of their own, which the mod stops once a custom song takes over after one.
 
 ### The Mourningstar
 
-The code is `hub_ship`, and the zone is `hub`. The prologue has two versions of the Mourningstar with codes of their own, `om_hub_01` and `om_hub_02`, whose `game_mode_name` is `prologue_hub`. Their zone is `hub` too, so they resolve to `hub`.
+The prologue has two versions of the Mourningstar with codes of their own. Their zone is `hub` as in the ordinary one, so they resolve to `hub` too.
 
 ### The Meat Grinder
 
-The code is `tg_shooting_range`, the training area that the Meat Grinder runs in. Its template has `game_mode_name = "shooting_range"`, `mechanism_name = "onboarding"`, and no `wwise_state`. The game sets the zone to `shooting_range` there, but sends it straight to Wwise, so the `[raw]` lines show `None`.
+The code names the training area that the Meat Grinder runs in. Its template has `mechanism_name = "onboarding"` and no `wwise_state`. The game sets the zone to `shooting_range` there, but sends it straight to Wwise, so the `[raw]` lines show `None`.
 
 The mod tells the Meat Grinder apart from a mission by its code. Its [Meat Grinder settings](settings.md#meat-grinder) then decide what it resolves: `meat_grinder`, the situation One Situation picks, or the mission situations.
 
 ### Basic Training and Advanced Training
 
-The code is `om_basic_combat_01`. The Psykhanium's Basic Training and Advanced Training load this one mission with a different starting scenario. Its template has `game_mode_name = "training_grounds"` and `mechanism_name = "onboarding"`.
-
-It runs in the same level as the Meat Grinder and reports no zone. It counts as a zoneless mission, so the `explore` and `combat` folders play, not `meat_grinder`.
+The Psykhanium's Basic Training and Advanced Training load one and the same mission, each with a starting scenario of its own. Its template has `mechanism_name = "onboarding"`, and it runs in the same level as the Meat Grinder. It reports no zone, so it counts as a zoneless mission, and the `explore` and `combat` folders play, not `meat_grinder`.
 
 ### Mortis Trials
 
-The code is `psykhanium`. `mission_type` is `horde`, and `game_mode_name` is `survival`. Its `music_zone` is `horde_mode` from the briefing until after the win.
-
-`music_objective` follows the waves:
+The mod recognizes Mortis Trials by its zone, which is `horde_mode` from the briefing until after the win, and by `game_mode_name` for the `mortis_trials` override folders. `music_objective` follows the waves:
 
 | `music_objective` | When | Resolves to |
 |---|---|---|
@@ -120,28 +127,21 @@ The code is `psykhanium`. `mission_type` is `horde`, and `game_mode_name` is `su
 | `horde_mode_win` | The win | `mortis_trials_wave` |
 | `None` | Between them | `mortis_trials_break` |
 
-The mod recognizes Mortis Trials by its zone, and by `game_mode_name` for the `mortis_trials` override folders.
-
 ### The Orthus Offensive
 
-The code is `km_enforcer_twins`. The Karnak Twins mission has a zone of its own, `zone_twins`.
-
-Each fight with the Twins sets `music_objective` to `twins_event`, and the final fight with both of them to `kill_event_2`. All of them resolve to `event`. A short cutscene before the final fight, `traitor_captain_intro`, resolves to `cutscene`.
+The Karnak Twins mission has a zone of its own. Each fight with the Twins sets `music_objective` to `twins_event`, and the final fight with both of them to `kill_event_2`. All of them resolve to `event`. A short cutscene before the final fight, `traitor_captain_intro`, resolves to `cutscene`.
 
 ### Expeditions
-
-The code is `exp_wastes`. `mission_type` is `expeditions`, `game_mode_name` is `expedition`, and the zone is `expeditions`.
 
 While its heat is on, an Expedition reports combat states of its own, which resolve to `expedition_combat`, `expedition_safe_room`, and `expedition_extraction`, and no horde or boss. While its heat is off, it reports the ordinary combat states. None of its objectives sets `music_objective`, which stays `None`.
 
 ### Operations
 
-The codes are `op_train` for Rolling Steel and `op_no_mans_land` for No Man's Land. Their `mission_type` is `operations`, which the mod uses to treat the whole mission as one `event`.
+The mod treats the whole mission as one `event`, which it tells by the `mission_type`. The stages differ:
 
 * Rolling Steel sets `music_objective` to `operation_stage_1` to `_4`. It goes back and forth between stages 1 and 2, sometimes within a second, before it moves on to 3 and 4.
 * No Man's Land sets `operation_2_stage_1` to `_4`, one after another, several minutes each.
-
-Both end with `escape_event`, the same value an ordinary mission's escape sets.
+* Both end with `escape_event`, the same value an ordinary mission's escape sets.
 
 ## Game modes and early mission names
 

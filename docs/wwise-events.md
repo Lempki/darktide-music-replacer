@@ -100,13 +100,11 @@ How the fight around you goes, as the game sees it.
 | `boss` | A monstrosity that is not weakened has come within 80 m. |
 | `None` | None of the above applies. With a horde within 80 m and fewer than 5 enemies after the team, the value is `None` even while they attack you. |
 
-Once the value is `boss`, the game keeps it, in place of the other values, for as long as more monstrosities than daemonhosts are alive, wherever they are. While Rodin Karnak in Spillway is alive, the game does not set it.
+* Once the value is `boss`, the game keeps it, in place of the other values, for as long as more monstrosities than daemonhosts are alive, wherever they are.
+* While Rodin Karnak in Spillway is alive, the game does not set `boss`.
+* Only hordes of the game's types `ambush_horde` and `far_vector_horde` count for these values, so its trickle hordes do not.
 
-Only hordes of the game's types `ambush_horde` and `far_vector_horde` count for these values, so its trickle hordes do not.
-
-In an Expedition, the group has values of its own while the Expedition's heat is on, and the ordinary values while it is off. The game lists them under the name `music_expedition_combat`.
-
-The fight levels follow how alert the enemy is, which is the stage of the heat, not how hard the fight is. A fight here means that 3 or more enemies are after the team and that an enemy attacks or targets you.
+In an Expedition, the group has values of its own while the Expedition's heat is on, and the ordinary values while it is off. The game lists them under the name `music_expedition_combat`. The fight levels follow how alert the enemy is, which is the stage of the heat, not how hard the fight is. A fight here means that 3 or more enemies are after the team and that an enemy attacks or targets you.
 
 | Value | When the game sets it |
 |---|---|
@@ -213,11 +211,12 @@ How intense a mission's objectives are. The game raises it as an objective moves
 |---|---|
 | `music_objective_progression` | How far the active mid or end event is: `one` below 33%, `two` below 66%, `three` below 100%, and `None` at 100%. |
 | `minion_aggro_intensity` | How many enemies within 30 m are after the team: `None` for 4 or fewer, `low` for 5 to 7, `medium` for 8 to 15, and `high` for 16 or more. |
-| `player_state` | What happens to the player: `catapulted`, `consumed`, `dead`, `knocked_down`, `hanging` from a ledge, `auspex_scanner` while scanning or in a minigame, `mutant_charged`, `netted`, `pounced`, `vortex_grabbed`, `warp_grabbed`, `psyker_shield`\* inside a dome-shaped force field, `last_wound`, or `None`. |
+| `player_state` | What happens to the player, such as `knocked_down` or `netted`, or `None`. |
 | `suppression_state` | How suppressed the player is: `low`, `high`, or `None`. |
 | `music_character_create` | The class of the character in character creation and in the appearance editor, by the game's name for it, such as `veteran`. |
 
 * `music_objective_progression` is `one` in a level while no event runs, and `None` outside a level. The `[raw]` lines show this group, and none of the others in this table.
+* `player_state` can also be `catapulted`, `consumed`, `dead`, `hanging` from a ledge, `auspex_scanner` while scanning or in a minigame, `mutant_charged`, `pounced`, `vortex_grabbed`, `warp_grabbed`, `psyker_shield`\* inside a dome-shaped force field, or `last_wound`.
 * `music_character_create` is `none` once the screen closes. The game's settings do not list the group.
 
 ## The game's music events
@@ -371,15 +370,16 @@ A new context's song waits until the change has settled, as [the README](../READ
 
 ## How the mod sets its volume
 
-The game's Music slider sets the global Wwise parameter `options_music_slider`, from 0 to 100, as the slider moves and once at launch from the saved slider. At 0 the game's music is silent. Wwise takes a new value on its next update.
+The game's Music slider sets the global Wwise parameter `options_music_slider`, from 0 to 100, as the slider moves and once at launch from the saved slider. At 0 the game's music is silent. While the mod is on, it holds the parameter at the slider's value times [Vanilla Music Volume](settings.md#vanilla-music-volume). The mod reads the slider from the game's settings, and plays your songs by that value, so the parameter changes only the game's music.
 
-While the mod is on, it holds the parameter at the slider's value times [Vanilla Music Volume](settings.md#vanilla-music-volume). The mod reads the slider from the game's settings, and plays your songs by that value, so the parameter changes only the game's music.
+| When | What the mod does with the parameter |
+|---|---|
+| Your songs or silence play | It holds the parameter too. The game's music fades out under a song that takes over, so its tail keeps that level instead of jumping up. |
+| You pause the music | It fades the parameter to 0 over half a second, and back once the pause ends. |
+| The game sets a value itself, as when the slider moves | It replaces the value on its next update, since each update compares the parameter Wwise holds with the value it should have. |
+| The mod is turned off or reloaded | It sets the parameter back to the slider's value. |
 
-The mod holds the parameter while your songs or silence play too. The game's music fades out under a song that takes over, so its tail keeps that level instead of jumping up.
-
-During a pause, the mod fades the parameter to 0 over half a second, and back once the pause ends. It stops none of the game's music for a pause, whether a state or an event started it. In a situation with your songs or silence, that music is silenced as usual during the pause too.
-
-Each update compares the parameter Wwise holds with the value it should have, so a value the game sets itself, as when the slider moves, is replaced on the mod's next update. Turning the mod off, or reloading it, sets the parameter back to the slider's value.
+Wwise takes a new value on its next update. The mod stops none of the game's music for a pause, whether a state or an event started it. In a situation with your songs or silence, that music is silenced as usual during the pause too.
 
 ## Log lines
 
