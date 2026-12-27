@@ -1,8 +1,21 @@
-# darktide-music-replacer
+<h1 align="center">
+  <img src="docs/images/header.jpg" alt="Music Replacer: your music, every mission.">
+</h1>
+
+<p align="center">
+  <a href="https://github.com/Lempki/darktide-music-replacer/releases/latest"><img src="https://img.shields.io/github/v/release/Lempki/darktide-music-replacer" alt="Latest release"></a>
+  <a href="https://github.com/Lempki/darktide-music-replacer/actions/workflows/ci.yml"><img src="https://github.com/Lempki/darktide-music-replacer/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/Lempki/darktide-music-replacer" alt="License"></a>
+</p>
+
+<p align="center">
+  <a href="https://www.nexusmods.com/warhammer40kdarktide/mods/1464"><b>Download on Nexus Mods</b></a> ·
+  <a href="#quickstart">Quickstart</a> ·
+  <a href="docs/settings.md">Settings</a> ·
+  <a href="docs/troubleshooting.md">Troubleshooting</a>
+</p>
 
 Music Replacer is a mod for Warhammer 40,000: Darktide that plays your own music in place of the game's, chosen by what is happening, whether you are browsing a menu, walking around the hub, or fighting a boss. You put audio files into folders, one folder per situation, and the mod picks the right one as you play. Wherever you add no songs, the game's music plays as usual.
-
-Download it from [Nexus Mods](https://www.nexusmods.com/warhammer40kdarktide/mods/1464).
 
 ![How Music Replacer works: the game says what is happening, the mod names the situation and plays the next song from that situation's folder, and the new song crossfades in while the game's music stays silent. Each situation can be set to Custom, Vanilla, Silence, or Skip.](docs/images/how-it-works.png)
 

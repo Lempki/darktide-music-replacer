@@ -373,7 +373,7 @@ darktide-music-replacer/
 │           ├── mission_probe.lua        # Logs the current mission's name and type, and changes nothing.
 │           └── boss_probe.lua           # Logs each boss's arrival, targets, and departure, and changes nothing.
 ├── docs/
-│   ├── images/                          # The diagrams and the screenshot that the README and the docs show.
+│   ├── images/                          # The banner, the diagrams, and the screenshot that the README and the docs show.
 │   ├── common-setups.md                 # What to change to get the music you want, for players.
 │   ├── debug-overlay.md                 # What each row of the debug overlay means, for players.
 │   ├── development.md                   # This file.
