@@ -102,46 +102,94 @@ It calls both from Lua through LuaJIT's ffi, which the mod loader exposes as `Mo
 
 ### Decoding and streaming
 
-* `media_decoder.lua` asks Media Foundation for 16-bit PCM and reads it synchronously on the game's thread, a chunk at a time, so no Windows thread ever calls back into Lua.
-* A piece of a song that Windows has no memory for is left out, so the song skips ahead there instead of stopping. The first such piece of a launch is logged on a `[decoder]` line, with Detailed Logging off too.
-* Windows refuses a `.flac` file with more than about 4 MB in front of its audio, and an `.aac` file with more than about 2 KB, which a cover image inside the file easily exceeds. `song_file.lua` then reads the song into memory without its cover image and tags, and Media Foundation opens it from there. The whole song stays in memory while it plays, so a song over 512 MB is skipped.
-* A song's length is the one Windows gives, except for FLAC and for an MP3 or `.aac` song that plays. Windows rounds a FLAC song down to a whole second, so `song_file.lua` reads the exact length that the file states. Windows still opens no song past the length it gives itself, so `media_decoder.lua` refuses such a position without asking.
-* Windows only estimates the length of an `.aac` file, and of an MP3 file that states none, and it can be more than a minute off. So `media_decoder.lua` opens every `.mp3` and `.aac` song a second time as it starts, reads its audio without decoding it, and adds up how long Windows says each piece plays. `player.lua` reads 20 pieces on each update, in less than a millisecond, so a 4-minute song's length is known within a second and an hour-long one's within 8 seconds. A length more than a second off is logged on a `[decoder]` line.
-* The counted length is wrong for an MP3 file that changes its sample rate partway. The song ends at the change, and the count goes on to the file's end.
-* `player.lua` gives each stream a fixed pool of 16 slots of 0.25 seconds each, on the Windows heap and outside the game's Lua memory. That keeps 4 seconds queued, so the music plays on through a stalled frame or a busy loading screen.
+`media_decoder.lua` asks Media Foundation for 16-bit PCM and reads it synchronously on the game's thread, a chunk at a time, so no Windows thread ever calls back into Lua. XAudio2 voice state is polled every update rather than reported through callbacks, since LuaJIT cannot safely take calls from XAudio2's thread.
+
+`player.lua` streams each song through a fixed pool of buffers:
+
+* A stream has 16 slots of 0.25 seconds each, on the Windows heap and outside the game's Lua memory. That keeps 4 seconds queued, so the music plays on through a stalled frame or a busy loading screen.
 * The pool is allocated once per stream, about 0.7 MB for 44.1 kHz stereo, and grows with the rate and the channels.
 * A stream queues 2 slots before it starts, and each update refills at most 2, so no single frame pays for a whole refill.
+* A piece of a song that Windows has no memory for is left out, so the song skips ahead there instead of stopping. The first such piece of a launch is logged on a `[decoder]` line, with Detailed Logging off too.
+* Each buffer's peaks are measured in 50 ms blocks as it is queued, for the debug overlay's [level meter](debug-overlay.md#level). The meter reads the block at the voice's play position, times the stream's volume, so it shows the music as you hear it.
+
+#### Songs with a large cover image
+
+Windows refuses a `.flac` file with more than about 4 MB in front of its audio, and an `.aac` file with more than about 2 KB, which a cover image inside the file easily exceeds. `song_file.lua` then reads the song into memory without its cover image and tags, and Media Foundation opens it from there. The whole song stays in memory while it plays, so a song over 512 MB is skipped.
+
+#### Song lengths
+
+A song's length is the one Windows gives, except in these cases:
+
+| Song | Where its length comes from |
+|---|---|
+| FLAC | `song_file.lua` reads the exact length that the file states, since Windows rounds it down to a whole second. |
+| An MP3 or `.aac` song that plays | `media_decoder.lua` counts it, since Windows only estimates the length of an `.aac` file, and of an MP3 file that states none, and it can be more than a minute off. |
+
+* To count a length, `media_decoder.lua` opens the song a second time as it starts, reads its audio without decoding it, and adds up how long Windows says each piece plays.
+* `player.lua` reads 20 pieces on each update, in less than a millisecond. So a 4-minute song's length is known within a second, and an hour-long one's within 8 seconds.
+* A length more than a second off is logged on a `[decoder]` line.
+* The counted length is wrong for an MP3 file that changes its sample rate partway. The song ends at the change, and the count goes on to the file's end.
+* Windows opens no song past the length it gives itself, also when the file states a longer one, so `media_decoder.lua` refuses such a position without asking.
+
+#### Loops
+
 * A looping stream reads on from the file's start in the same buffer, so the loop adds no gap. Silence in the file itself, such as an MP3's encoder padding, still plays.
+* It counts its position from the frame where the pass playing now began. Wrapping by an estimated length would drift further with each repeat. One whole pass also gives the real length of a song that could not be counted.
 * Windows brings no audio after going back to the start of a FLAC song it gives 0 seconds, which is one under a second long or one whose file states no length. `media_decoder.lua` opens such a song again at each loop point. That takes about 1 to 3 ms, and about 13 ms for one of 33 MB that plays from memory.
-* A looping stream counts its position from the frame where the pass playing now began. Wrapping by an estimated length would drift further with each repeat. One whole pass also gives the real length of a song that could not be counted.
-* XAudio2 voice state is polled every update rather than reported through callbacks, since LuaJIT cannot safely take calls from XAudio2's thread.
-* Each decoded buffer's peaks are measured in 50 ms blocks as it is queued, for the debug overlay's [level meter](debug-overlay.md#level).
-* The meter reads the block at the voice's play position, times the stream's volume, so it shows the music as you hear it.
 
 ### Fades and parked songs
 
 * A context change is a crossfade on an equal-power curve, and so is a playback key's switch. The settings page says how long each fade takes, under [Fade Length](settings.md#fade-length) and [Key Fade Length](settings.md#key-fade-length).
 * A song's end fade goes by the song's real end once the stream has queued it, up to 4 seconds ahead. A longer fade starts by the song's length, once that is counted, and moves to the real end once that is queued.
-* A song that fades out is paused and parked rather than freed. If the mod resumes it, the same stream fades back in from exactly where it stopped, with nothing reopened or sought. A song opened again continues where Windows lands, which was more than 50 seconds away in the worst tested files. That happens with FLAC files without a seek table and MP3 files with a variable bit rate and no length.
-* A looping song that stopped near its end starts over instead. For a parked song, the time left comes from the stream, which knows its end once that is queued or its real length is known. The length Windows gives counts only for a song that has to be opened again.
+* The master and music sliders, Custom Music Volume, and the fade to and from the Lowered Volume set every stream's gain directly, so no volume change restarts a song.
+
+#### Parked songs
+
+A song that fades out is paused and parked rather than freed. If the mod resumes it, the same stream fades back in from exactly where it stopped, with nothing reopened or sought. A song opened again continues where Windows lands, which was more than 50 seconds away in the worst tested files. That happens with FLAC files without a seek table and MP3 files with a variable bit rate and no length.
+
 * A parked song stays open for as long as it can resume. `MusicReplacer.lua` lists the songs that can, which are the resume points and the paused song, and `audio_client.lua` frees every other song once it has faded out.
-* `resume_points.lua` gives each song one place, which every situation that remembers the song shares. A situation remembers one song for each folder it played from. A stop in any of them moves it for all. Copies in several folders are one song when each is alone in its folder and `Library.same_song` finds the same name and size, which it reads from the last listing and not from the files. The place also holds the path the song last played from, since `audio_client.lua` keeps the open stream under that path.
-* The resume points go at a loading screen, when Resume Songs is turned off, and when their file is removed, replaced, or taken out of rotation. DMF disables the hooks while the mod is off, so the loading screen is also taken from the game's `StateLoading`, which DMF reports either way.
-* Each parked song keeps its buffer pool, its decoder, and its file open. That is 1.5 to 2.4 MB for MP3, FLAC, WAV, and WMA, 1.8 MB for ALAC and 3.4 MB for AAC in `.m4a`, and 6.8 MB for `.aac`, with 15 to 31 Windows handles. A song that `song_file.lua` reads into memory adds about twice the size of its audio.
+* Each parked song keeps its buffer pool, its decoder, and its file open, with 15 to 31 Windows handles.
 * Beyond 12 parked songs, the oldest is closed and logged. The situations of one mission leave at most 8 without override folders. Each override folder that has played adds one, so a player with songs in many folders of `menu` gets there.
 * A parked song is taken off its effects, since XAudio2 runs an effects voice for as long as a stream sends to it, even a paused one.
-* The master and music sliders, Custom Music Volume, and the fade to and from the Lowered Volume set every stream's gain directly, so no volume change restarts a song.
+* A looping song that stopped near its end starts over instead. For a parked song, the time left comes from the stream, which knows its end once that is queued or its real length is known. The length Windows gives counts only for a song that has to be opened again.
+
+The memory of a parked song depends on its format:
+
+| Format | Memory |
+|---|---|
+| MP3, FLAC, WAV, and WMA | 1.5 to 2.4 MB |
+| ALAC in `.m4a` | 1.8 MB |
+| AAC in `.m4a` | 3.4 MB |
+| `.aac` | 6.8 MB |
+| A song that `song_file.lua` reads into memory | About twice the size of its audio on top |
+
+#### Resume points
+
+`resume_points.lua` gives each song one place, which every situation that remembers the song shares:
+
+* A situation remembers one song for each folder it played from. A stop in any of the situations moves the song's place for all.
+* Copies in several folders are one song when each is alone in its folder and `Library.same_song` finds the same name and size, which it reads from the last listing and not from the files.
+* The place also holds the path the song last played from, since `audio_client.lua` keeps the open stream under that path.
+* The resume points go at a loading screen, when Resume Songs is turned off, and when their file is removed, replaced, or taken out of rotation. DMF disables the hooks while the mod is off, so the loading screen is also taken from the game's `StateLoading`, which DMF reports either way.
 
 ### Device recovery
 
-* The mastering voice is created with no device ID, so XAudio2 uses Windows' virtual audio client and follows a change of the default audio device by itself.
-* A voice that has audio queued but plays nothing for 2 seconds counts as a lost device, since XAudio2 does not report that stall itself.
-* A paused song notices nothing of a lost device. A voice that starts after one counts the samples it played from 0 again, which a working engine's voice does only once the song's last buffer has played. So a count that goes back before that counts as a lost device too, and the song keeps the place it had.
-* When the device is lost in a way XAudio2 cannot follow, the mod rebuilds the engine and plays the song on, fading in.
-* Open songs outlive the engine. Each gives up its voice and keeps its decoder and its buffer pool, so nothing is opened again. As it resumes, it gets a voice on the new engine and queues what its pool still holds from the sample it stopped at. So a parked or paused song needs no engine while it waits. A song that was fading out is parked at once.
+The mastering voice is created with no device ID, so XAudio2 uses Windows' virtual audio client and follows a change of the default audio device by itself. When the device is lost in a way XAudio2 cannot follow, the mod rebuilds the engine and plays the song on, fading in.
+
+These count as a lost device or a failed engine:
+
+* A voice that has audio queued but plays nothing for 2 seconds, since XAudio2 does not report that stall itself.
+* A voice whose count of played samples goes back before the song's last buffer has played. A paused song notices nothing of a lost device, and a voice that starts after one counts from 0 again, which a working engine's voice does only at the song's end. The song keeps the place it had.
+* A voice refused with an error from XAudio2 itself or from the Windows audio client. The song is tried once more on the new engine, even during a crossfade, and one refused again counts as a file that cannot be played.
+
+Open songs outlive the engine:
+
+* Each gives up its voice and keeps its decoder and its buffer pool, so nothing is opened again, and a parked or paused song needs no engine while it waits.
+* As it resumes, it gets a voice on the new engine and queues what its pool still holds from the sample it stopped at.
+* A song that was fading out is parked at once.
 * A song that has ended or whose own file failed is freed instead of kept.
-* A voice refused with an error from XAudio2 itself or from the Windows audio client also counts as a failed engine. The engine is rebuilt and the song tried once more, even during a crossfade, and the other open songs are kept. A song refused again after that counts as a file that cannot be played.
-* After 3 rebuilds in a row without 30 seconds of good playback in between, the next failure gives up, and the game's music plays. Rescan Audio Folders, or turning the mod off and on, lets it try again. The song that kept failing is then opened again, since it can be the cause.
+
+After 3 rebuilds in a row without 30 seconds of good playback in between, the next failure gives up, and the game's music plays. Rescan Audio Folders, or turning the mod off and on, lets it try again. The song that kept failing is then opened again, since it can be the cause.
 
 While Windows has no audio output at all, creating the engine fails. The game's music plays, and the mod tries again every 5 seconds without counting it as a failure, so a headset that stays unplugged never makes it give up. The song that played waits with the parked ones. `resume_points.lua` lists it with Resume Songs off too, until another situation than Menu comes, and the next loading screen frees it like any other.
 
