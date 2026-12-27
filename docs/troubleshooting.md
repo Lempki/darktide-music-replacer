@@ -4,6 +4,7 @@ Find your problem in this list. If it is not here, or the fix does not help, see
 
 * Songs that do not play:
   * [None of your songs play](#none-of-your-songs-play).
+  * [No music plays at all, not even the game's](#no-music-plays-at-all-not-even-the-games).
   * [A notice says "No songs found"](#a-notice-says-no-songs-found).
   * [A notice says "Skipped 1 file", or a song never plays](#a-notice-says-skipped-1-file-or-a-song-never-plays).
   * [New or changed files are not picked up](#new-or-changed-files-are-not-picked-up).
@@ -16,7 +17,7 @@ Find your problem in this list. If it is not here, or the fix does not help, see
   * [The same song plays every time](#the-same-song-plays-every-time).
   * [Boss music starts before the boss shows up](#boss-music-starts-before-the-boss-shows-up).
   * [Combat music does not start in a small fight](#combat-music-does-not-start-in-a-small-fight).
-* Red messages:
+* Error messages:
   * ["Windows audio playback could not start"](#windows-audio-playback-could-not-start).
   * ["diagnostic.log could not be opened"](#diagnosticlog-could-not-be-opened).
   * ["settings.txt could not be written"](#settingstxt-could-not-be-written).
@@ -33,6 +34,20 @@ Find your problem in this list. If it is not here, or the fix does not help, see
 1. Check that Music Replacer appears in the mod options. If you installed the mod by hand and it does not appear, check that `mod_load_order.txt` has a line with `MusicReplacer`.
 2. Check that the mod is turned on there.
 3. Check that your files sit directly inside the audio folders, in a [supported format](../README.md#quickstart).
+
+### No music plays at all, not even the game's
+
+Turn on Debug Overlay in the Debug group of the mod options, and read the tag beside the situation:
+
+| Tag | What to do |
+|---|---|
+| One that ends in `paused` | Press your [Pause / Resume](settings.md#pause--resume) key. |
+| `Silence` | Set the situation to Custom or Vanilla under Music per Situation. |
+| `Silence, marker` | Take the [Silence marker](../README.md#the-silence-marker) out of the folder. |
+| `Custom` or `Vanilla` | Raise the game's Master and Music sliders, and the volumes in the mod's [Volume](settings.md#volume) group. |
+
+* A pause lasts through fights, menus, and loading screens, until you end it. The keys also work while you type in chat, so a letter bound to Pause / Resume pauses the music there too.
+* The Meat Grinder is silent by default. Its own setting, [Meat Grinder Music](settings.md#meat-grinder), comes first under Music per Situation.
 
 ### A notice says "No songs found"
 
@@ -70,6 +85,7 @@ Turn on Debug Overlay in the Debug group of the mod options, and read the tag be
 | `Vanilla, no songs` | Check that the folder's songs sit directly inside it, and that [none were skipped](#a-notice-says-skipped-1-file-or-a-song-never-plays). |
 | `Vanilla, its songs would not play` | Press Rescan Audio Folders to have the mod try the songs again. |
 | `Vanilla, no audio output` | See [Your music stops after you unplug your headset](#your-music-stops-after-you-unplug-your-headset). |
+| `Vanilla, cannot be silenced` | See ["The game no longer has something this mod relies on"](#the-game-no-longer-has-something-this-mod-relies-on). |
 | `Vanilla, marker` | Take the [Vanilla marker](../README.md#the-vanilla-marker) out of the folder, unless you want the game's music there. |
 
 ### Cutscenes play the game's music
@@ -110,7 +126,7 @@ Lower Combat Enemies or raise Combat Distance in the [Combat Music](settings.md#
 
 These settings do not apply in an Expedition, whose fights play Expedition Combat.
 
-## Red messages
+## Error messages
 
 ### "Windows audio playback could not start"
 

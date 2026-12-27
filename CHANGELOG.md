@@ -15,7 +15,7 @@ What changes for players in each release of Music Replacer. The format follows [
 ### Changes
 
 * Songs that can continue stay open until the next loading screen at the latest, which uses more memory, about 2 to 7 MB for each song by its format. A FLAC or AAC song with a large cover image uses about twice its size on top of that. Before, at most 4 songs stayed open, for a minute each.
-* Pause / Resume now silences all music, your songs and the game's, until you press it again. The pause lasts through fights, menus, and loading screens, also when you remove the paused song, and a message after each loading screen says that the music is paused. The next press plays the music of the situation you are in, and the paused song continues where it stopped if its own situation is back. The key now also works while the game's music plays. Before, any new situation ended the pause, such as a fight or a menu.
+* Pause / Resume now silences all music, your songs and the game's, until you press it again or press Next Song, Previous Song, or Restart Song. The pause lasts through fights, menus, and loading screens, also when you remove the paused song, and a message after each loading screen says that the music is paused. The next press plays the music of the situation you are in, and the paused song continues where it stopped if its own situation is back. The key now also works while the game's music plays. Before, any new situation ended the pause, such as a fight or a menu.
 * The On-Screen Messages group in the mod options comes near the end now, right before Debug, so the groups about the music itself come one after another. Your settings stay as they are.
 
 ### Fixes

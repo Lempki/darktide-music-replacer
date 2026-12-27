@@ -146,14 +146,14 @@ Some fades differ:
 
 These keys control the song playing now. Every key starts unbound.
 
-![Previous Song, Restart Song, and Next Song move through the folder. Pause / Resume pauses the song and resumes it where it stopped. Remove from Rotation asks on the first press and removes the song on the second.](images/playback-controls.png)
+![Previous Song, Restart Song, and Next Song move through the folder. Pause / Resume silences all music, and the next press resumes the song where it stopped. Remove from Rotation asks on the first press and removes the song on the second.](images/playback-controls.png)
 
 | Setting | What it does |
 |---|---|
 | [Next Song](#next-song) | Crossfades to another song from the folder playing now. |
 | [Previous Song](#previous-song) | Goes back to the song before, or starts the song playing now over. |
 | [Restart Song](#restart-song) | Jumps back to the start of the song playing now. |
-| [Pause / Resume](#pause--resume) | Silences all music until the next press, which resumes the song where it stopped. |
+| [Pause / Resume](#pause--resume) | Silences all music, your songs and the game's, until you end the pause. |
 | [Remove from Rotation](#remove-from-rotation) | Press it twice to stop the song playing now from ever being picked in its folder again. |
 | [Toggle Shuffle](#toggle-shuffle-and-toggle-repeat-song) | Turns Shuffle on or off. |
 | [Toggle Repeat Song](#toggle-shuffle-and-toggle-repeat-song) | Turns Repeat Song on or off. |
@@ -640,10 +640,16 @@ The game reports an event's intensity too, and where it starts depends on the ob
 
 | Objective | Starts at |
 |---|---|
-| Kill, demolition, and carrying | High intensity. |
-| Hacking and collecting | Low intensity. |
+| Hacking, scanning, and collecting | Low intensity. |
+| Any other, such as kill, demolition, or carrying | High intensity. |
 
-Every objective turns high while its progress moves on, and low a while after its progress stops, sooner while a decoder is blocked. [High and low intensity](#high-and-low-intensity) says what the music does with it.
+The intensity turns low a while after it last rose, sooner while a decoder is blocked. These raise it again:
+
+* Hacking, each time a decoder starts to run.
+* Scanning, as the servo-skull moves on and as it reaches the next place.
+* Collecting, demolition, carrying, and holding out for a set time, as their progress moves on.
+
+[High and low intensity](#high-and-low-intensity) says what the music does with it.
 
 ### Event Hordes Keep Event
 

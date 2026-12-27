@@ -133,7 +133,7 @@ The numbers align right and the horn aligns left. An empty cell shows a dim `–
 
 ### Horn
 
-The Horde and Event horde rows show the horn and how long ago it sounded, such as `warning, 3s ago`:
+The Horde and Event horde rows show the horn and how long ago the game sent it, such as `warning, 3s ago`:
 
 | Horn | Row | When the game sends it |
 |---|---|---|

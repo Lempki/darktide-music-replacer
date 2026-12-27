@@ -255,7 +255,7 @@ darktide-music-replacer/
 ├── .gitattributes                       # Its managed block is synced from dev-standards.
 ├── .github/
 │   ├── dependabot.yml                   # Weekly updates of the workflow and hook versions.
-│   └── workflows/ci.yml                 # Calls dev-standards' Lua workflow.
+│   └── workflows/ci.yml                 # Calls dev-standards' Lua workflow, and builds the package on Windows.
 ├── .gitignore                           # Its managed block is synced from dev-standards.
 ├── .luacheckrc                          # luacheck settings: LuaJIT, and the globals the game and DMF provide.
 ├── .pre-commit-config.yaml              # The dev-standards hooks and file hygiene checks.
