@@ -4,6 +4,8 @@ What changes for players in each release of Music Replacer. The format follows [
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-27
+
 ### Features
 
 * `folder-names.txt`, a new file in the `audio` folder, lists every name an override folder can have, such as each mission's code, with the in-game name in your game's language beside it. The mod reads the names from the game at every launch, so a mission, a circumstance, a live event, or a boss that a game update adds is listed without an update of the mod.
@@ -251,7 +253,8 @@ What changes for players in each release of Music Replacer. The format follows [
 
 First public release.
 
-[Unreleased]: https://github.com/Lempki/darktide-music-replacer/compare/v1.6.0...HEAD
+[Unreleased]: https://github.com/Lempki/darktide-music-replacer/compare/v1.7.0...HEAD
+[1.7.0]: https://github.com/Lempki/darktide-music-replacer/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/Lempki/darktide-music-replacer/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/Lempki/darktide-music-replacer/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/Lempki/darktide-music-replacer/compare/v1.3.0...v1.4.0
