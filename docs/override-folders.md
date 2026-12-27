@@ -125,7 +125,14 @@ When several folders apply at once, the most specific one that has songs plays. 
 The exact rules:
 
 1. A folder that combines more names wins over one with fewer.
-2. Between folders with the same number of names, the one with the more specific name wins. From the most specific down, the names are the moment's, such as the boss or the kind of event, then the event's or the horde's intensity, the mission's code, the circumstance's code, the live event, the circumstance's shared name, and the game mode.
+2. Between folders with the same number of names, the one with the more specific name wins. From the most specific down, the names are:
+   1. The moment, such as the boss or the kind of event.
+   2. The event's or the horde's intensity.
+   3. The mission's code.
+   4. The circumstance's code.
+   5. The live event.
+   6. The circumstance's shared name.
+   7. The game mode.
 3. Between combined folders with the same number of names, their most specific names are compared first, then the next ones.
 
 The names inside `menu` have an order of their own, which [Menus](#menus) explains.
@@ -207,19 +214,20 @@ Rolling Steel and No Man's Land play `event` all the way through, so use `event\
 
 ## Circumstances
 
-A mission's circumstance is the condition that the Mission Terminal or Dukane's Havoc Terminal shows for it. A folder can be named after it in three ways, from the most specific down:
+A mission's circumstance is the condition that the Mission Terminal or Dukane's Havoc Terminal shows for it, such as Power Supply Interruption. Which name to use depends on what you want music for:
 
-| Named after | When the folder plays | Example |
+| You want music for | Where to look up the name | Example |
 |---|---|---|
-| The circumstance's code | In a mission with that one circumstance. | `rotten_armor_darkness` |
-| The live event | In every mission of that event. | `rotten_armor` |
-| The shared name | In a mission with any circumstance that shares the name. | `darkness_01` |
+| A common condition | [Shared names](#shared-names) | `explore\darkness_01\` for Power Supply Interruption. |
+| A live event | [Live events](#live-events) | `explore\rotten_armor\` for Rotten Armour. |
+| A condition of a Havoc run | [Havoc](#havoc) | `explore\mutator_havoc_enraged\` for Enraging Elites. |
+| Any other circumstance, or exactly one | [Codes](#codes) | `explore\toxic_gas_01\` for Pox Gas, without Ventilation Purge. |
 
-With Debug Overlay on, the Looks for row shows the names that apply.
+With Debug Overlay on, the Looks for row shows the names that apply. When folders for several of them do, the code comes first, then the live event, and then the shared name.
 
 ### Shared names
 
-Circumstances that have the same name in the game's music share a folder. These are the shared names:
+Circumstances that have the same name in the game's music share a folder, so one folder covers a condition and its variants:
 
 | In game | Folder name |
 |---|---|
@@ -238,9 +246,9 @@ Circumstances that have the same name in the game's music share a folder. These 
 
 ### Codes
 
-The game has a code for every circumstance, such as `toxic_gas_01` for Pox Gas. So `explore\toxic_gas_01\` plays with Pox Gas, and `explore\ventilation_purge_01\` with both Pox Gas and Ventilation Purge.
+The game has a code for every circumstance, such as `toxic_gas_01` for Pox Gas. A folder named after it plays for that one circumstance only. So `explore\toxic_gas_01\` plays with Pox Gas, and `explore\ventilation_purge_01\` with both Pox Gas and Ventilation Purge.
 
-Each shared name in the table is also the code of one circumstance, such as `darkness_01` for Power Supply Interruption. That folder still plays for every circumstance that shares the name.
+The shared names are codes too, such as `darkness_01` for Power Supply Interruption. A folder with such a name still plays for every circumstance that shares it.
 
 `folder-names.txt` lists the code of every circumstance, with the in-game name where it has one. Most of them are at its end, under Other circumstances.
 
@@ -313,17 +321,21 @@ These are Havoc's conditions:
 
 ## Event kinds
 
-Each of these kinds of event comes in three or more missions:
+A mission's events are of different kinds, such as hacking a terminal. These kinds come in several missions:
 
-* `kill_event`.
-* `fortification_event`.
-* `hacking_event`.
-* `scanning_event`.
-* `collect_event`.
-* `demolition_event`.
-* `gauntlet_event`.
+| Folder name | Missions with such an event |
+|---|---|
+| `kill_event` | Chasm Station HL-16-11, Magistrati Oubliette TM8-707, Spillway, and Dark Communion. |
+| `fortification_event` | Silo Cluster 18-66/a, Magistrati Oubliette TM8-707, Smelter Complex HL-17-36, Consignment Yard HL-17-36, Enclavum Baross, Mercantile HL-70-04, Dark Communion, and Clandestium Gloriana. |
+| `hacking_event` | Hab Dreyko, Chasm Station HL-16-11, Chasm Logistratum, Vigil Station Oblivium, Consignment Yard HL-17-36, Power Matrix HL-17-36, Refinery Delta-17, Excise Vault Spireside-13, and Comms-Plex 154/2f. |
+| `scanning_event` | Hab Dreyko, Vigil Station Oblivium, and Archivum Sycorax. |
+| `collect_event` | Ascension Riser 31, Chasm Logistratum, Power Matrix HL-17-36, Relay Station TRS-150, and Excise Vault Spireside-13. |
+| `demolition_event` | Ascension Riser 31, Silo Cluster 18-66/a, Smelter Complex HL-17-36, and Refinery Delta-17. |
+| `gauntlet_event` | Archivum Sycorax, Warren 6-19, and Mercantile HL-70-04. |
 
-The other kinds belong to certain missions or moments:
+For the music of one mission's events alone, add its code, such as `event\hacking_event+cm_habs\` for Hab Dreyko.
+
+The other kinds belong to one mission or moment, or to a few:
 
 | Folder name | Where the event is |
 |---|---|
