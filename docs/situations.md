@@ -4,7 +4,8 @@ A situation is a moment the mod tells apart, such as Explore, Boss, or Menu. Eac
 
 * [When each folder plays](#when-each-folder-plays) lists every folder.
 * [Which situation is more urgent](#which-situation-is-more-urgent) says which one plays when several go on at once.
-* [More about the situations](#more-about-the-situations) covers menus, bosses, spectating, and cutscenes.
+* [More about the situations](#more-about-the-situations) covers menus, bosses, and cutscenes.
+* [While you are dead](#while-you-are-dead) says whom the music follows then, and when Spectating plays.
 * [Operations, Mortis Trials, and Expeditions](#operations-mortis-trials-and-expeditions) says which folders those play.
 * [When the music switches](#when-the-music-switches) says how long a switch takes.
 * [Choosing what plays](#choosing-what-plays) covers Custom, Vanilla, Silence, and Skip, and the [Vanilla](#the-vanilla-marker) and [Silence](#the-silence-marker) markers.
@@ -65,8 +66,20 @@ Menu plays over every situation, in or out of a mission, while a menu is open. O
 * With `boss_near` empty, Boss Near also does what Boss is set to, such as Skip or Silence.
 * A Chaos Spawn, a Beast of Nurgle, or a Plague Ogryn shows its HP bar once it is first hurt, and an Ogryn Houndmaster once it notices you.
 * The fight with Rodin Karnak in Spillway plays `event`, and neither Boss Near nor Boss, since the game reports no boss while he is alive.
-* Unless it is set to Skip, Spectating plays from the moment the camera leaves your body until you control your character again. Then the mission's music takes over at once, even with Let Songs Finish on. [While you are dead](settings.md#while-you-are-dead) explains whom the camera shows.
 * For Cutscene, Custom and Silence stop only the cutscene's music, and its voices and sounds stay. The mission's intro, victory, and defeat have situations of their own.
+
+## While you are dead
+
+While you are dead or waiting to be rescued, the music follows the character the camera shows:
+
+| When | Whom the camera shows |
+|---|---|
+| After you die | Your body, until the game removes it, and then a teammate. |
+| Once you are back and wait for a rescue | You, until you switch to a teammate. |
+
+While it shows a teammate, every distance in the mod options is measured from that teammate, and Only You counts the enemies after them.
+
+This is the music while Spectating is set to Skip, its default. With any other choice, Spectating plays from the moment the camera leaves your body until you control your character again. Then the mission's music takes over at once, even with Let Songs Finish on.
 
 ## Operations, Mortis Trials, and Expeditions
 

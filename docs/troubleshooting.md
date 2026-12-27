@@ -78,7 +78,7 @@ Wait a moment first, since the mod lists the folders again 3 seconds after files
 * To replace the song, delete its old file or move it out of the folder first, and then add the new one.
 * To rename a folder, move its songs out first.
 
-Both work while the game runs. The mod keeps a song's file open while the song plays, and for as long as it [can continue](settings.md#memory). Windows lets you delete, move, and rename an open file, but not overwrite it, and not rename the folder it is in.
+Both work while the game runs. The mod keeps a song's file open while the song plays, and for as long as it [can continue](how-it-works.md#continuing-a-song). Windows lets you delete, move, and rename an open file, but not overwrite it, and not rename the folder it is in.
 
 ### A situation plays the game's music although its folder has songs
 

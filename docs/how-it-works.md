@@ -39,7 +39,18 @@ So the mod needs no FFmpeg, no extra program or DLL, and no other mod beyond the
 
 A song that can continue, such as Explore's after a fight, is paused and kept open. So it continues exactly where it stopped.
 
-Each song kept open uses about 2 to 7 MB of memory, depending on its format, and more for some songs with a large cover image. The memory is freed once the song can no longer continue, at the latest at the next loading screen. [Memory](settings.md#memory) lists how much each format uses.
+Each song kept open uses memory, and how much depends on its format:
+
+| Format | Memory per song |
+|---|---|
+| `.mp3`, `.flac`, `.wav`, and `.wma` | About 2 MB |
+| `.m4a` | 2 to 4 MB |
+| `.aac` | About 7 MB |
+
+* The memory is freed once the song can no longer continue, at the latest at the next loading screen.
+* At most 12 songs wait at once. Beyond that, the mod closes the one that has waited longest, and opens it again if it continues. Some songs then continue seconds away from where they stopped.
+* A `.flac` song with a cover image over 4 MB inside, or an `.aac` song with one over 2 KB, uses about twice the song's size on top, since the mod holds the whole song in memory. For example, a 30 MB `.flac` song then uses about 62 MB.
+* With [Resume Songs](settings.md#resume-songs) off, the mod keeps only a song you paused and the song that played when Windows lost its audio output.
 
 ## What it changes on your PC
 

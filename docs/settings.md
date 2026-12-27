@@ -108,6 +108,8 @@ Good to know about songs that continue:
 * Every mission and hub visit starts with fresh songs, and a new song is picked once one ends on its own.
 * A song that stopped in its last 10 seconds is not continued, unless it loops. A looping song starts over from its beginning instead when less than a second of it would be left after its fade-in.
 
+Each song that can continue stays open and uses about 2 to 7 MB of memory, as [Continuing a song](how-it-works.md#continuing-a-song) explains.
+
 #### One song in several situations
 
 A song that is the only one in the folders of several situations has one place for all of them. After other music in between, it continues where it last stopped, whichever of them played it:
@@ -117,22 +119,6 @@ A song that is the only one in the folders of several situations has one place f
 * Once the song has played to its end in one situation, the others start it over too.
 
 Copies count as one song when their file name and size are the same. In folders with several songs, each folder keeps its own place. Boss Near and Boss share one while Boss Near plays from Boss's folder.
-
-#### Memory
-
-The mod keeps a song open for as long as it can continue, so it continues exactly where it stopped. Each song kept open uses memory, and how much depends on its format:
-
-| Format | Memory per song |
-|---|---|
-| `.mp3`, `.flac`, `.wav`, and `.wma` | About 2 MB |
-| `.m4a` | 2 to 4 MB |
-| `.aac` | About 7 MB |
-
-* A `.flac` song with a cover image over 4 MB inside, or an `.aac` song with one over 2 KB, uses more, since the mod holds the whole song in memory. That adds about twice the song's size, not counting the cover. For example, a 30 MB `.flac` song uses about 62 MB, its usual 2 MB and 60 MB on top.
-* The memory is freed once the song can no longer continue, at the latest at the next loading screen.
-* Every folder whose song can continue adds one, such as each folder in `menu` whose menu you opened.
-* At most 12 songs wait at once. Beyond that, the mod closes the one that has waited longest, and opens it again if it continues. Some songs then continue seconds away from where they stopped.
-* With Resume Songs off, the mod keeps only a song you paused and the song that played when Windows lost its audio output.
 
 ### Fade Length
 
@@ -296,7 +282,7 @@ The short waits keep the music from rising while you move between menus, or in t
 
 ### Lower for Menus
 
-The Menu situation's own songs play at full volume. The menus are the ones the game reports to its audio, which are those that [Menus](override-folders.md#menus) lists, such as the Esc menu and its settings, the Operative Menu, the Mission Terminal, the vendors, and the Commodore's Vestures. The score screen after a mission and cutscene videos, such as the debriefings, count as no menu.
+The Menu situation's own songs play at full volume. [Menus](override-folders.md#menus) lists what counts as a menu, such as the Esc menu, the Operative Menu, the Mission Terminal, and the vendors. The score screen after a mission and cutscene videos, such as the debriefings, do not count.
 
 ### Lower for Dialogue
 
@@ -320,7 +306,12 @@ Your own voice and players you have muted leave the music as it is. Voice Chat H
 
 ## Effects
 
-Your songs can play through a [reverb](#reverb) that makes them sound as if they played in a place such as a large hall, an [EQ](#eq) that raises or lowers their bass, middle, and treble, and an [echo](#echo) that repeats them. They can also play [faster or slower](#playback-speed). The game's own music always plays without effects.
+Effects change how your songs sound. The game's own music always plays without them:
+
+* A [reverb](#reverb) makes your songs sound as if they played in a place such as a large hall.
+* An [EQ](#eq) raises or lowers their bass, middle, and treble.
+* An [echo](#echo) repeats them.
+* A [playback speed](#playback-speed) plays them faster or slower.
 
 An effect you turn on under the Global profile plays on all your songs. To give one situation a sound of its own, pick another profile, or None, with that situation's own [Effects](#music-per-situation). So the hub can play through a hall while boss fights play faster and with an echo, or only the hub plays with reverb.
 
@@ -431,12 +422,6 @@ Good to know about these settings:
 * A song fading out keeps the volume of the situation it played for.
 * The message of Restore Removed Songs says how many came back, such as `Restored 3 songs in Boss`.
 
-### Music
-
-Music is Custom by default, but Vanilla for Cutscene and Skip for Spectating. [Choosing what plays](situations.md#choosing-what-plays) explains each choice.
-
-Only the mission situations that are more urgent than another offer Skip. A change to or from Skip applies at once, without the short wait that a situation change takes.
-
 ### Meat Grinder
 
 These two come first in the group, above the Situation dropdown. [Meat Grinder](situations.md#meat-grinder) on the page about situations explains each choice.
@@ -447,6 +432,12 @@ These two come first in the group, above the Situation dropdown. [Meat Grinder](
 | Meat Grinder Situation | Explore | Every situation but the Meat Grinder and Menu | The situation that One Situation plays. |
 
 Meat Grinder Situation shows while One Situation is chosen. The settings of the situation it plays are right below, under the Situation dropdown.
+
+### Music
+
+Music is Custom by default, but Vanilla for Cutscene and Skip for Spectating. [Choosing what plays](situations.md#choosing-what-plays) explains each choice.
+
+Only the mission situations that are more urgent than another offer Skip. A change to or from Skip applies at once, without the short wait that a situation change takes.
 
 ## Combat Music
 
@@ -510,19 +501,6 @@ A hit, a dodge, suppression, and being disabled each have a setting that lets th
 
 Enemies come and go between attacks, so the hold keeps a short lull from switching to Explore. It also covers Expedition Combat after the game stops reporting an Expedition fight.
 
-### While you are dead
-
-While you are dead or waiting to be rescued, the music follows the character the camera shows:
-
-| When | Whom the camera shows |
-|---|---|
-| After you die | Your body, until the game removes it, and then a teammate. |
-| Once you are back and wait for a rescue | You, until you switch to a teammate. |
-
-While it shows a teammate, every distance in the mod options is measured from that teammate, and Only You counts the enemies after them.
-
-This is the music while Spectating is set to Skip, its default. With any other choice, Spectating plays its own music instead, as [More about the situations](situations.md#more-about-the-situations) explains.
-
 ## Horde Music
 
 Horde plays while the game reports a horde. With [Horde Detection](#horde-detection) set to Enemies Near, it plays while enough enemies of a horde near you are after your team instead. Hordes that an event sends play Event.
@@ -571,7 +549,6 @@ A horde and an event are each at high or low intensity. [Horde Detection](#horde
 * The music turns high at once, but low only after the Intensity Hold. It then keeps the last intensity until the horde or event is over.
 * The Intensity Hold keeps the music from switching back and forth, since an event can flip between high and low within seconds, and a horde does every second or two around the high intensity count. Set it to 0 to follow every flip.
 * Over the Intensity Fade, the effects crossfade, and the speed glides like a tape speeding up or slowing down. Set it to 0 to switch at once.
-* Between no effects and a profile, the effects switch at once if your audio output runs faster than 48,000 Hz.
 
 Mortis Trials waves follow Event Music's Intensity Hold too, for their `high_intensity` and `low_intensity` folders.
 
@@ -680,7 +657,6 @@ Good to know about the messages:
 * Every message shown is also written to `diagnostic.log`. Notices and errors are written there even while For Notices or For Errors is off.
 * A Message Fade Out of 0 hides a message at once.
 * Message Duration and Message Fade Out also set how long a second press of [Remove from Rotation](#remove-from-rotation) counts.
-* With For Key Presses, For Song Changes, For Notices, and For Errors all off, no message shows.
 
 ### For Song Changes
 
@@ -720,31 +696,17 @@ Default draws the messages with the defaults below. Custom shows these settings 
 | Message Offset X | 0 px | 0 to 10,000 px | Moves the messages sideways, toward the middle of the screen. |
 | Message Offset Y | 0 px | 0 to 10,000 px | Moves the messages up or down, toward the middle of the screen. |
 
-* At a Message Size of 100% and the game's default HUD Scale, both lines fit below the player portrait in the bottom left corner.
-* A color's opacity sets how see-through its messages are.
-* The backdrop is the same as the debug overlay's: a dark box behind the text that fades out toward the middle of the screen. Each message has its own, which fits its text and fades and shrinks with it. At 0%, there is no backdrop.
-* The messages align to the side of their corner, so in a right corner they are right-aligned and grow to the left.
-* At offsets of 0, the backdrop touches the corner's two edges, and the text sits a few pixels inside it. To set an exact offset, type the number into the field.
+* The backdrop is a dark box behind the text. At 0%, there is none.
+* In a right corner, the messages are right-aligned and grow to the left.
+* To set an exact offset, type the number into the field.
 
 ### How a message shows
 
-A message fades in over 0.4 seconds, stays for the Message Duration, and fades out over the Message Fade Out. A new message that comes while another one shows takes its place in two steps, so the eye follows the old message away before the new one appears where it was:
-
-1. The new message pushes the old one away from the corner over 0.3 seconds, upward in a bottom corner and downward in a top corner, where it shrinks to three quarters of its size.
-2. The new message fades in at the corner over 0.3 seconds.
-
-The pushed message keeps its own Message Duration, so it fades out when it would have, and the two lines show together only while messages come close together. A message pushed out of that second place fades out there over 0.3 seconds, so pressing keys quickly never makes the text flicker.
-
-An error message, red by default, works differently, so there is time to notice it and read it:
-
-* It keeps the corner until its time is up. Messages that come meanwhile show in the smaller second place and replace only each other.
-* Error messages that come together show one after another.
-
-The text itself follows three rules:
-
-* A message that names a song, such as `Now playing: Song.mp3`, draws its own words in a darker shade of Message Color, so the song's name stands out.
+* A new message pushes the old one away from the corner, where it shows smaller until its own time is up.
+* An error message keeps the corner until its time is up, so there is time to read it. Other messages show in the smaller place meanwhile, and several error messages show one after another.
+* In a message that names a song, the song's name stands out from the words around it.
 * A message wider than a third of the screen, such as one with a long song name, is cut there and ends with `…`.
-* The same message again, such as a second Restart Song press's, keeps its line and stays another Message Duration, unless it is an error message.
+* The same message again, such as from a second press of Restart Song, stays longer instead of showing twice, unless it is an error message.
 
 ## Debug
 
@@ -775,10 +737,8 @@ The important events are always logged, which is enough for most bug reports. Tu
 
 ### The overlay's settings
 
-The overlay is useful for checking which music a moment counts as. [Debug overlay](debug-overlay.md) explains every row that it shows.
+The overlay shows in the top left corner of every screen, loading screens included. [Debug overlay](debug-overlay.md) explains every row.
 
-* It shows in the top left corner of every screen, loading screens and the preparation screen included.
-* The settings from Show Situation to Backdrop Opacity show while Debug Overlay is on. Turning it off and on again, with its key too, keeps the sections you chose.
-* The overlay grows and shrinks away from its corner.
-* The text always stays fully visible, and a Backdrop Opacity of 0% leaves out the backdrop.
-* With the key, you can check the overlay in a mission without opening the mod options, which keep the new choice.
+* The settings from Show Situation to Backdrop Opacity show while Debug Overlay is on, and keep your choices while it is off.
+* A Backdrop Opacity of 0% leaves out the backdrop, and the text stays fully visible.
+* With the key, you can check the overlay in a mission without opening the mod options.
