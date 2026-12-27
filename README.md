@@ -106,23 +106,16 @@ All your songs live in your `audio` folder, override folders included. To share 
 
 The folder also holds `settings.txt`, the mod options that go with your songs, so the other player's mod plays them as yours does, with your choices such as Skip or Silence for a situation. The settings in Playback Controls and Debug stay each player's own. It holds `removed.txt` too, so songs you took out with Remove from Rotation stay out in the copy, and `loudness.txt`, so Even Out Loudness needs no measuring on the other player's PC.
 
-## How it plays your music
+## How it works
 
-Music Replacer needs no FFmpeg, no extra program, and no other mod beyond the mod loader and DMF. It plays your songs inside the game itself, through two parts of Windows: Media Foundation, Windows' own media framework, decodes the files, and XAudio2, the audio engine Windows provides for games, plays them. That is what lets it crossfade, follow the volume sliders, and lower the music in menus without ever restarting a song. The [development notes](docs/development.md#why-the-mod-uses-windows-own-audio) explain why.
+The mod reads what the game tells its sound engine about the moment, and plays your songs inside the game with the audio decoder and audio engine that come with Windows.
 
-A song that can continue stays open, so it continues exactly where it stopped. That uses about 2 to 7 MB of memory for each such song, depending on its format, and more for some songs with a large cover image. The memory is freed once the song can no longer continue, at the latest at the next loading screen. [Memory](docs/settings.md#memory) in the settings page lists how much each format uses.
+* **No game files are changed,** and your music files are only read.
+* **No extra programs or DLLs** come with the mod.
+* **The game's music is the fallback** wherever the mod has no songs or cannot play them.
+* **You can turn it off at any time** in the mod options, and the game's music comes back at once.
 
-## Safe by design
-
-* **No game files are changed.** The mod creates its own audio folders, writes `loudness.txt`, `removed.txt`, `settings.txt`, and `folder-names.txt` into its `audio` folder, and writes its log only to its own folder in `%APPDATA%`.
-* **No extra programs or DLLs.** The mod uses the audio decoder and audio engine that come with Windows.
-* **The game's music is the fallback.** The game's music plays wherever the mod has no songs, cannot play them, or cannot start Windows audio at all. It also plays when a game update reports a music state the mod does not know yet, instead of your songs silencing something new. The game's music is only silenced once one of your songs is ready to play, or where you chose Silence.
-* **Broken files are skipped.** A file Windows cannot decode is skipped once the mod has checked it, shortly after launch, and `diagnostic.log` names it. If three songs in a row from one folder fail to play, that folder gives way to the game's music until the game restarts or the folders are listed again. An override folder gives way to its parent folder instead.
-* **Easy to turn off.** You can turn the mod off in the mod options at any time, and the game's music comes back at once.
-* **Your music files are never changed.** The mod only reads them.
-* **It stops with the game.** The music plays inside the game itself, so it stops when the game closes, even after a crash.
-
-What the mod writes where, and how it handles a lost audio device, are covered in [docs/troubleshooting.md](docs/troubleshooting.md).
+[How it works](docs/how-it-works.md) explains the rest in plain words, such as its memory use, the files it writes, and what happens when something fails.
 
 ## Updating and uninstalling
 
@@ -163,6 +156,8 @@ Fixes for common problems are in [docs/troubleshooting.md](docs/troubleshooting.
   * [Override folders](docs/override-folders.md): songs for a moment inside a situation, such as a kind of boss or the score screen, for a mission, its circumstance, a live event, or a game mode.
   * [Debug overlay](docs/debug-overlay.md): what each row of the overlay on the screen means.
   * [Troubleshooting](docs/troubleshooting.md): fixes for common problems, reporting one, and the files the mod writes.
+* For the curious:
+  * [How it works](docs/how-it-works.md): what the mod does behind the scenes, in plain words.
 * For reading `diagnostic.log`:
   * [Wwise music states and events](docs/wwise-events.md): the game's music states, how the mod silences them, and tracing a sound.
   * [Game missions and modes](docs/game-internals.md): how the game reports its missions and modes.

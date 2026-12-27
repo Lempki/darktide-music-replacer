@@ -379,6 +379,7 @@ darktide-music-replacer/
 │   ├── development.md                   # This file.
 │   ├── game-internals.md                # How the game reports its missions and modes, and the mission lines in the log.
 │   ├── game-parts.md                    # The parts of the game the mod relies on, and the steps after a game update.
+│   ├── how-it-works.md                  # What the mod does behind the scenes, in plain words, for players.
 │   ├── override-folders.md              # The optional override folders, for players.
 │   ├── settings.md                      # Every setting and its default, for players.
 │   ├── situations.md                    # When each folder plays, and what it can be set to play, for players.
