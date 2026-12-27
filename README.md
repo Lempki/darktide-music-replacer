@@ -6,72 +6,22 @@ Download it from [Nexus Mods](https://www.nexusmods.com/warhammer40kdarktide/mod
 
 ![How Music Replacer works: the game says what is happening, the mod names the situation and plays the next song from that situation's folder, and the new song crossfades in while the game's music stays silent. Each situation can be set to Custom, Vanilla, Silence, or Skip.](docs/images/how-it-works.png)
 
-## Quickstart
-
-1. Install Music Replacer like any other Darktide mod, by hand or through a mod manager such as Vortex. It needs [Darktide Mod Loader](https://www.nexusmods.com/warhammer40kdarktide/mods/19) and [DMF](https://www.nexusmods.com/warhammer40kdarktide/mods/8) 26.10.22 or newer. If you install it by hand, add a line with `MusicReplacer` to `mod_load_order.txt` in the game's `mods` folder.
-2. Start the game. The mod makes one folder per situation inside the **installed** mod folder: `...\Warhammer 40,000 DARKTIDE\mods\MusicReplacer\audio\`.
-3. Put your songs into the folders you want music for, while the game runs. The mod finds them by itself, and an amber notice in the bottom left corner says how many. Add some to `hub` while you are in the hub, and one starts playing within seconds. Most people start with `hub`, `explore`, `combat`, `horde`, and `boss`. Wherever you add no songs, the game's music plays as usual.
-
-That is all it takes. A few things to know:
-
-* The formats that work are `.mp3`, `.m4a`, `.aac`, `.wav`, `.flac`, and `.wma`. Audio in other formats, such as `.ogg` and `.opus`, is skipped, and a notice says how many files were skipped, so convert those to a supported format first. File names in any language work.
-* You can add, remove, or replace files while the game runs, and the mod picks them up by itself 3 seconds after files stop changing. To replace a song, delete its old file first, since [Windows does not let you overwrite](docs/troubleshooting.md#windows-says-a-songs-file-is-in-use) a song the mod keeps open. A song that is playing finishes, even if you remove its file, and if it was a folder's only song, it keeps looping until the music changes.
-* Put songs directly inside the folders. Folders inside them are [override folders](docs/override-folders.md), which are optional. If a situation's folder goes missing, the mod creates it again when the game starts or when you press Rescan Audio Folders.
-* Every folder and when it plays is listed under [Where your music plays](#where-your-music-plays).
-
-Everything below is optional detail.
-
-## Common setups
-
-| I want to… | Do this |
-|---|---|
-| …skip a song, or never hear it again. | Bind Next Song or Remove from Rotation under Playback Controls in the mod options. |
-| …make my songs louder or quieter. | Change Custom Music Volume in the Volume group. |
-| …keep the game's music in one situation. | Leave its folder empty, or set it to Vanilla under Music per Situation. |
-| …have no music at all in one situation. | Set it to Silence under Music per Situation. |
-| …hear boss music only once the fight starts. | Set Boss Near to Skip under Music per Situation. |
-| …give one kind of boss its own music. | Make a folder named after the boss inside `boss`, such as `boss\chaos_spawn\`. |
-
-[Common setups](docs/common-setups.md) has many more, such as music for one mission, reverb, and your own music in menus.
-
-## What it does
-
-* Plays your songs by situation: the title screen, character select, the hub, loading screens, the screens and intro before a mission, exploring, combat, hordes, bosses, events, last stands, spectating, victory, defeat, cutscenes, Mortis Trials, Expeditions, and the Meat Grinder.
-* Plays your songs in menus and at vendors too, over any situation, with a folder for each kind of menu or each vendor if you like.
-* Starts your boss music as a boss comes near, and plays it on through the fight.
-* Plays a folder's songs in a random order, each once before any song repeats, or in name order with Shuffle off.
-* Loops a folder's only song with no gap, and any song with Repeat Song on.
-* Keeps a folder's only song playing when the next situation's folder also holds only that song, instead of starting it over. After other music in between, such as a horde's, [it continues](docs/settings.md#one-song-in-several-situations) where it last stopped.
-* Crossfades when the situation changes, and fades a song out at its end.
-* Continues a song from where it stopped once its situation comes back, such as Explore after a fight.
-* Can let a song play to its end before a less urgent situation takes over.
-* Follows the game's master and music volume sliders at once, without restarting the song.
-* Lets you choose Custom, Vanilla, or Silence for each situation, or Skip one, such as Boss, so the next less urgent situation plays on.
-* Mixes the game's music into a folder's songs, or keeps it in one folder, with a Vanilla marker file, and does the same with silence through a Silence marker file.
-* Lets you give each situation its own volume, shuffle, repeat, and fade length.
-* Lets you try out any situation's songs in the Meat Grinder, or play a folder of its own there.
-* Has optional keys to skip to the next or previous song, restart or remove the song playing now, pause all music, turn Shuffle and Repeat Song on or off, and lower or raise the volume.
-* Names each new song and what each key did, and says when something went wrong, in short messages in a corner of the screen, on every screen, loading screens included.
-* Evens out the loudness of your songs, without changing your files.
-* Can play your songs through a reverb, an EQ, and an echo, or faster or slower, in all situations or only the ones you choose.
-* Can play the game's own music quieter than its music volume slider sets it.
-* Lowers the music of the situation underneath while a menu is open. Optional settings also lower your songs while someone speaks in the game's dialogue, or while another player speaks in voice chat.
-* Has a debug overlay that shows which situation the mod sees and what it plays.
-* Picks up added, removed, and replaced files while the game runs.
-
-## What it does not do
-
-* It does not change sound effects or voice lines, only the music.
-* It does not affect your squadmates. They hear their own game's music.
-* It keeps the game's music in cutscenes, unless you set Cutscene to Custom or Silence.
-* It does not download or stream anything. It plays only the files in its own audio folders.
-
 ## Requirements
 
 * [Darktide Mod Loader](https://www.nexusmods.com/warhammer40kdarktide/mods/19).
 * [Darktide Mod Framework](https://www.nexusmods.com/warhammer40kdarktide/mods/8) (DMF), version 26.10.22 or newer.
+* On a Windows "N" edition, Microsoft's free Media Feature Pack. It adds Media Foundation, which the mod needs to play your songs.
 
-Windows "N" editions leave out Media Foundation, so on one, install Microsoft's free Media Feature Pack, which adds it. Without it, the mod cannot play your songs, and the game's music plays as usual.
+## Quickstart
+
+1. Install Music Replacer like any other Darktide mod, by hand or through a mod manager such as Vortex. If you install it by hand, add a line with `MusicReplacer` to `mod_load_order.txt` in the game's `mods` folder.
+2. Start the game. The mod makes one folder per situation inside the **installed** mod folder: `...\Warhammer 40,000 DARKTIDE\mods\MusicReplacer\audio\`.
+3. Put your songs into the folders you want music for, while the game runs. The mod finds them by itself, and an amber notice in the bottom left corner says how many. Add some to `hub` while you are in the hub, and one starts playing within seconds.
+
+That is all it takes. Two things to know about the files:
+
+* The formats that work are `.mp3`, `.m4a`, `.aac`, `.wav`, `.flac`, and `.wma`. If your songs are in another format, such as `.ogg` or `.opus`, convert them to one of these first. File names in any language work.
+* To replace a song, delete its old file first, since [Windows does not let you overwrite](docs/troubleshooting.md#windows-says-a-songs-file-is-in-use) a song the mod keeps open.
 
 ## Where your music plays
 
@@ -90,15 +40,47 @@ Each folder plays in one situation, and most people start with the folders in bo
 
 [Situations](docs/situations.md) says exactly when each folder plays, and which situation takes over when several go on at once.
 
-Under Music per Situation in the mod options, you choose whether each situation plays your songs, the game's music, or silence. The more urgent mission situations can also be skipped, so the next less urgent one plays instead. [Choosing what plays](docs/situations.md#choosing-what-plays) explains the choices. The Meat Grinder is silent until you change [its own setting](docs/situations.md#meat-grinder).
+Under Music per Situation in the mod options, you choose whether each situation plays your songs, the game's music, or silence. The more urgent mission situations can also be skipped, so the next less urgent one plays instead. [Choosing what plays](docs/situations.md#choosing-what-plays) explains the choices.
 
-## Settings
+A folder can also hold [override folders](docs/override-folders.md), with music for one boss, mission, circumstance, vendor, or live event. For example, songs in `boss\chaos_spawn\` play while a Chaos Spawn is the boss. `folder-names.txt` in your `audio` folder lists every name they can have.
 
-The settings are in the in-game mod options under Music Replacer, in twelve groups: Your Songs, Playback, Playback Controls, Volume, Effects, Music per Situation, Combat Music, Horde Music, Boss Music, Event Music, On-Screen Messages, and Debug. Every setting and its default is explained in [docs/settings.md](docs/settings.md).
+## Common setups
 
-## Override folders
+| I want to… | Do this |
+|---|---|
+| …skip a song, or never hear it again. | Bind Next Song or Remove from Rotation under Playback Controls in the mod options. |
+| …make my songs louder or quieter. | Change Custom Music Volume in the Volume group. |
+| …keep the game's music in one situation. | Leave its folder empty, or set it to Vanilla under Music per Situation. |
+| …have no music at all in one situation. | Set it to Silence under Music per Situation. |
+| …hear boss music only once the fight starts. | Set Boss Near to Skip under Music per Situation. |
+| …give one kind of boss its own music. | Make a folder named after the boss inside `boss`, such as `boss\chaos_spawn\`. |
 
-Override folders are optional and for advanced use. A folder can hold folders of its own, which play for a moment inside its situation, such as a kind of boss or the score screen, for a mission, its circumstance, a live event, or a game mode. They are explained in [docs/override-folders.md](docs/override-folders.md), and `folder-names.txt` in your `audio` folder lists every name they can have.
+[Common setups](docs/common-setups.md) has many more, such as music for one mission, reverb, and your own music in menus.
+
+## What it does
+
+* Crossfades when the situation changes, and continues a song from where it stopped once its situation comes back.
+* Plays a folder's songs in a random order, each once before any repeats, or in name order.
+* Gives each situation its own volume, shuffle, repeat, and fade length if you like.
+* Has optional keys to skip, restart, or remove a song, pause all music, and change the volume.
+* Shows each new song's name in a corner of the screen.
+* Evens out the loudness of your songs, without changing your files.
+* Can add reverb, an EQ, and an echo to your songs, or play them faster or slower.
+* Can lower your songs in menus, and while someone speaks in the game's dialogue or in voice chat.
+* Follows the game's master and music volume sliders.
+
+It changes only the music, not sound effects or voice lines, and only for you, not for your squadmates. It plays only the files in its own audio folders, and downloads or streams nothing.
+
+[Settings](docs/settings.md) explains every setting and its default.
+
+## Good to know
+
+Four defaults are worth knowing before you play. To change one, open Music per Situation in the mod options. The first three are in its Situation dropdown:
+
+* **Boss music starts before the fight,** once a boss is within 80 m. To start it when the boss's HP bar shows, set Boss Near to Skip.
+* **Cutscenes play the game's music,** even with songs in `cutscene`. To hear your songs, set Cutscene to Custom.
+* **Spectating has no music of its own,** even with songs in `spectating`. The music follows the character you watch instead. To hear your songs, set Spectating to Custom.
+* **The Meat Grinder is silent.** Its own setting, [Meat Grinder Music](docs/situations.md#meat-grinder), is above the dropdown. Meat Grinder Folder plays your songs from `meat_grinder`, and One Situation lets you try out the songs of any situation.
 
 ## Share your setup
 
@@ -119,22 +101,36 @@ The mod reads what the game tells its sound engine about the moment, and plays y
 
 ## Updating and uninstalling
 
-Your songs survive updates, even through Vortex, since the mod archive holds only the empty audio folders, never songs, and Vortex only removes files it deployed itself. To update by hand, extract the new version over the old mod folder instead of deleting it first.
+Your songs survive updates, even through Vortex. To update by hand, extract the new version over the old mod folder instead of deleting it first. If you rename the mod folder, move your `audio` folder across by hand.
 
-* Deleting only the `scripts` folder first is fine, and removes any script an older version left behind, such as the scripts of 1.3.0 and earlier, which sat in one folder before 1.4.0 moved them into folders by area. A script left behind is never loaded and does no harm.
-* Renaming the mod folder leaves your songs behind, so move `audio\` across by hand if that ever happens.
-
-Uninstalling the mod leaves its logs in `%APPDATA%\Fatshark\Darktide\MusicReplacer\` behind. Delete that folder by hand if you want them gone. Check `mods\MusicReplacer\audio\` in the game folder too, since your songs were never part of the mod archive.
+Uninstalling leaves your songs and the mod's logs behind. If you want them gone, delete `mods\MusicReplacer\audio\` in the game folder and `%APPDATA%\Fatshark\Darktide\MusicReplacer\`.
 
 ## Compatibility
 
 * One player reports [Audio Replacer](https://www.nexusmods.com/warhammer40kdarktide/mods/499), which replaces sound effects, working alongside Music Replacer. Running Music Replacer alongside other music mods has not been tested.
-* One player reports the mod working on Linux, on EndeavourOS with Steam and Proton Hotfix. There, MP3 and WAV files play, FLAC files do not, and symbolic links in the audio folders work like the files they point to. If your FLAC songs do not play on Linux, convert them to MP3 or WAV. On Linux, the game runs through Proton, which brings its own stand-ins for the Windows audio decoder and audio engine the mod uses. If the mod cannot start them, the game's music plays as usual. The mod has not been tested on Steam Deck.
-* The mod writes `diagnostic.log` to your `%APPDATA%` folder, and finds it through Windows' "Language for non-Unicode programs" setting. If your Windows username has letters outside that language, such as Japanese letters on an English Windows, the log cannot be written. Your music still plays, and `loudness.txt`, `removed.txt`, `settings.txt`, and `folder-names.txt` still work, since they live in the `audio` folder.
+* One player reports the mod working [on Linux](docs/troubleshooting.md#your-songs-do-not-play-on-linux) through Proton, with MP3 and WAV files but not FLAC. The mod has not been tested on Steam Deck.
 
 ## Troubleshooting
 
-Fixes for common problems are in [docs/troubleshooting.md](docs/troubleshooting.md). The mod writes every error and notice to `diagnostic.log` in `%APPDATA%\Fatshark\Darktide\MusicReplacer\`, with the details its on-screen message leaves out, also while that kind of message is turned off. To report a problem, open an [issue](https://github.com/Lempki/darktide-music-replacer/issues) and attach the two log files that [Reporting a problem](docs/troubleshooting.md#reporting-a-problem) names.
+Turn on Debug Overlay in the mod options to see which situation the mod sees and what it plays, which explains most surprises. [Troubleshooting](docs/troubleshooting.md) has fixes for common problems, and [Reporting a problem](docs/troubleshooting.md#reporting-a-problem) says which log files to attach to an [issue](https://github.com/Lempki/darktide-music-replacer/issues).
+
+## More documentation
+
+For players:
+
+* [Situations](docs/situations.md): when each folder plays, and what you can set it to play.
+* [Common setups](docs/common-setups.md): what to change to get the music you want.
+* [Settings](docs/settings.md): every setting and its default.
+* [Override folders](docs/override-folders.md): music for one boss, mission, vendor, or other moment.
+* [Debug overlay](docs/debug-overlay.md): what each row of the overlay on the screen means.
+* [Troubleshooting](docs/troubleshooting.md): fixes for common problems, reporting one, and the files the mod writes.
+
+For the curious, [How it works](docs/how-it-works.md) says in plain words what the mod does behind the scenes. It also leads to the technical pages, which are for reading `diagnostic.log` or working on the mod:
+
+* [Development](docs/development.md): building, testing, how playback works, the project structure, and the roadmap.
+* [Wwise music states and events](docs/wwise-events.md): the game's music states, how the mod silences them, and tracing a sound.
+* [Game missions and modes](docs/game-internals.md): how the game reports its missions and modes.
+* [Game parts](docs/game-parts.md): every part of the game that the mod relies on, and the steps after a game update.
 
 ## Contributing
 
@@ -146,21 +142,3 @@ Fixes for common problems are in [docs/troubleshooting.md](docs/troubleshooting.
 * [Darktide Mod Loader](https://www.nexusmods.com/warhammer40kdarktide/mods/19) and [Darktide Mod Framework](https://www.nexusmods.com/warhammer40kdarktide/mods/8), which this mod builds on.
 * [Audio Plugin](https://www.nexusmods.com/warhammer40kdarktide/mods/196) and [Darktide Local Server](https://www.nexusmods.com/warhammer40kdarktide/mods/211), which early versions of this mod played their music through.
 * [Simple Audio](https://www.nexusmods.com/warhammer40kdarktide/mods/929) and [Darktide DJ - Music Picker and Shuffler](https://www.nexusmods.com/warhammer40kdarktide/mods/1118), whose takes on custom and situational music inspired this mod.
-
-## More documentation
-
-* For players:
-  * [Situations](docs/situations.md): when each folder plays, and what you can set it to play.
-  * [Common setups](docs/common-setups.md): what to change to get the music you want.
-  * [Settings](docs/settings.md): every setting and its default.
-  * [Override folders](docs/override-folders.md): songs for a moment inside a situation, such as a kind of boss or the score screen, for a mission, its circumstance, a live event, or a game mode.
-  * [Debug overlay](docs/debug-overlay.md): what each row of the overlay on the screen means.
-  * [Troubleshooting](docs/troubleshooting.md): fixes for common problems, reporting one, and the files the mod writes.
-* For the curious:
-  * [How it works](docs/how-it-works.md): what the mod does behind the scenes, in plain words.
-* For reading `diagnostic.log`:
-  * [Wwise music states and events](docs/wwise-events.md): the game's music states, how the mod silences them, and tracing a sound.
-  * [Game missions and modes](docs/game-internals.md): how the game reports its missions and modes.
-* For developers:
-  * [Development](docs/development.md): building, testing, how playback works, the project structure, and the roadmap.
-  * [Game parts](docs/game-parts.md): every part of the game that the mod relies on, and the steps after a game update.

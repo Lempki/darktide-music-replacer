@@ -28,7 +28,9 @@ Every setting is also kept in `settings.txt` in the `audio` folder, so a copy of
 
 ### Rescan Audio Folders
 
-The mod notices added, removed, and replaced files by itself, and lists the folders again 3 seconds after files stop changing. Press the button in these cases:
+The mod notices added, removed, and replaced files by itself, and lists the folders again 3 seconds after files stop changing. A song that is playing finishes, even if you remove its file. If it was its folder's only song, it keeps looping until the music changes.
+
+Press the button in these cases:
 
 * Your songs are on a drive where Windows cannot report changes, such as some network drives.
 * A song would not play, and you want the mod to try it again.

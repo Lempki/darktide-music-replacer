@@ -13,6 +13,7 @@ Find your problem in this list. If it is not here, or the fix does not help, see
   * [Cutscenes play the game's music](#cutscenes-play-the-games-music).
   * [Songs in `spectating` do not play](#songs-in-spectating-do-not-play).
   * [Your music stops after you unplug your headset](#your-music-stops-after-you-unplug-your-headset).
+  * [Your songs do not play on Linux](#your-songs-do-not-play-on-linux).
 * Music at the wrong time:
   * [The same song plays every time](#the-same-song-plays-every-time).
   * [Boss music starts before the boss shows up](#boss-music-starts-before-the-boss-shows-up).
@@ -110,6 +111,14 @@ Set Spectating to Custom under Music per Situation. It is set to Skip by default
 
 The second step is for when the mod has given up. If an audio device is lost in a way Windows cannot recover from by itself, the mod restarts its audio and continues the song where it was. If it still fails after three restarts in a row, the mod gives up and the game's music plays.
 
+### Your songs do not play on Linux
+
+If only your FLAC songs do not play, convert them to MP3 or WAV.
+
+On Linux, the game runs through Proton, which brings its own stand-ins for the Windows audio decoder and audio engine the mod uses. If the mod cannot start them, the game's music plays as usual.
+
+One player reports the mod working on EndeavourOS with Steam and Proton Hotfix. There, MP3 and WAV files play, FLAC files do not, and symbolic links in the audio folders work like the files they point to. The mod has not been tested on Steam Deck.
+
 ## Music at the wrong time
 
 ### The same song plays every time
@@ -145,7 +154,9 @@ The mod could not start Windows' audio decoder or audio engine, so the game's mu
 
 ### "diagnostic.log could not be opened"
 
-Your music still plays, and only this launch is not logged. The mod could not write `diagnostic.log` in `%APPDATA%\Fatshark\Darktide\MusicReplacer\`, and the reason is in the game's console log, the newest file in `%APPDATA%\Fatshark\Darktide\console_logs\`. One cause is a Windows username with letters outside the language that Windows uses for older programs, as [Compatibility](../README.md#compatibility) explains.
+Your music still plays, and only this launch is not logged. The mod could not write `diagnostic.log` in `%APPDATA%\Fatshark\Darktide\MusicReplacer\`, and the reason is in the game's console log, the newest file in `%APPDATA%\Fatshark\Darktide\console_logs\`.
+
+One cause is a Windows username with letters outside the language set in Windows as "Language for non-Unicode programs", such as Japanese letters on an English Windows. The mod finds the `%APPDATA%` folder through that setting. The mod's other files still work, since they are in the `audio` folder.
 
 ### "settings.txt could not be written"
 
