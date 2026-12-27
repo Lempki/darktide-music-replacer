@@ -191,7 +191,7 @@ Open an [issue](https://github.com/Lempki/darktide-music-replacer/issues) on Git
 
 `diagnostic.log` covers the current or last game session. If the problem happened in the session before that, attach `diagnostic-prev.log` from the same folder instead. A bug report on the mod's Nexus Mods page works too, but its form takes no files, so share them through a link instead.
 
-The mod always logs the important events: which music plays and why, any file it could not play, and every error and notice, with the details its on-screen message leaves out. If you are asked for more detail, turn on [Detailed Logging](settings.md#detailed-logging) in the Debug group of the mod options, and play until the problem happens again. [wwise-events.md](wwise-events.md) and [game-internals.md](game-internals.md) explain what the detailed lines mean.
+The mod always logs the important events: which music plays and why, any file it could not play, and every error and notice, with the details its on-screen message leaves out. If you are asked for more detail, turn on [Detailed Logging](settings.md#detailed-logging) in the Debug group of the mod options, and play until the problem happens again. [wwise-states-and-events.md](wwise-states-and-events.md) and [missions-and-modes.md](missions-and-modes.md) explain what the detailed lines mean.
 
 ## Files the mod writes
 

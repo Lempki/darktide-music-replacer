@@ -1,4 +1,4 @@
-# Wwise music states and events
+# Wwise states and events
 
 This page explains how Darktide's music reaches the player through Wwise, how Music Replacer follows, silences, and lowers it, and how to find out where a sound comes from. It describes Darktide 1.14.3, and is a reference for reading `diagnostic.log`.
 
@@ -13,7 +13,7 @@ In the log, each [situation](situations.md) is a context, named after its audio 
 * [How the mod sets its volume](#how-the-mod-sets-its-volume) explains Vanilla Music Volume.
 * [Log lines](#log-lines) explains the lines of `diagnostic.log` about all of these.
 
-Which mission or game mode is running is covered in [game-internals.md](game-internals.md).
+Which mission or game mode is running is covered in [missions-and-modes.md](missions-and-modes.md).
 
 ## Tracing a sound
 
@@ -70,7 +70,7 @@ Joining a mission in progress goes from `loading` to `mission_briefing` and then
 
 ### `music_zone`
 
-The hub or the mission's area. [game-internals.md](game-internals.md#zones) names the areas, and the zone of each mission.
+The hub or the mission's area. [missions-and-modes.md](missions-and-modes.md#zones) names the areas, and the zone of each mission.
 
 | Value | When the game sets it |
 |---|---|
@@ -119,7 +119,7 @@ The `expeditions_intensity` group always holds the same value as `music_combat`,
 
 ### `music_objective`
 
-The last stand and the mission's events. Each objective of a mission can name a value. With several objectives active, the one with the highest priority counts. The missions are named by their codes, which [game-internals.md](game-internals.md#missions) lists with their in-game names.
+The last stand and the mission's events. Each objective of a mission can name a value. With several objectives active, the one with the highest priority counts. The missions are named by their codes, which [missions-and-modes.md](missions-and-modes.md#missions) lists with their in-game names.
 
 | Value | When the game sets it |
 |---|---|
@@ -285,7 +285,7 @@ The groups about the mission and its events do this:
 * `music_objective` carries the last stand and the events. The [Event Music Hold](settings.md#event-music-hold) bridges the seconds that some events spend at `None` between their stages.
 * `event_category` tells mid events from end events, for the settings that choose [which events play Event](settings.md#which-events-play-event).
 * `event_intensity` names override folders and picks Event's effects.
-* `circumstance` is only logged. The mod takes the same name for the override folders from the game's mechanism data, which has it before the level loads, as [game-internals.md](game-internals.md#game-modes-and-early-mission-names) explains.
+* `circumstance` is only logged. The mod takes the same name for the override folders from the game's mechanism data, which has it before the level loads, as [missions-and-modes.md](missions-and-modes.md#game-modes-and-early-mission-names) explains.
 
 ### Menus
 
@@ -295,7 +295,7 @@ The mod counts the score screen and a cutscene video as no menu. It names Menu's
 
 ### On the way into a mission
 
-* From `mission_ready` on, the mod names the upcoming mission for the override folders, as [game-internals.md](game-internals.md#game-modes-and-early-mission-names) explains.
+* From `mission_ready` on, the mod names the upcoming mission for the override folders, as [missions-and-modes.md](missions-and-modes.md#game-modes-and-early-mission-names) explains.
 * When `mission` lasts 5 seconds after `mission_ready`, the matchmaking ended without a mission, and the mod stops naming one.
 * Joining a mission in progress plays the Loading music, then the Mission Briefing music, and then the mission's situations, with no Mission Preparation and no Mission Intro.
 
@@ -383,7 +383,7 @@ Wwise takes a new value on its next update. The mod stops none of the game's mus
 
 ## Log lines
 
-These lines show up in `diagnostic.log` with Detailed Logging on. Where a table has an Always logged column, the lines marked Yes show up with it off too. [game-internals.md](game-internals.md) explains the other lines about missions and zones.
+These lines show up in `diagnostic.log` with Detailed Logging on. Where a table has an Always logged column, the lines marked Yes show up with it off too. [missions-and-modes.md](missions-and-modes.md) explains the other lines about missions and zones.
 
 No line names another player. In the lines about fights, hordes, and bosses, `you` is the player the camera follows, and distances are to that player. So while you spectate, it is the teammate you watch.
 

@@ -128,8 +128,8 @@ For players:
 For the curious, [How it works](docs/how-it-works.md) says in plain words what the mod does behind the scenes. It also leads to the technical pages, which are for reading `diagnostic.log` or working on the mod:
 
 * [Development](docs/development.md): building, testing, how playback works, the project structure, and the roadmap.
-* [Wwise music states and events](docs/wwise-events.md): the game's music states, how the mod silences them, and tracing a sound.
-* [Game missions and modes](docs/game-internals.md): how the game reports its missions and modes.
+* [Wwise states and events](docs/wwise-states-and-events.md): the game's music states, how the mod silences them, and tracing a sound.
+* [Missions and modes](docs/missions-and-modes.md): how the game reports its missions and modes.
 * [Game parts](docs/game-parts.md): every part of the game that the mod relies on, and the steps after a game update.
 
 ## Contributing

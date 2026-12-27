@@ -1,4 +1,4 @@
-# The game parts the mod relies on
+# Game parts
 
 The mod hooks, calls, and reads the game's own code, which a game update can change. This list names every such part, with the file that holds it. For example, the game sends the event `boss_encounter_start` in `boss_extension.lua`. An update that renames it keeps Boss from playing, and nothing reports it, so its row says Nothing under Noticed by.
 
@@ -271,9 +271,9 @@ The mod knows what each of these values means, so a new one needs a change to th
 
 | Game file | What the mod uses | Kept in | Noticed by | What a new one does |
 |---|---|---|---|---|
-| `settings/wwise_game_sync/wwise_game_sync_settings.lua` | `None`, `title`, `main_menu`, `character_creation`, `loading`, `mission_loading`, `mission_briefing`, `mission_intro`, `mission`, `mission_board`, `mission_ready`, `loadout`, `loadout_ready`, `cinematic`, `victory`, `defeat`, `game_score_win`, `game_score_lose`, `credits` | `KNOWN_GAME_STATES` in `context.lua`, and the lists above it | Log | It names no situation, as [Unknown values](wwise-events.md#unknown-values) explains. |
+| `settings/wwise_game_sync/wwise_game_sync_settings.lua` | `None`, `title`, `main_menu`, `character_creation`, `loading`, `mission_loading`, `mission_briefing`, `mission_intro`, `mission`, `mission_board`, `mission_ready`, `loadout`, `loadout_ready`, `cinematic`, `victory`, `defeat`, `game_score_win`, `game_score_lose`, `credits` | `KNOWN_GAME_STATES` in `context.lua`, and the lists above it | Log | It names no situation, as [Unknown values](wwise-states-and-events.md#unknown-values) explains. |
 | `settings/cinematic_scene/templates/` | `cinematic`, `cinematic_pot` | `CUTSCENE_GAME_STATES` in `context.lua` | Log | The same, so Cutscene does not play. |
-| `settings/wwise_game_sync/wwise_game_sync_settings.lua` | `normal`, `horde_low`, `horde_high`, `boss`, `no_combat`, `low_combat`, `med_combat`, `high_combat`, `safe_room`, `extraction` | `KNOWN_COMBAT_STATES` in `context.lua` | Log | The game's music plays in place of the lower situations, as [Unknown values](wwise-events.md#unknown-values) explains. |
+| `settings/wwise_game_sync/wwise_game_sync_settings.lua` | `normal`, `horde_low`, `horde_high`, `boss`, `no_combat`, `low_combat`, `med_combat`, `high_combat`, `safe_room`, `extraction` | `KNOWN_COMBAT_STATES` in `context.lua` | Log | The game's music plays in place of the lower situations, as [Unknown values](wwise-states-and-events.md#unknown-values) explains. |
 | `settings/wwise_game_sync/wwise_game_sync_settings.lua` | `last_man_standing`, `escape_event` | `LAST_MAN_STANDING` and `event_kind_plays` in `context.lua` | Nothing | It plays Event, as every other value of the group does. |
 | `settings/wwise_game_sync/wwise_game_sync_settings.lua` | `hub` | `resolve` in `context.lua` | Nothing | A new zone counts as an ordinary mission. |
 | `extension_systems/mission_objective/utilities/mission_objective_base.lua` | `end_event` | `event_is_end` in `context.lua` | Nothing | An event of any other category counts as a mid event. |

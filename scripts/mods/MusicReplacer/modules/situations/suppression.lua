@@ -1,6 +1,6 @@
 -- Silences the game's music while a custom track plays.
 -- The game's music comes from Wwise state groups and from Wwise events, and each source has its own lever below.
--- See docs/wwise-events.md for what each lever silences.
+-- See docs/wwise-states-and-events.md for what each lever silences.
 -- It knows nothing about audio files or playback, only which of the game's sources to silence for a context.
 
 local Suppression = {}

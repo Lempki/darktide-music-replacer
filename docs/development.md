@@ -1,6 +1,6 @@
 # Development
 
-How to build, test, and work on Music Replacer. How the game's music works is covered in [wwise-events.md](wwise-events.md), and how the game reports its missions and modes in [game-internals.md](game-internals.md). Every part of the game that the mod relies on is listed in [game-parts.md](game-parts.md).
+How to build, test, and work on Music Replacer. How the game's music works is covered in [wwise-states-and-events.md](wwise-states-and-events.md), and how the game reports its missions and modes in [missions-and-modes.md](missions-and-modes.md). Every part of the game that the mod relies on is listed in [game-parts.md](game-parts.md).
 
 * [Building and testing](#building-and-testing) has the commands, and what they need.
 * [Deploying](#deploying) copies a build straight into the game.
@@ -269,7 +269,7 @@ The player gets one message per launch, however many parts are gone, and the mod
 * A new level system that the mod reads goes into the list at the top of `game_check.lua`.
 * The check does not see a function whose parameters changed, a renamed field, or an event the game no longer sends, such as `boss_encounter_start`.
 * It does not cover the engine's functions for units, positions, and the network session, such as `Unit.alive`.
-* A `music_game_state` or `music_combat` value the mod does not know is only logged, as [Unknown values](wwise-events.md#unknown-values) explains.
+* A `music_game_state` or `music_combat` value the mod does not know is only logged, as [Unknown values](wwise-states-and-events.md#unknown-values) explains.
 
 | Missing engine function | What the player hears |
 |---|---|
@@ -377,14 +377,14 @@ darktide-music-replacer/
 │   ├── common-setups.md                 # What to change to get the music you want, for players.
 │   ├── debug-overlay.md                 # What each row of the debug overlay means, for players.
 │   ├── development.md                   # This file.
-│   ├── game-internals.md                # How the game reports its missions and modes, and the mission lines in the log.
 │   ├── game-parts.md                    # The parts of the game the mod relies on, and the steps after a game update.
 │   ├── how-it-works.md                  # What the mod does behind the scenes, in plain words, for players.
+│   ├── missions-and-modes.md            # How the game reports its missions and modes, and the mission lines in the log.
 │   ├── override-folders.md              # The optional override folders, for players.
 │   ├── settings.md                      # Every setting and its default, for players.
 │   ├── situations.md                    # When each folder plays, and what it can be set to play, for players.
 │   ├── troubleshooting.md               # Common problems and their fixes, reporting one, and the files the mod writes, for players.
-│   └── wwise-events.md                  # The game's music states and events, how the mod silences them, and tracing a sound.
+│   └── wwise-states-and-events.md       # The game's music states and events, how the mod silences them, and tracing a sound.
 ├── tests/
 │   ├── run.lua                          # Minimal spec runner, needs only LuaJIT.
 │   ├── helpers/

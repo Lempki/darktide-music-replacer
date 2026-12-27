@@ -5,7 +5,7 @@ local EventProbe = {}
 
 -- Events whose names contain any of these are left out of the log, since they fire too often.
 -- Music events are still logged if they ever appear under any of these.
--- See docs/wwise-events.md for what each folder held and why it is left out.
+-- See docs/wwise-states-and-events.md for what each folder held and why it is left out.
 local NOISE_PATTERNS = {
 	"events/minions/",
 	"events/weapon/",

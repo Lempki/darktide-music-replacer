@@ -1,6 +1,6 @@
-# Game missions and modes
+# Missions and modes
 
-How Darktide reports which mission or game mode is running, as Music Replacer sees it. It is a reference for reading `diagnostic.log`, next to [wwise-events.md](wwise-events.md), which covers the music states and events.
+How Darktide reports which mission or game mode is running, as Music Replacer sees it. It is a reference for reading `diagnostic.log`, next to [wwise-states-and-events.md](wwise-states-and-events.md), which covers the music states and events.
 
 In the log, each [situation](situations.md) is a context, named after its audio folder, such as `explore` or `event`.
 
@@ -28,7 +28,7 @@ These lines are always logged, so every bug report says which mission it came fr
 
 `music_zone` names the area a mission takes place in.
 
-An asterisk (\*) after a value means that the game sets it but leaves it out of its own list of values, as in the tables of [wwise-events.md](wwise-events.md#the-games-state-groups).
+An asterisk (\*) after a value means that the game sets it but leaves it out of its own list of values, as in the tables of [wwise-states-and-events.md](wwise-states-and-events.md#the-games-state-groups).
 
 | `music_zone` | Area |
 |---|---|

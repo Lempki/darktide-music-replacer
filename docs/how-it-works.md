@@ -81,7 +81,7 @@ You can turn the mod off in the mod options at any time, and the game's music co
 
 These pages are technical, and written for reading the log or working on the mod:
 
-* [Wwise music states and events](wwise-events.md): the game's reports about its music, and how the mod silences each kind.
-* [Game missions and modes](game-internals.md): how the game reports its missions and modes.
+* [Wwise states and events](wwise-states-and-events.md): the game's reports about its music, and how the mod silences each kind.
+* [Missions and modes](missions-and-modes.md): how the game reports its missions and modes.
 * [Development](development.md): how playback works in detail, building, and testing.
 * [Game parts](game-parts.md): every part of the game that the mod relies on.

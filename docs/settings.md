@@ -733,7 +733,7 @@ The important events are always logged, which is enough for most bug reports. Tu
 * When you spectate, and whom the camera shows.
 * When each boss appears, picks or loses a target, and is gone.
 
-[wwise-events.md](wwise-events.md) explains these lines.
+[wwise-states-and-events.md](wwise-states-and-events.md) explains these lines.
 
 ### The overlay's settings
 
