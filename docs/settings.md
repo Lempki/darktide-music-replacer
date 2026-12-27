@@ -41,9 +41,7 @@ The button first applies `settings.txt` to the mod options. Then it lists the au
 
 ### Restore All Removed Songs
 
-The button brings back every song that [Remove from Rotation](#remove-from-rotation) took out, and a message says how many came back. A situation left with no songs plays them again at once.
-
-To bring back only one situation's songs, use that situation's own [Restore Removed Songs](#music-per-situation).
+The button brings back every song that [Remove from Rotation](#remove-from-rotation) took out, and a message says how many came back. A situation left with no songs plays them again at once. To bring back only one situation's songs, use that situation's own [Restore Removed Songs](#music-per-situation).
 
 ## Playback
 
@@ -61,11 +59,14 @@ Each situation in [Music per Situation](#music-per-situation) can have a Shuffle
 
 ### Shuffle
 
-With Shuffle on, each folder plays its songs in a random order, each once before any song repeats. A new round never starts with the song that ended the last one. A folder's round lasts until the game closes, so a short visit to a situation does not start it over.
+| Shuffle | The order of a folder's songs |
+|---|---|
+| On | Random, and each song plays once before any repeats. |
+| Off | By name, as File Explorer sorts them, with `2.mp3` before `10.mp3`. After the last one, it starts over. |
 
-With Shuffle off, each folder plays in the order File Explorer sorts it by name, where `2.mp3` comes before `10.mp3`, and starts over after its last song. A folder continues after the song it played last.
-
-A change takes effect at the next song. Turning Shuffle on also starts [Previous Song](#previous-song) with no earlier songs, as a new situation does.
+* With Shuffle on, a new round never starts with the song that ended the last one. A folder's round lasts until the game closes, so a short visit to a situation does not start it over.
+* With Shuffle off, a folder continues after the song it played last.
+* A change takes effect at the next song. Turning Shuffle on also starts [Previous Song](#previous-song) with no earlier songs, as a new situation does.
 
 ### Repeat Song
 
@@ -98,13 +99,12 @@ How long a song is kept depends on its situation:
 | Any situation that Menu interrupts | Once the menu closes. |
 | Any other situation's folders | When the music switches back to that folder before another situation comes. |
 
-More urgent music is, for example, a boss during a horde or a last stand during an event. A new horde, boss fight, or event gets a new pick.
+Good to know about songs that continue:
 
-Each [override folder](override-folders.md) keeps its own song by the same rules, whichever of the situation's folders play in between. So `menu` continues its song after a vendor with a folder of its own, and each stage of an Operation continues its own.
-
-Every mission and hub visit starts with fresh songs, and a new song is picked once one ends on its own.
-
-A song that stopped in its last 10 seconds is not continued, unless it loops. A looping song starts over from its beginning instead when less than a second of it would be left after its fade-in.
+* More urgent music is, for example, a boss during a horde or a last stand during an event. A new horde, boss fight, or event gets a new pick.
+* Each [override folder](override-folders.md) keeps its own song by the same rules, whichever of the situation's folders play in between. So `menu` continues its song after a vendor with a folder of its own, and each stage of an Operation continues its own.
+* Every mission and hub visit starts with fresh songs, and a new song is picked once one ends on its own.
+* A song that stopped in its last 10 seconds is not continued, unless it loops. A looping song starts over from its beginning instead when less than a second of it would be left after its fade-in.
 
 #### One song in several situations
 
@@ -125,8 +125,8 @@ The mod keeps a song open for as long as it can continue, so it continues exactl
 | `.mp3`, `.flac`, `.wav`, and `.wma` | About 2 MB |
 | `.m4a` | 2 to 4 MB |
 | `.aac` | About 7 MB |
-| `.flac` with a cover image over 4 MB, or `.aac` with one over 2 KB | The same, plus about twice the song's size without the cover |
 
+* A `.flac` song with a cover image over 4 MB inside, or an `.aac` song with one over 2 KB, uses more, since the mod holds the whole song in memory. That adds about twice the song's size, not counting the cover. For example, a 30 MB `.flac` song uses about 62 MB, its usual 2 MB and 60 MB on top.
 * The memory is freed once the song can no longer continue, at the latest at the next loading screen.
 * Every folder whose song can continue adds one, such as each folder in `menu` whose menu you opened.
 * At most 12 songs wait at once. Beyond that, the mod closes the one that has waited longest, and opens it again if it continues. Some songs then continue seconds away from where they stopped.
@@ -223,11 +223,12 @@ The debug overlay's tag shows what the situation is set to and the pause, such a
 
 ### Remove from Rotation
 
-The first press asks, and a second press removes the song and moves on to another one, except during a [pause](#pause--resume). The second press counts while the question shows, through its fade in, the Message Duration, and the Message Fade Out. The same time counts with For Key Presses off, when no question shows. Both messages name the song and where it plays, such as `Hub`, or `Boss (chaos_spawn)` for an override folder.
+The first press asks, and a second press removes the song and moves on to another one, except during a [pause](#pause--resume). Both messages name the song and where it plays, such as `Hub`, or `Boss (chaos_spawn)` for an override folder.
 
-The file stays where it is, and a copy of the song in another folder still plays there. After a folder's last song, the situation plays as if the folder were empty.
-
-The removed songs are listed in `removed.txt`, see [Files the mod writes](troubleshooting.md#files-the-mod-writes). [Restore All Removed Songs](#restore-all-removed-songs) puts them back.
+* The second press counts while the question shows, through its fade in, the Message Duration, and the Message Fade Out. The same time counts with For Key Presses off, when no question shows.
+* The file stays where it is, and a copy of the song in another folder still plays there.
+* After a folder's last song, the situation plays as if the folder were empty.
+* The removed songs are listed in `removed.txt`, see [Files the mod writes](troubleshooting.md#files-the-mod-writes). [Restore All Removed Songs](#restore-all-removed-songs) puts them back.
 
 ### Toggle Shuffle and Toggle Repeat Song
 
@@ -237,11 +238,11 @@ The message says whether it is now on or off. It names the situation when the ke
 
 ### Key Fade Length
 
-The Key Fade Length goes from 0 to 10 seconds, and 0 switches at once. It also sets the fades when a key pauses or resumes the song. The game's music fades out and in over half a second for a pause.
+The Key Fade Length goes from 0 to 10 seconds, and 0 switches at once. It also sets the fades when a key pauses or resumes the song. These fades differ:
 
-[Fade Length](#fade-length) still sets the fades when the situation changes and when a song ends by itself. Next Song changes the situation too when it ends a wait of [Let Songs Finish](#let-songs-finish), so the Fade Length applies there.
-
-A key that starts the song playing now over, as Restart Song does, jumps to its start in a tenth of a second, so two copies of the song never play over each other. While the song is paused, it fades in from its start over the Key Fade Length instead.
+* The game's music fades out and in over half a second for a pause.
+* A key that starts the song playing now over, as Restart Song does, jumps to its start in a tenth of a second, so two copies of the song never play over each other. While the song is paused, it fades in from its start over the Key Fade Length instead.
+* [Fade Length](#fade-length) still sets the fades when the situation changes and when a song ends by itself. Next Song changes the situation too when it ends a wait of [Let Songs Finish](#let-songs-finish), so the Fade Length applies there.
 
 ## Volume
 
@@ -268,9 +269,7 @@ This comes on top of the game's master and music volume sliders. At 100%, your s
 
 ### Vanilla Music Volume
 
-This is a share of the game's music volume slider. At 100%, the game's music plays as loud as the slider sets it, and at 0% it is silent. Your songs are not affected.
-
-A change applies at once, and so does a change of the slider. Turning the mod off puts the game's music back at the level its slider sets.
+This is a share of the game's music volume slider. At 100%, the game's music plays as loud as the slider sets it, and at 0% it is silent. Your songs are not affected. A change applies at once, and so does a change of the slider. Turning the mod off puts the game's music back at the level its slider sets.
 
 It applies whenever the game's music plays while the mod is on:
 
@@ -295,9 +294,7 @@ The short waits keep the music from rising while you move between menus, or in t
 
 ### Lower for Menus
 
-The Menu situation's own songs play at full volume.
-
-The menus are the ones the game reports to its audio, which are those that [Menus](override-folders.md#menus) lists, such as the Esc menu and its settings, the Operative Menu, the Mission Terminal, the vendors, and the Commodore's Vestures. The score screen after a mission and cutscene videos, such as the debriefings, count as no menu.
+The Menu situation's own songs play at full volume. The menus are the ones the game reports to its audio, which are those that [Menus](override-folders.md#menus) lists, such as the Esc menu and its settings, the Operative Menu, the Mission Terminal, the vendors, and the Commodore's Vestures. The score screen after a mission and cutscene videos, such as the debriefings, count as no menu.
 
 ### Lower for Dialogue
 
@@ -317,9 +314,7 @@ These leave the music as it is:
 
 ### Lower for Voice Chat
 
-Your own voice and players you have muted leave the music as it is.
-
-Voice Chat Hold shows while Lower for Voice Chat is on. Set it to 0 to raise your songs as soon as the game stops showing the players as speaking, which is a moment after their last word.
+Your own voice and players you have muted leave the music as it is. Voice Chat Hold shows while Lower for Voice Chat is on. Set it to 0 to raise your songs as soon as the game stops showing the players as speaking, which is a moment after their last word.
 
 ## Effects
 
@@ -453,9 +448,7 @@ Meat Grinder Situation shows while One Situation is chosen. The settings of the 
 
 ## Combat Music
 
-Combat starts once enough enemies near you are after your team, which is 3 within 30 m by default. It stops once no enemy that near is after your team and the [Combat Music Hold](#combat-music-hold) has passed.
-
-An enemy is after your team once it has picked one of you as its target. An enemy far away that targets you leaves the music as it is, and so does a fight your teammates have farther away than Combat Distance.
+Combat starts once enough enemies near you are after your team, which is 3 within 30 m by default. It stops once no enemy that near is after your team and the [Combat Music Hold](#combat-music-hold) has passed. An enemy is after your team once it has picked one of you as its target. An enemy far away that targets you leaves the music as it is, and so does a fight your teammates have farther away than Combat Distance.
 
 In an Expedition, fights play Expedition Combat instead, which follows the game's own report of a fight. Of the settings here, only the Combat Music Hold applies there.
 
@@ -494,11 +487,10 @@ A hit, a dodge, suppression, and being disabled each have a setting that lets th
 | Suppression | Once enough shots land near you that your aim sways, and with each shot from then on. |
 | Being disabled | While an enemy holds you, as when a Trapper nets you, a Hound pounces on you, or a Mutant grabs you. |
 
-A few stray shots passing by do not suppress you.
-
-After a hit, a dodge, or a suppressing shot, Combat plays for the Combat Music Hold, so at 0 seconds they start none. While an enemy holds you, Combat plays for as long as that lasts, and the Combat Music Hold starts once you are free.
-
-With [Counts For](#counts-for) set to Your Team, the same things count when they happen to a teammate. For a hit, the enemy that dealt it has to be within Combat Distance, and for the other three, the teammate has to be.
+* A few stray shots passing by do not suppress you.
+* After a hit, a dodge, or a suppressing shot, Combat plays for the Combat Music Hold, so at 0 seconds they start none.
+* While an enemy holds you, Combat plays for as long as that lasts, and the Combat Music Hold starts once you are free.
+* With [Counts For](#counts-for) set to Your Team, the same things count when they happen to a teammate. For a hit, the enemy that dealt it has to be within Combat Distance, and for the other three, the teammate has to be.
 
 ### Hits Start Combat
 
