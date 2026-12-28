@@ -48,20 +48,24 @@ local function level_dialogue_system()
 end
 
 -- The dialogue system whose lines the player hears, found as the game's subtitles find theirs, or nil where there is none.
--- The second value is true when it is an open screen's own system.
--- An open screen's own system comes first, since the game stops the level's lines while such a screen is open.
--- Many screens have none, and some return the level's, so those are passed over.
+-- The second value is true when it is an open screen's own system, which comes before the level's.
+-- The third is true when it is the level's, but an open screen keeps its lines from being heard.
+-- The game's subtitles stop the level's lines on every update while a screen is open that does not return the level's system.
+-- Most menus have no system at all, so a line that starts behind one is on the list for an instant, unheard.
 local function active_dialogue_system()
 	local level_system = level_dialogue_system()
+	local is_level_stopped = false
 	local ui = Managers.ui
 	for _, view_name in ipairs(ui and ui:active_views() or {}) do
 		local view = ui:view_instance(view_name)
 		local view_system = view and view:dialogue_system()
 		if view_system and view_system ~= level_system then
-			return view_system, true
+			return view_system, true, false
+		elseif not view_system then
+			is_level_stopped = true
 		end
 	end
-	return level_system, false
+	return level_system, false, is_level_stopped
 end
 
 -- A screen's lines: those its dialogue system plays, and those in its subtitle list, each once.
@@ -85,12 +89,15 @@ end
 -- The lines playing now, or nil where there is no dialogue system, as on a loading screen without the briefing.
 -- Only a screen's subtitle list is read, so the level's lines are only those its dialogue system plays.
 local function read_lines_from_game()
-	local dialogue_system, is_screens_own = active_dialogue_system()
+	local dialogue_system, is_screens_own, is_stopped = active_dialogue_system()
 	if not dialogue_system then
 		return nil
 	end
 	if is_screens_own then
 		return screen_lines(dialogue_system)
+	end
+	if is_stopped then
+		return {}
 	end
 	return dialogue_system:playing_dialogues_array()
 end

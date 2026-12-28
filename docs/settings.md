@@ -299,6 +299,7 @@ These leave the music as it is:
 * The operatives' own lines, such as for an ability, a tag, an enemy seen, or their talk between themselves.
 * The enemies' shouts.
 * The servitor of a medicae station.
+* Lines from the hub or the mission that the game cuts off while a menu is open.
 
 ### Lower for Voice Chat
 

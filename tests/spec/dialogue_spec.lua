@@ -142,10 +142,22 @@ describe("dialogue.lua", function()
 		assert_deep_equal(logged, {})
 	end)
 
-	it("reads the level's dialogue system while the open screens have none of their own", function()
+	it("lowers for the level's lines while the open screen returns the level's dialogue system", function()
 		local level_system = dialogue_system({ line("vox_prio_0") })
-		local Dialogue = new_dialogue_in_game(level_system, { { name = "system_view" }, { name = "cutscene_view", system = level_system } })
+		local Dialogue = new_dialogue_in_game(level_system, { { name = "cutscene_view", system = level_system } })
 
+		assert_equal(Dialogue.update(0.1), true)
+	end)
+
+	it("leaves the music for the level's lines while a menu is open, since the game stops them at once", function()
+		local level_system = dialogue_system({ line("conversations_prio_0") })
+		local views = { { name = "cutscene_view", system = level_system }, { name = "system_view" } }
+		local Dialogue, logged = new_dialogue_in_game(level_system, views)
+
+		assert_equal(Dialogue.update(0.1), false)
+		assert_deep_equal(logged, {})
+
+		table.remove(views)
 		assert_equal(Dialogue.update(0.1), true)
 	end)
 
@@ -214,7 +226,7 @@ describe("dialogue.lua", function()
 	end)
 
 	it("reads no subtitle list of the level's own dialogue system", function()
-		local Dialogue, logged = new_dialogue_in_game(dialogue_system({}, { video_line("loc_a") }), { { name = "system_view" } })
+		local Dialogue, logged = new_dialogue_in_game(dialogue_system({}, { video_line("loc_a") }), {})
 
 		assert_equal(Dialogue.update(0.1), false)
 		assert_deep_equal(logged, {})
