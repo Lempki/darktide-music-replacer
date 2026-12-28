@@ -14,6 +14,7 @@ local RemovedSongs = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/mod
 local SettingsFile = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/songs/settings_file")
 local SettingsSync = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/songs/settings_sync")
 local ResumePoints = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/resume_points")
+local SituationSettings = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/situation_settings")
 local EventProbe = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/diagnostics/event_probe")
 local GameCheck = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/diagnostics/game_check")
 local MissionProbe = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/diagnostics/mission_probe")
@@ -222,60 +223,13 @@ local function custom_volume()
 	return mod:get("custom_music_volume") / 100
 end
 
--- A situation's own Volume, as a share of the Custom Music Volume.
--- The Meat Grinder has none, so it plays at the full share.
-local function situation_share(context_name)
-	local percent = context_name and mod:get("volume_" .. context_name)
-	return type(percent) == "number" and percent / 100 or 1
-end
-
 -- How much of a resumed looping song has to be left after its fade-in, or it starts over from its beginning.
 local LOOP_RESUME_MARGIN_SECONDS = 1
-
--- A situation's own Fade Length in seconds while its Own Fade Length is on, else nil, so the Playback setting decides.
-local function situation_fade_seconds(context_name)
-	if not (context_name and mod:get("own_fade_" .. context_name)) then
-		return nil
-	end
-	local seconds = mod:get("fade_seconds_" .. context_name)
-	return type(seconds) == "number" and seconds or nil
-end
-
--- The setting each choice a situation can make for itself follows by default: Playback's Shuffle and Repeat Song.
-local GROUP_SETTINGS = { shuffle = "shuffle", ["repeat"] = "repeat_song" }
-
--- The situation's own choice for `kind`, a key of GROUP_SETTINGS, as its setting says: "on", "off", or nil to follow the group's.
-local function own_choice(kind, context_name)
-	local choice = context_name and mod:get(kind .. "_" .. context_name)
-	return (choice == "on" or choice == "off") and choice or nil
-end
-
--- The setting that decides `kind` for `context_name`: the situation's own while it has one, else the group's.
-local function deciding_setting(kind, context_name)
-	if own_choice(kind, context_name) then
-		return kind .. "_" .. context_name
-	end
-	return GROUP_SETTINGS[kind]
-end
-
--- True when `kind`, a key of GROUP_SETTINGS, is on for the situation, by its own choice or else the group's.
-local function is_on_for(kind, context_name)
-	local choice = own_choice(kind, context_name)
-	if choice then
-		return choice == "on"
-	end
-	return mod:get(GROUP_SETTINGS[kind]) == true
-end
-
--- True when a song loops: a folder's only song always does, and with Repeat Song on for its situation, every song does.
-local function loops(is_only_file, context_name)
-	return is_only_file == true or is_on_for("repeat", context_name)
-end
 
 -- True when a song that starts or changes now loops.
 -- A song that Let Songs Finish waits for has to end, so the waiting situation can take over, and so does a key's song in its place.
 local function plays_looping(is_only_file, context_name)
-	return loops(is_only_file, context_name) and not context_after_song
+	return SituationSettings.loops(is_only_file, context_name) and not context_after_song
 end
 
 -- The effect profile each value of a situation's own Effects choice plays, where None plays none.
@@ -387,7 +341,7 @@ end
 
 -- Sets the playlist's order by the situation playing now, since Shuffle can differ per situation.
 local function follow_shuffle(context_name)
-	Playlist.set_shuffle(is_on_for("shuffle", context_name))
+	Playlist.set_shuffle(SituationSettings.is_on("shuffle", context_name))
 end
 
 -- "vanilla" or "silence" while a marker is the pick of the folder playing now, and nil otherwise.
@@ -421,7 +375,7 @@ local function remember_playing_track(next_context_name)
 	end
 
 	local position = ResumePoints.remember(playing_track.context_name, playing_track.file_path,
-		stopped_at, song_length, loops(playing_track.is_only_file, playing_track.context_name), next_context_name)
+		stopped_at, song_length, SituationSettings.loops(playing_track.is_only_file, playing_track.context_name), next_context_name)
 
 	if position then
 		log(string.format("[resume] %s: remembering %s at %.1fs", playing_track.context_name, playing_track.file_path, position))
@@ -524,7 +478,7 @@ end
 -- Stops any custom song for `context_name`'s silence.
 -- Nothing comes in after the song, so it fades out as long as a switch to another song would, over `key_fade_seconds` for a key.
 local function fade_to_silence(context_name, key_fade_seconds)
-	AudioClient.stop(key_fade_seconds or situation_fade_seconds(context_name) or mod:get("fade_seconds"))
+	AudioClient.stop(key_fade_seconds or SituationSettings.fade_seconds(context_name) or mod:get("fade_seconds"))
 end
 
 -- Plays the game's music or silence as the pick `file_path`, a marker, for `context_name`.
@@ -581,13 +535,13 @@ local function track_opts(context_name, folder, track)
 	-- A looping song loops from its first play, with no seam, so it needs no end fade.
 	return {
 		duration_seconds = not is_looping and duration or nil,
-		share = situation_share(context_name),
+		share = SituationSettings.volume_share(context_name),
 		effects = effects_setup(context_name),
 		speed = speed,
 		fade_in = track.fade_in,
 		-- A key's own fade wins, and otherwise the situation's own Fade Length, if it has one, sets the crossfade into it.
-		fade_seconds = track.fade_seconds or situation_fade_seconds(context_name),
-		end_fade_seconds = situation_fade_seconds(context_name),
+		fade_seconds = track.fade_seconds or SituationSettings.fade_seconds(context_name),
+		end_fade_seconds = SituationSettings.fade_seconds(context_name),
 		loop = is_looping,
 		start_position = track.start_position,
 		parked_path = track.place and track.place.file_path,
@@ -638,7 +592,7 @@ local function track_opts(context_name, folder, track)
 
 			-- Repeat Song turned on too late for the stream to loop still repeats this song, from a new start.
 			-- A song that ended at once is left to the checks above, so a broken file cannot repeat forever.
-			if not quick and is_on_for("repeat", context_name) then
+			if not quick and SituationSettings.is_on("repeat", context_name) then
 				local file_path, file_duration, is_only_file = Library.find_file(folder, track.file_path)
 				if file_path then
 					log(string.format("[playback] %s: repeating %s", context_name, file_path))
@@ -843,7 +797,7 @@ play_context = function(context_name, is_new_context, ends_pause)
 	local song_seconds_left = start_position and plays_looping(is_only_file, context_name)
 		and AudioClient.seconds_left_on_resume(start_place.file_path, start_position, duration)
 	if song_seconds_left then
-		local fade_seconds = situation_fade_seconds(context_name) or mod:get("fade_seconds")
+		local fade_seconds = SituationSettings.fade_seconds(context_name) or mod:get("fade_seconds")
 		local seconds_left = song_seconds_left / speed_for(context_name)
 		if seconds_left < fade_seconds + LOOP_RESUME_MARGIN_SECONDS then
 			-- Only a song that has to be opened again goes by the library's length, which it can be past, since some files get a wrong one.
@@ -954,7 +908,7 @@ local function commit_pending_context()
 		if context_after_song then
 			log(string.format("[playback] %s: back before the song ended, so %s no longer waits", current_context, tostring(context_after_song)))
 			context_after_song = nil
-			local is_looping = loops(playing_track.is_only_file, playing_track.context_name)
+			local is_looping = SituationSettings.loops(playing_track.is_only_file, playing_track.context_name)
 			AudioClient.set_loop(is_looping, not is_looping and playing_track.duration or nil)
 		end
 		return
@@ -1447,9 +1401,8 @@ end
 -- A situation with its own choice gets the other one, and otherwise Playback's setting flips, so the key always changes what you hear.
 -- `messages` names the message for each outcome: on, off, and on_for and off_for, which name the situation.
 local function toggle_deciding(kind, messages)
-	local setting_id = deciding_setting(kind, current_context)
-	local is_on = not is_on_for(kind, current_context)
-	local own = setting_id ~= GROUP_SETTINGS[kind]
+	local setting_id, own = SituationSettings.deciding_setting(kind, current_context)
+	local is_on = not SituationSettings.is_on(kind, current_context)
 	-- Logged first, since the setting change logs what it does to the song playing now.
 	log(string.format("[control] %s %s%s", kind, is_on and "on" or "off", own and (" for " .. current_context) or ""))
 	if own then
@@ -1694,6 +1647,7 @@ Messages.init({
 	localize = function(text_id, ...) return mod:localize(text_id, ...) end,
 	on_screen_message = OnScreenMessage,
 })
+SituationSettings.init(mod)
 InterfaceSettings.init(mod, { log = log, debug_overlay = DebugOverlay, on_screen_message = OnScreenMessage, fonts = Fonts })
 
 -- Raw state transitions, the silencing, and sound events go to the detailed log.
@@ -2031,9 +1985,9 @@ mod.on_setting_changed = function(setting_id)
 		log(string.format("[playback] %s: let songs finish turned off, so %s takes over now", current_context, context_after_song))
 		hand_over_to_waiting_situation()
 	elseif enabled and current_context and setting_id == "volume_" .. current_context then
-		AudioClient.set_share(situation_share(current_context))
+		AudioClient.set_share(SituationSettings.volume_share(current_context))
 	elseif enabled and current_context and (setting_id == "own_fade_" .. current_context or setting_id == "fade_seconds_" .. current_context) then
-		AudioClient.set_end_fade_seconds(situation_fade_seconds(current_context))
+		AudioClient.set_end_fade_seconds(SituationSettings.fade_seconds(current_context))
 	elseif setting_id == "resume_songs" and not mod:get("resume_songs") then
 		ResumePoints.forget_all()
 	elseif enabled and current_context and (setting_id == "source_" .. current_context

@@ -330,6 +330,7 @@ darktide-music-replacer/
 │       │   ├── voice_chat.lua           # Tells whether another player speaks in the game's voice chat.
 │       │   ├── spectating.lua           # Tells whether you spectate, from the game's camera, and whom it shows.
 │       │   ├── watched_player.lua       # Finds the player whose fight the mod follows, which is the one the camera follows.
+│       │   ├── situation_settings.lua   # Reads each situation's own volume, fade length, shuffle, and repeat, or what it follows without them.
 │       │   ├── suppression.lua          # Silences the game's music while a custom track plays.
 │       │   ├── game_engine.lua          # Calls the engine's functions for sound and settings, and lists them for game_check.lua.
 │       │   ├── vanilla_volume.lua       # Sets how loud the game's music plays, through the Wwise parameter of its Music slider.
