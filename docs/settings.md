@@ -83,7 +83,7 @@ When the music would switch to a situation that is no more urgent, such as from 
 These switches still happen at once:
 
 * To a more urgent situation.
-* To the game's music, to silence, or to a situation with no songs.
+* To the game's music, to silence, or to a situation with no songs, or whose songs would not play.
 * From Spectating, once you control your character again.
 * To or from a situation outside that list, such as Victory, a cutscene, or Menu.
 * From one [override folder](override-folders.md) to another within the same situation.

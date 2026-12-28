@@ -21,6 +21,11 @@ local gave_up = {} -- folder -> true once that folder stopped retrying.
 -- It is skipped until the folders are listed again, so the override check does not keep switching back to it.
 local emptied = {}
 
+-- True when `folder` has songs, and none of the reasons above leaves it out.
+local function is_usable(folder)
+	return not gave_up[folder] and not emptied[folder] and Library.has_files(folder)
+end
+
 -- The folders under `main_folder` that `context_name` can play from, in order.
 -- They are the override folders that apply and have songs, best first, then the main one.
 local function folders_under(context_name, main_folder)
@@ -28,12 +33,22 @@ local function folders_under(context_name, main_folder)
 	local names = OverrideFolders.matching(Library.override_folder_names(main_folder), Context.override_keys(mod, context_name))
 	for _, name in ipairs(names) do
 		local folder = main_folder .. "/" .. name
-		if not gave_up[folder] and not emptied[folder] and Library.has_files(folder) then
+		if is_usable(folder) then
 			folders[#folders + 1] = folder
 		end
 	end
 	folders[#folders + 1] = main_folder
 	return folders
+end
+
+-- True when `context_name` has songs to play in one of the folders under `main_folder`.
+local function has_usable_folder(context_name, main_folder)
+	for _, folder in ipairs(folders_under(context_name, main_folder)) do
+		if is_usable(folder) then
+			return true
+		end
+	end
+	return false
 end
 
 -- `options` holds the modules it works with: `library` and `context`.
@@ -43,9 +58,15 @@ function SituationFolders.init(dmf_mod, options)
 	Context = options.context
 end
 
--- True when `context_name` has a fallback, as contexts.lua names it, and none of its own folders has songs.
+-- True when `context_name` has a fallback, as contexts.lua names it, and none of its own folders has songs to play.
+-- With songs that would not play, it borrows only while the fallback has some that do.
+-- Otherwise it keeps its own folder, so the debug overlay says that the songs would not play, rather than that there are none.
 function SituationFolders.borrows(context_name)
-	return Contexts.fallback(context_name) ~= nil and #folders_under(context_name, context_name) == 1 and not Library.has_files(context_name)
+	local fallback = Contexts.fallback(context_name)
+	if not fallback or has_usable_folder(context_name, context_name) then
+		return false
+	end
+	return not gave_up[context_name] or has_usable_folder(context_name, fallback)
 end
 
 -- The folders `context_name` can play from, in order: its override folders that have songs, then its own.
@@ -65,7 +86,7 @@ end
 -- True when one of the folders `context_name` plays from has songs to play.
 function SituationFolders.has_songs(context_name)
 	for _, folder in ipairs(SituationFolders.folders_for(context_name)) do
-		if not gave_up[folder] and Library.has_files(folder) then
+		if is_usable(folder) then
 			return true
 		end
 	end
@@ -106,6 +127,7 @@ end
 
 -- The names the situation's override folders are looked for by, best first, for the debug overlay, or nil with none.
 -- Each says whether a folder playing now has it, another folder with songs has it, or no folder does, so a player sees what else to make.
+-- A name is faulty when only folders whose songs would not play have it, so a player sees what to repair.
 -- `current_folder` is the folder the situation plays from, or nil for one set to Vanilla or Silence, which looks for no override either.
 function SituationFolders.override_names(context_name, current_folder)
 	if not current_folder then
@@ -118,10 +140,14 @@ function SituationFolders.override_names(context_name, current_folder)
 		playing[name] = true
 	end
 	local with_folder = {}
+	local with_faulty_folder = {}
 	for _, folder_name in ipairs(Library.override_folder_names(main_folder)) do
-		if Library.has_files(main_folder .. "/" .. folder_name) then
-			for name in folder_name:gmatch("[^+]+") do
+		local folder = main_folder .. "/" .. folder_name
+		for name in folder_name:gmatch("[^+]+") do
+			if is_usable(folder) then
 				with_folder[name] = true
+			elseif gave_up[folder] then
+				with_faulty_folder[name] = true
 			end
 		end
 	end
@@ -137,6 +163,8 @@ function SituationFolders.override_names(context_name, current_folder)
 				state = "playing"
 			elseif with_folder[name] then
 				state = "folder"
+			elseif with_faulty_folder[name] then
+				state = "faulty"
 			end
 			names[#names + 1] = { name = name, state = state }
 		end

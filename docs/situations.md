@@ -63,7 +63,7 @@ Menu plays over every situation, in or out of a mission, while a menu is open. O
 
 * With `menu` and its override folders empty, the situation underneath plays on, lowered as [Lower for Menus](settings.md#lower-for-menus) sets.
 * With Resume Songs on, the song of the situation under a menu continues where it stopped once the menu closes.
-* With `boss_near` empty, Boss Near also does what Boss is set to, such as Skip or Silence.
+* With `boss_near` empty, or with songs that would not play while Boss has some that do, Boss Near plays Boss's songs. It then also does what Boss is set to, such as Skip or Silence.
 * A Chaos Spawn, a Beast of Nurgle, or a Plague Ogryn shows its HP bar once it is first hurt, and an Ogryn Houndmaster once it notices you.
 * The fight with Rodin Karnak in Spillway plays `event`, and neither Boss Near nor Boss, since the game reports no boss while he is alive.
 * For Cutscene, Custom and Silence stop only the cutscene's music, and its voices and sounds stay. The mission's intro, victory, and defeat have situations of their own.

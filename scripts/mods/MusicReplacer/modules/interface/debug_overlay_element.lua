@@ -103,8 +103,8 @@ local IDLE_TEXT = "none"
 -- The Mission table's empty cells show this, dimmed and aligned like its column's values, so every empty cell looks alike.
 local EMPTY_CELL = "–"
 
--- The colors of the Looks for row's names: the one playing now, one with a folder of songs, and one with no folder.
-local LOOKS_FOR_COLORS = { playing = TEXT_COLOR, folder = SOFT_COLOR, none = MARKER_OFF.text }
+-- The colors of the Looks for row's names: one playing now, one with a folder of songs, one whose songs would not play, and one with none.
+local LOOKS_FOR_COLORS = { playing = TEXT_COLOR, folder = SOFT_COLOR, faulty = { 255, 230, 110, 100 }, none = MARKER_OFF.text }
 
 -- Each choice's tag: green for your songs, gold for the game's music, and red for silence.
 local TAG_COLORS = {

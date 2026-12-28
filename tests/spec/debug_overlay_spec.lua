@@ -361,19 +361,20 @@ describe("debug_overlay.lua view", function()
 		assert_equal(view.folder, "combat/{ #reset()}")
 	end)
 
-	it("lists the override names the situation looks for in a row of their own, saying which plays and which has no folder", function()
+	it("lists the override names the situation looks for in a row of their own, saying which plays, which would not play, and which has no folder", function()
 		local DebugOverlay = load_overlay(new_constant_elements())
 		local snapshot = full_snapshot()
 		snapshot.context = "boss"
 		snapshot.folder = "boss/chaos_spawn"
 		snapshot.overrides = {
-			{ name = "chaos_spawn", state = "playing" }, { name = "fm_cargo", state = "folder" }, { name = "havoc", state = "none" },
+			{ name = "chaos_spawn", state = "playing" }, { name = "fm_cargo", state = "folder" },
+			{ name = "darkness_01", state = "faulty" }, { name = "havoc", state = "none" },
 		}
 
 		local view = DebugOverlay.view(snapshot)
 		assert_equal(view.folder, "boss/chaos_spawn")
 		assert_deep_equal(view.looks_for, snapshot.overrides)
-		assert_equal(DebugOverlay.text(snapshot):find("Looks for: chaos_spawn [playing], fm_cargo, havoc [no folder]", 1, true) ~= nil, true)
+		assert_equal(DebugOverlay.text(snapshot):find("Looks for: chaos_spawn [playing], fm_cargo, darkness_01 [would not play], havoc [no folder]", 1, true) ~= nil, true)
 	end)
 
 	it("names the situation Menu plays over in a row of its own, with what that situation is set to", function()

@@ -3068,6 +3068,36 @@ describe("MusicReplacer.lua override folders", function()
 		assert_equal(harness:playing(), "boss/chaos_spawn/spawn.mp3")
 	end)
 
+	it("plays Boss's songs for Boss Near once its own would not play", function()
+		local harness = in_cooling({
+			boss = { { name = "b.mp3", duration = 300 } },
+			boss_near = { { name = "near.mp3", duration = 300 }, { name = "near2.mp3", duration = 300 } },
+		})
+		harness:bosses({ { unit = "spawn", breed = "chaos_spawn", distance = 60 } })
+		harness:settle()
+
+		for _ = 1, 3 do
+			harness:finish_song(0, true)
+		end
+
+		assert_equal(harness:playing(), "boss/b.mp3")
+		harness:wait(1)
+		assert_equal(harness:playing(), "boss/b.mp3")
+	end)
+
+	it("plays the game's music for Boss Near once its own songs would not play and Boss has none", function()
+		local harness = in_cooling({ boss_near = { { name = "near.mp3", duration = 300 }, { name = "near2.mp3", duration = 300 } } })
+		harness:bosses({ { unit = "spawn", breed = "chaos_spawn", distance = 60 } })
+		harness:settle()
+
+		for _ = 1, 3 do
+			harness:finish_song(0, true)
+		end
+
+		assert_equal(harness:playing(), nil)
+		assert_equal(harness.overlay.options.snapshot().status, "Vanilla, its songs would not play")
+	end)
+
 	it("plays Boss Near's own songs once its folder has some", function()
 		local harness = in_cooling({
 			boss = { { name = "b.mp3", duration = 300 } },
@@ -4184,6 +4214,21 @@ describe("MusicReplacer.lua Let Songs Finish", function()
 
 		harness:finish_song(150, false)
 		assert_equal(harness:playing(), "explore/x.mp3")
+		assert_equal(harness.overlay.options.snapshot().after_song, nil)
+	end)
+
+	it("gives way at once to a situation whose songs would not play, since the game's music plays there", function()
+		local harness = in_mission({ let_songs_finish = true })
+		for _ = 1, 3 do
+			harness:finish_song(0, true)
+		end
+		harness:fight(true)
+		harness:settle()
+		assert_equal(harness:playing(), "combat/c.mp3")
+
+		end_fight(harness)
+
+		assert_equal(harness:playing(), nil)
 		assert_equal(harness.overlay.options.snapshot().after_song, nil)
 	end)
 

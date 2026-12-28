@@ -221,7 +221,7 @@ function DebugOverlay.view(snapshot)
 	end
 
 	-- The override names the context looks for, best first, so a player can see which folder to make.
-	-- Each keeps whether it plays now, has a folder, or has none, which the element colors.
+	-- Each keeps whether it plays now, has a folder, has one whose songs would not play, or has none, which the element colors.
 	if snapshot.context and snapshot.overrides then
 		view.looks_for = {}
 		for index, override in ipairs(snapshot.overrides) do
@@ -315,7 +315,7 @@ function DebugOverlay.text(snapshot)
 	if view.looks_for then
 		local names = {}
 		for _, override in ipairs(view.looks_for) do
-			local marks = { playing = " [playing]", none = " [no folder]" }
+			local marks = { playing = " [playing]", faulty = " [would not play]", none = " [no folder]" }
 			names[#names + 1] = override.name .. (marks[override.state] or "")
 		end
 		rows[#rows + 1] = "Looks for: " .. table.concat(names, ", ")

@@ -53,12 +53,13 @@ The tag also names a skipped situation that is going on, such as `Custom, boss s
 
 ### Looks for
 
-The row lists the names that an [override folder](override-folders.md) can have right now. How bright a name is shows whether it has a folder:
+The row lists the names that an [override folder](override-folders.md) can have right now. The color of a name shows whether it has a folder:
 
 | Name | What it means |
 |---|---|
 | Bright | It is a name of the folder that plays. |
 | Plain | It has a folder with songs. |
+| Red | It has a folder, but its songs would not play. |
 | Dimmed | It has no folder with songs. |
 
 ### Waiting

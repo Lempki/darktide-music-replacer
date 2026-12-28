@@ -10,6 +10,9 @@ What changes for players in each release of Music Replacer. The format follows [
 * Reloading your mods no longer crashes the game after a song name in Japanese, Korean, or Chinese letters has been shown on screen.
 * Dragging a slider in the mod options no longer writes `settings.txt` and the log many times a second while the value stays the same.
 * Lower for Dialogue no longer lowers your songs for announcements and other lines that you cannot hear while a menu is open. The vendors' own lines still lower them.
+* Boss Near plays Boss's songs once its own would not play. Before, the game's music played.
+* With Let Songs Finish on, a situation whose songs would not play takes over at once with the game's music. Before, it waited for the song playing to end.
+* The debug overlay's Looks for row shows the name of a folder whose songs would not play in red. Before, the name showed as if the folder could play.
 
 ## [1.7.0] - 2026-12-27
 

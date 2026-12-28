@@ -68,7 +68,7 @@ The game's music is the fallback for your songs:
 | What happens | What the mod does |
 |---|---|
 | A file cannot be decoded. | It skips the file once it has checked it, shortly after launch, and names it in `diagnostic.log`. |
-| Three songs in a row from one folder fail to play. | It leaves that folder's situation to the game's music, until the game restarts or the folders are listed again. An override folder gives way to its parent folder instead. |
+| Three songs in a row from one folder fail to play. | It leaves that folder's situation to the game's music, until the game restarts or the folders are listed again. An override folder gives way to its parent folder instead, and `boss_near` to Boss's songs. |
 | Windows' decoder or audio engine cannot start. | It leaves the music to the game, and an error message says so. |
 | Windows has no audio output, such as after you unplug your only headset. | It tries again every 5 seconds, and your music comes back once there is one. |
 | A game update reports a music state the mod does not know yet. | It leaves that moment to the game's music, instead of silencing something new. |

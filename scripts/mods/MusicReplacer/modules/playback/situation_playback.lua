@@ -306,9 +306,9 @@ local function track_opts(context_name, folder, track)
 			local quick = failed or (elapsed < QUICK_END_SECONDS and (not real_length or elapsed < real_length / 2))
 			if quick then
 				if SituationFolders.count_quick_end(folder) then
-					-- An override folder, one inside a situation's folder, gives way to the next folder, which play_context picks below.
+					-- An override folder gives way to the next folder, and Boss Near's own to Boss's, which play_context picks below.
 					-- Menu's own folder gives way to the situation underneath, which play_context hands over to below.
-					if folder:find("/", 1, true) or Contexts.is_on_top(context_name) then
+					if SituationFolders.folder_for(context_name) ~= folder or Contexts.is_on_top(context_name) then
 						log(string.format("[playback] %s: %d tracks in a row from the %s folder ended within %ds, trying the next folder until the folders are rescanned",
 							context_name, SituationFolders.MAX_QUICK_ENDS, folder, QUICK_END_SECONDS))
 					else
@@ -606,6 +606,7 @@ local replay_requested = false -- True when the current context should play agai
 -- Only a situation that ranks no higher waits, since a fight or a boss should not wait for a calm song.
 -- Nothing waits for a song of a situation that ends at once, as Spectating does.
 -- Only a change to the player's own songs waits, so Vanilla, Silence, and a folder with no songs still take over at once.
+-- So does a folder whose songs would not play, since the game's music plays there.
 -- A folder that holds only markers has no songs, since its marker plays the game's music or silence for good.
 local function waits_for_song(next_context)
 	if not mod:get("let_songs_finish") or paused or not current_folder or not AudioClient.is_playing() then
@@ -624,7 +625,8 @@ local function waits_for_song(next_context)
 		return false
 	end
 
-	return source_of(next_context) == "custom" and Library.has_songs(SituationFolders.folder_for(next_context))
+	local next_folder = SituationFolders.folder_for(next_context)
+	return source_of(next_context) == "custom" and not SituationFolders.gave_up(next_folder) and Library.has_songs(next_folder)
 end
 
 local function commit_pending_context()

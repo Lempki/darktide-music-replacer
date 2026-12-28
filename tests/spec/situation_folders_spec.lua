@@ -69,4 +69,39 @@ describe("situation_folders.lua", function()
 		assert_equal(SituationFolders.borrows("boss_near"), false)
 		assert_deep_equal(SituationFolders.folders_for("boss_near"), { "boss_near/havoc", "boss_near" })
 	end)
+
+	it("borrows the fallback's folders once the songs of its own would not play, while the fallback has some that do", function()
+		local SituationFolders = new_situation_folders({}, { "boss", "boss_near" })
+		assert_equal(SituationFolders.borrows("boss_near"), false)
+
+		give_up(SituationFolders, "boss_near")
+		assert_equal(SituationFolders.borrows("boss_near"), true)
+		assert_deep_equal(SituationFolders.folders_for("boss_near"), { "boss" })
+
+		give_up(SituationFolders, "boss")
+		assert_equal(SituationFolders.borrows("boss_near"), false)
+	end)
+
+	it("tells an override name whose folder's songs would not play from one without a folder", function()
+		local SituationFolders = new_situation_folders({ boss = { "chaos_spawn" } }, { "boss", "boss/chaos_spawn" })
+
+		give_up(SituationFolders, "boss/chaos_spawn")
+
+		assert_deep_equal(SituationFolders.override_names("boss", "boss"), {
+			{ name = "chaos_spawn", state = "faulty" },
+			{ name = "havoc", state = "none" },
+		})
+	end)
+
+	it("names an override as one with a folder while another folder of its name still plays", function()
+		local SituationFolders = new_situation_folders(
+			{ boss = { "chaos_spawn", "chaos_spawn+havoc" } }, { "boss", "boss/chaos_spawn", "boss/chaos_spawn+havoc" })
+
+		give_up(SituationFolders, "boss/chaos_spawn")
+
+		assert_deep_equal(SituationFolders.override_names("boss", "boss"), {
+			{ name = "chaos_spawn", state = "folder" },
+			{ name = "havoc", state = "folder" },
+		})
+	end)
 end)
