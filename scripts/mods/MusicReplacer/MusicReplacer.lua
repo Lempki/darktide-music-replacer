@@ -38,6 +38,7 @@ local Reverb = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/p
 local Equalizer = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/playback/equalizer")
 local Echo = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/playback/echo")
 local EffectProfiles = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/playback/effect_profiles")
+local Lowering = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/playback/lowering")
 local LoudnessMeter = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/songs/loudness_meter")
 local Loudness = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/songs/loudness")
 local DiagnosticLog = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/diagnostics/diagnostic_log")
@@ -238,84 +239,6 @@ local function situation_fade_seconds(context_name)
 	end
 	local seconds = mod:get("fade_seconds_" .. context_name)
 	return type(seconds) == "number" and seconds or nil
-end
-
--- Moving from one menu to another, such as from a vendor back to the Esc menu, reports no menu for a moment.
--- So the music stays lowered until no menu has been open for this long.
-local MENU_CLOSED_SECONDS = 0.5
-
-local menu_closed_elapsed = MENU_CLOSED_SECONDS
-
--- The lines of one conversation follow each other with short pauses, so the music stays lowered for this long after a line.
-local DIALOGUE_PAUSE_SECONDS = 2
-
-local dialogue_quiet_elapsed = DIALOGUE_PAUSE_SECONDS
-
--- Menu's own songs are chosen for the menu, so only the situation underneath plays lowered.
--- While Menu waits to take over, the song underneath keeps its level, so it neither swells nor dips before it fades out.
-local function is_lowered_for_menu(dt)
-	local is_menu_waiting = Context.current() == "menu" and current_context ~= "menu"
-	if mod:get("lower_for_menus") and Context.menu_open() and current_context ~= "menu" and not is_menu_waiting then
-		menu_closed_elapsed = 0
-	elseif not is_menu_waiting then
-		menu_closed_elapsed = menu_closed_elapsed + dt
-	end
-	return menu_closed_elapsed < MENU_CLOSED_SECONDS
-end
-
--- Dialogue lowers whichever song plays, Menu's own included, since the line is what the player listens to then.
--- Dialogue.update runs whatever the setting, so the detailed log names every line.
-local function is_lowered_for_dialogue(dt)
-	local is_dialogue_playing = Dialogue.update(dt)
-	if is_dialogue_playing and mod:get("lower_for_dialogue") then
-		dialogue_quiet_elapsed = 0
-	else
-		dialogue_quiet_elapsed = dialogue_quiet_elapsed + dt
-	end
-	return dialogue_quiet_elapsed < DIALOGUE_PAUSE_SECONDS
-end
-
--- The seconds since another player last spoke while Lower for Voice Chat was on, or math.huge once that hold is over.
-local voice_chat_quiet_elapsed = math.huge
-
--- Voice chat lowers whichever song plays, as dialogue does, and stays lowered for Voice Chat Hold after the last speech.
--- VoiceChat.update runs whatever the setting, so the detailed log has every start and stop.
-local function is_lowered_for_voice_chat(dt)
-	local is_player_speaking = VoiceChat.update(dt)
-	if is_player_speaking and mod:get("lower_for_voice_chat") then
-		voice_chat_quiet_elapsed = 0
-		return true
-	end
-
-	voice_chat_quiet_elapsed = voice_chat_quiet_elapsed + dt
-	if voice_chat_quiet_elapsed < mod:get("voice_chat_hold_seconds") then
-		return true
-	end
-	-- A hold that is over stays over, so a longer hold set later does not lower the music again.
-	voice_chat_quiet_elapsed = math.huge
-	return false
-end
-
--- Why the music is lowered, "menu", "dialogue", or "voice_chat", for the overlay's marker.
--- A menu wins, since the player is looking at it, and dialogue comes before voice chat.
--- The lowering is the same for all three.
--- It keeps the last reason after they all end, so the marker still names it while the music fades back up.
-local lowered_reason = nil
-
-local function lowered_target_now(dt)
-	local is_lowered_for_menu_now = is_lowered_for_menu(dt)
-	local is_lowered_for_dialogue_now = is_lowered_for_dialogue(dt)
-	local is_lowered_for_voice_chat_now = is_lowered_for_voice_chat(dt)
-	if is_lowered_for_menu_now then
-		lowered_reason = "menu"
-	elseif is_lowered_for_dialogue_now then
-		lowered_reason = "dialogue"
-	elseif is_lowered_for_voice_chat_now then
-		lowered_reason = "voice_chat"
-	else
-		return 1
-	end
-	return mod:get("lowered_volume") / 100
 end
 
 -- The setting each choice a situation can make for itself follows by default: Playback's Shuffle and Repeat Song.
@@ -1750,7 +1673,7 @@ local function overlay_snapshot()
 		duration_is_real = duration_is_real,
 		volume = volume,
 		lowered_level = lowered_level,
-		lowered_reason = lowered_level < 1 and lowered_reason or nil,
+		lowered_reason = lowered_level < 1 and Lowering.reason() or nil,
 		lowered_volume = mod:get("lowered_volume") / 100,
 		song_level = song_level,
 		song_measured = song_measured,
@@ -1781,6 +1704,7 @@ MissionProbe.init(log)
 Bosses.init(log)
 Dialogue.init(log, { detail = log_detail })
 VoiceChat.init(log, { detail = log_detail })
+Lowering.init(mod, { context = Context, dialogue = Dialogue, voice_chat = VoiceChat })
 Spectating.init(log, { detail = log_detail })
 Enemies.init(log)
 Hits.init(log)
@@ -2187,7 +2111,7 @@ mod.update = function(dt)
 		Loudness.update(playing_track and playing_track.file_path, current_folder, current_context)
 	end
 
-	AudioClient.set_lowered_target(lowered_target_now(dt))
+	AudioClient.set_lowered_target(Lowering.update(dt, current_context))
 	AudioClient.update(dt)
 
 	-- The position is kept on every tick, since the song is already gone by the time playback is found to have stopped.
