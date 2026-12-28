@@ -1791,7 +1791,6 @@ mod.on_unload = function(exit_game)
 	shut_down("the loudness measuring", Loudness.shutdown)
 	shut_down("the overlay", DebugOverlay.shutdown)
 	shut_down("the on-screen message", OnScreenMessage.shutdown)
-	shut_down("the fonts", Fonts.shutdown)
 	shut_down("the audio", AudioClient.shutdown)
 	shut_down("the decoder", MediaDecoder.shutdown)
 

@@ -7,6 +7,7 @@ What changes for players in each release of Music Replacer. The format follows [
 ### Fixes
 
 * With Let Songs Finish on, Pause / Resume now plays the right music when you press it after your audio output was lost, such as when you unplug your headset. Before, the end of the pause could play the song of a situation that was already over, such as Combat's after the fight, and the mod could fail with an error.
+* Reloading your mods no longer crashes the game after a song name in Japanese, Korean, or Chinese letters has been shown on screen.
 
 ## [1.7.0] - 2026-12-27
 

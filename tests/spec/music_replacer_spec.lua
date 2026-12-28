@@ -6207,6 +6207,30 @@ describe("MusicReplacer.lua turned off and on", function()
 		exiting.mod.on_unload(true)
 		assert_equal(exiting.engine:wwise_state("music_zone"), "None")
 	end)
+
+	it("leaves the fonts it loaded with the game on a mod reload, since the game can still use them", function()
+		local harness = in_hub()
+		local released = 0
+		rawset(Managers, "package", {
+			load = function(_, _, _, on_loaded)
+				on_loaded()
+				return 1
+			end,
+			release = function() released = released + 1 end,
+		})
+		local fonts
+		harness.engine.modules.on_screen_message_element = function(_, given_fonts)
+			fonts = given_fonts
+			return { new = function() return {} end }
+		end
+		harness.on_screen_message.options.create_element()
+		fonts.prepare("アイドル.mp3")
+		assert_equal(harness:logged("[fonts] loaded noto_sans_jp_bold for japanese song names"), true)
+
+		harness.mod.on_unload(false)
+
+		assert_equal(released, 0)
+	end)
 end)
 
 -- Each spec goes through the game's method that the mod hooks, or through the mod's own update, with the real hits.lua.

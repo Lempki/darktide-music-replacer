@@ -216,7 +216,6 @@ Noticed by says what reports a missing part:
 | `managers/ui/ui_fonts_definitions.lua` | `sans_serif`, `package` | Nothing | The same. |
 | `managers/ui/ui_fonts_definitions.lua` | `proxima_nova_medium`, `proxima_nova_bold`, `machine_medium`, `mono_tide_medium` | Log | Drawing the texts in that font fails. |
 | `foundation/managers/package/package_manager.lua` | `load` | Log | Song names in Japanese, Korean, or Chinese letters show as empty boxes. |
-| `foundation/managers/package/package_manager.lua` | `release` | Nothing | The loaded fonts stay in memory after the mod is unloaded. |
 | `managers/input/input_utils.lua` | `apply_color_to_input_text` | Log | The tooltips in the mod options have no color. |
 | `foundation/utilities/color.lua` | `terminal_text_warning_light` | Log | The same. |
 

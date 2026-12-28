@@ -3,6 +3,8 @@
 -- It adds its Japanese, Korean, and Chinese fonts to that list only in those languages, after loading their packages.
 -- So the mod registers font types of its own, each the game's font with more fonts to fall back on.
 -- It loads a font's package once a text needs that font.
+-- It never releases a package, since the game crashes when a font it still uses is unloaded, as on a mod reload.
+-- The game's package manager releases them all when the game closes.
 -- The game's own fonts and texts stay as they are.
 
 local Fonts = {}
@@ -28,7 +30,7 @@ local font_definitions = nil
 
 local registered = {} -- The game's font name -> true for every font the mod has a font type for.
 local loading = {} -- The game's language -> true from asking for its font package until it has loaded.
-local package_ids = {} -- The game's language -> the package manager's id for its font package, released at shutdown.
+local requested = {} -- The game's language -> true once its font package has been asked for, so it is loaded once.
 local added_fonts = {} -- The fonts loaded for scripts, in the order they loaded, as plain names.
 -- Texts Fonts.prepare has looked at, so a text drawn every frame is scanned once.
 -- It is cleared once it holds MAX_SCANNED texts, so it never grows past that.
@@ -193,7 +195,7 @@ local function load_locale(locale, script)
 	end
 
 	loading[locale] = true
-	package_ids[locale] = package_manager:load(locale_fonts.package, "MusicReplacer", function()
+	package_manager:load(locale_fonts.package, "MusicReplacer", function()
 		loading[locale] = nil
 		local names = {}
 		for _, font in ipairs(fonts) do
@@ -210,6 +212,7 @@ local function load_locale(locale, script)
 		rebuild_all()
 		log(string.format("[fonts] loaded %s for %s song names", table.concat(names, " and "), script))
 	end)
+	requested[locale] = true
 end
 
 -- Loads the fonts `text` needs to draw, once each, so it draws in full from the next frame on.
@@ -227,7 +230,7 @@ function Fonts.prepare(text)
 
 	for script in pairs(Fonts.scripts_in(text)) do
 		for _, locale in ipairs(SCRIPT_LOCALES[script]) do
-			if not loading[locale] and not package_ids[locale] then
+			if not loading[locale] and not requested[locale] then
 				local ok, err = pcall(load_locale, locale, script)
 				if not ok then
 					loading[locale] = nil
@@ -254,17 +257,6 @@ function Fonts.init(logger)
 	else
 		log("[fonts] could not load the game's font definitions, so song names show only the letters the game's own fonts have: " .. tostring(definitions))
 	end
-end
-
--- Call from the main mod file's mod.on_unload. The mod's font types stay registered, so an element still drawing finds them.
-function Fonts.shutdown()
-	local package_manager = Managers and Managers.package
-	for locale, id in pairs(package_ids) do
-		if package_manager and not loading[locale] then
-			pcall(package_manager.release, package_manager, id)
-		end
-	end
-	package_ids = {}
 end
 
 return Fonts

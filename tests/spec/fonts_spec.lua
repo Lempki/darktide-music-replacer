@@ -14,13 +14,10 @@ local function new_fonts()
 		_font_definitions = definitions,
 		data_by_type = function(_, font_type) return definitions[font_type] end,
 	}
-	local packages = { loads = {}, released = {} }
+	local packages = { loads = {} }
 	function packages.load(_, package_name, reference, callback)
 		packages.loads[#packages.loads + 1] = { name = package_name, reference = reference, callback = callback }
 		return #packages.loads
-	end
-	function packages.release(_, id)
-		packages.released[#packages.released + 1] = id
 	end
 	rawset(Managers, "font", font_manager)
 	rawset(Managers, "package", packages)
@@ -139,16 +136,6 @@ describe("fonts.lua font types", function()
 		assert_equal(Fonts.type("proxima_nova_medium"), "proxima_nova_medium")
 		assert_equal(#lines, 1)
 		assert_equal(lines[1]:find("[fonts] could not load the game's font definitions", 1, true), 1)
-	end)
-
-	it("releases the loaded packages at shutdown", function()
-		local Fonts, _, packages = new_fonts()
-		Fonts.prepare("아리랑.mp3")
-		packages.loads[1].callback()
-
-		Fonts.shutdown()
-
-		assert_deep_equal(packages.released, { 1 })
 	end)
 
 	it("logs a package that could not load, and tries again for the next text", function()
