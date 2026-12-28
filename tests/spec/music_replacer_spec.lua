@@ -4472,6 +4472,18 @@ describe("MusicReplacer.lua effects", function()
 		assert_equal(harness:last_play().opts.effects, "0/reverb")
 	end)
 
+	it("changes no song's effects while the mod is off, but still gives a profile its new reverb", function()
+		local harness = in_hub()
+		harness.mod.on_disabled(false)
+
+		harness:set_setting("use_reverb_0", true)
+		harness:set_setting("reverb_mix_0", 70)
+
+		assert_equal(harness.client.effects, nil)
+		assert_equal(harness.client.speed, nil)
+		assert_equal(harness.client.reverb[0].WetDryMix, 70)
+	end)
+
 	it("gives every profile its reverb at startup, and a profile its new reverb as soon as one of its reverb settings changes", function()
 		local harness = in_hub()
 		for profile = 0, 3 do

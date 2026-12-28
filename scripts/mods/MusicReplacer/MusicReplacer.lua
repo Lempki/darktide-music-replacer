@@ -35,10 +35,8 @@ local AudioFolders = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/mod
 local XAudio = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/windows/xaudio")
 local Player = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/playback/player")
 local AudioClient = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/playback/audio_client")
-local Reverb = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/playback/reverb")
-local Equalizer = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/playback/equalizer")
-local Echo = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/playback/echo")
 local EffectProfiles = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/playback/effect_profiles")
+local SituationEffects = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/playback/situation_effects")
 local Lowering = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/playback/lowering")
 local LoudnessMeter = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/songs/loudness_meter")
 local Loudness = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/songs/loudness")
@@ -156,67 +154,6 @@ local function source_of(context_name)
 	return source
 end
 
--- The effect profiles, as effect_profiles.lua numbers them: Global, numbered 0, then Profiles 1 to 3.
-local GLOBAL_PROFILE = EffectProfiles.GLOBAL
-local PROFILE_COUNT = EffectProfiles.COUNT
-
--- Profile `profile`'s value of the setting `base`, whose id ends in the profile's number.
--- An example is reverb_room_2, or reverb_room_0 for Global.
-local function profile_setting(base, profile)
-	return mod:get(EffectProfiles.setting_id(base, profile))
-end
-
--- The settings that decide how each effect sounds, without a profile's number, so a change to one sets that effect of its profile again.
-local REVERB_SETTINGS = {
-	reverb_room = true, reverb_mix = true, reverb_strength = true, reverb_decay = true, reverb_pre_delay = true,
-	reverb_damping = true,
-}
-local EQ_SETTINGS = {}
-for _, band in ipairs(Equalizer.BANDS) do
-	EQ_SETTINGS[band.id] = true
-end
-local ECHO_SETTINGS = { echo_mix = true, echo_feedback = true, echo_delay = true }
-
--- Gives profile `profile`'s effects the reverb that its Reverb Room and the reverb settings below it describe.
-local function apply_reverb(profile)
-	AudioClient.set_reverb(profile, Reverb.native(profile_setting("reverb_room", profile), {
-		mix = profile_setting("reverb_mix", profile),
-		strength = profile_setting("reverb_strength", profile),
-		decay = profile_setting("reverb_decay", profile),
-		pre_delay = profile_setting("reverb_pre_delay", profile),
-		damping = profile_setting("reverb_damping", profile),
-	}))
-end
-
--- Gives profile `profile`'s effects the EQ that its band settings describe.
-local function apply_eq(profile)
-	local gains = {}
-	for _, band in ipairs(Equalizer.BANDS) do
-		gains[band.id] = profile_setting(band.id, profile)
-	end
-	AudioClient.set_eq(profile, Equalizer.native(gains))
-end
-
--- Gives profile `profile`'s effects the echo that its Echo Mix, Echo Feedback, and Echo Delay describe.
-local function apply_echo(profile)
-	AudioClient.set_echo(profile, Echo.native({
-		mix = profile_setting("echo_mix", profile),
-		feedback = profile_setting("echo_feedback", profile),
-		delay = profile_setting("echo_delay", profile),
-	}))
-end
-
--- The profile number and the setting without it, for the id of one of a profile's settings, such as 2 and "reverb_room".
--- Returns nil for any other setting.
-local function split_profile_setting(setting_id)
-	local base, number = setting_id:match("^(.+)_(%d+)$")
-	local profile = tonumber(number)
-	if not profile or profile < GLOBAL_PROFILE or profile > PROFILE_COUNT then
-		return nil
-	end
-	return base, profile
-end
-
 -- The volume settings are percentages of the music's normal level.
 -- DMF writes every setting's default from MusicReplacer_data.lua before this script runs, so a setting never reads as nil.
 local function custom_volume()
@@ -232,87 +169,6 @@ local function plays_looping(is_only_file, context_name)
 	return SituationSettings.loops(is_only_file, context_name) and not context_after_song
 end
 
--- The effect profile each value of a situation's own Effects choice plays, where None plays none.
--- A stored value the dropdown no longer offers plays Global, as does a situation with no Effects choice.
-local PROFILE_CHOICES = { global = GLOBAL_PROFILE, profile_1 = 1, profile_2 = 2, profile_3 = 3 }
-
--- The situations with Effects at High Intensity and Effects at Low Intensity, each named as its intensity in context.lua.
--- Mortis Trials Wave follows the event's intensity in its folders only, so it has none.
-local INTENSITY_EFFECTS_SITUATIONS = { horde = true, event = true }
-
--- The effect profile the situation's songs play through, or nil while its Effects choice is None.
-local function profile_for(context_name)
-	local choice = context_name and mod:get("effects_" .. context_name)
-
-	-- Horde's and Event's own choice gives way to Effects at High or Effects at Low once the game has reported their intensity.
-	local intensity = INTENSITY_EFFECTS_SITUATIONS[context_name] and Context.intensity(context_name) or nil
-	local intensity_choice = intensity and mod:get(context_name .. "_effects_" .. intensity)
-	if intensity_choice and intensity_choice ~= "same" then
-		choice = intensity_choice
-	end
-
-	if choice == "none" then
-		return nil
-	end
-	return PROFILE_CHOICES[choice] or GLOBAL_PROFILE
-end
-
--- The effects in the order xaudio.lua chains them, which is the order a setup's name lists them in, with the setting that turns each on.
-local EFFECT_ORDER = {
-	{ name = "eq", use = "use_eq" },
-	{ name = "echo", use = "use_echo" },
-	{ name = "reverb", use = "use_reverb" },
-}
-
--- The settings of a profile, without its number, that decide which effects and speed its songs play with.
-local PROFILE_ROUTING_SETTINGS = { use_eq = true, use_echo = true, use_reverb = true, use_speed = true, playback_speed = true }
-
--- The name of the effects the situation's songs play through, as xaudio.lua names them, or nil for none.
--- It is its profile's number and the effects its profile turns on, such as "2/eq+reverb".
-local function effects_setup(context_name)
-	local profile = profile_for(context_name)
-	if not profile then
-		return nil
-	end
-
-	local names = {}
-	for _, effect in ipairs(EFFECT_ORDER) do
-		if profile_setting(effect.use, profile) == true then
-			names[#names + 1] = effect.name
-		end
-	end
-	if #names == 0 then
-		return nil
-	end
-	return profile .. "/" .. table.concat(names, "+")
-end
-
--- How many times faster than recorded the situation's songs play: its profile's Playback Speed while that profile uses it, else 1.
-local function speed_for(context_name)
-	local profile = profile_for(context_name)
-	if not profile or profile_setting("use_speed", profile) ~= true then
-		return 1
-	end
-	return profile_setting("playback_speed", profile) / 100
-end
-
--- The effects and the speed a song plays with, for the log, such as ", effects 2/echo+reverb, speed 150%", or "" for neither.
-local function describe_effects(effects, speed)
-	local text = effects and (", effects " .. effects) or ""
-	if speed ~= 1 then
-		text = text .. string.format(", speed %d%%", math.floor(speed * 100 + 0.5))
-	end
-	return text
-end
-
--- The settings that pick a situation's effects at the game's high or low intensity, by setting, with the situation each belongs to.
-local INTENSITY_EFFECTS_SETTINGS = {
-	horde_effects_high = "horde",
-	horde_effects_low = "horde",
-	event_effects_high = "event",
-	event_effects_low = "event",
-}
-
 -- Plays the song playing now with the effects and speed its situation plays with now, and logs them.
 -- With `seconds`, the song crossfades into the effects and glides to the speed over that long, and otherwise it changes at once.
 local function follow_effects(seconds)
@@ -320,10 +176,10 @@ local function follow_effects(seconds)
 		return
 	end
 
-	local effects, speed = effects_setup(current_context), speed_for(current_context)
+	local effects, speed = SituationEffects.effects_for(current_context), SituationEffects.speed_for(current_context)
 	AudioClient.set_effects(effects, seconds)
 	AudioClient.set_speed(speed, seconds)
-	local described = describe_effects(effects, speed)
+	local described = SituationEffects.describe(effects, speed)
 	if described == "" then
 		described = ", no effects"
 	end
@@ -334,7 +190,7 @@ end
 -- Moves Horde's or Event's song to the effects of the intensity it has now, over the situation's Intensity Fade.
 -- Without an intensity, or in another situation, the song keeps its effects.
 local function follow_intensity_effects()
-	if INTENSITY_EFFECTS_SITUATIONS[current_context] and Context.intensity(current_context) then
+	if SituationEffects.intensity_of(current_context) then
 		follow_effects(mod:get(current_context .. "_intensity_fade_seconds"))
 	end
 end
@@ -530,13 +386,13 @@ end
 local function track_opts(context_name, folder, track)
 	local duration = track.duration
 	local is_looping = plays_looping(track.is_only_file, context_name)
-	local speed = speed_for(context_name)
+	local speed = SituationEffects.speed_for(context_name)
 
 	-- A looping song loops from its first play, with no seam, so it needs no end fade.
 	return {
 		duration_seconds = not is_looping and duration or nil,
 		share = SituationSettings.volume_share(context_name),
-		effects = effects_setup(context_name),
+		effects = SituationEffects.effects_for(context_name),
 		speed = speed,
 		fade_in = track.fade_in,
 		-- A key's own fade wins, and otherwise the situation's own Fade Length, if it has one, sets the crossfade into it.
@@ -621,7 +477,7 @@ play_track = function(context_name, folder, track)
 		context_name, start_position and "resuming" or "playing", file_path,
 		start_position and string.format(" at %.1fs", start_position) or "",
 		tostring(track.duration), plays_looping(track.is_only_file, context_name) and ", looping" or "", loudness and (", " .. loudness) or "",
-		describe_effects(opts.effects, opts.speed)))
+		SituationEffects.describe(opts.effects, opts.speed)))
 
 	ResumePoints.start(file_path, track.is_only_file, track.place)
 	playing_track = { context_name = context_name, file_path = file_path, duration = track.duration, is_only_file = track.is_only_file,
@@ -798,7 +654,7 @@ play_context = function(context_name, is_new_context, ends_pause)
 		and AudioClient.seconds_left_on_resume(start_place.file_path, start_position, duration)
 	if song_seconds_left then
 		local fade_seconds = SituationSettings.fade_seconds(context_name) or mod:get("fade_seconds")
-		local seconds_left = song_seconds_left / speed_for(context_name)
+		local seconds_left = song_seconds_left / SituationEffects.speed_for(context_name)
 		if seconds_left < fade_seconds + LOOP_RESUME_MARGIN_SECONDS then
 			-- Only a song that has to be opened again goes by the library's length, which it can be past, since some files get a wrong one.
 			if seconds_left < 0 then
@@ -1240,7 +1096,7 @@ mod.previous_song = function()
 	end
 
 	local file_path, duration, is_only_file = nil, nil, nil
-	if song_position() / speed_for(current_context) < PREVIOUS_SONG_SECONDS then
+	if song_position() / SituationEffects.speed_for(current_context) < PREVIOUS_SONG_SECONDS then
 		file_path, duration, is_only_file = Playlist.previous(current_folder, playing_track.file_path)
 	end
 
@@ -1503,7 +1359,7 @@ end
 
 -- The name a message gives effect profile `profile`, such as Global or Profile 2.
 local function profile_label(profile)
-	if profile == GLOBAL_PROFILE then
+	if profile == EffectProfiles.GLOBAL then
 		return mod:localize("profile_global")
 	end
 	return mod:localize("profile_" .. profile)
@@ -1512,7 +1368,7 @@ end
 -- Each effect profile's Reset button, which puts every setting of that profile back to the profile's own default.
 -- Each setting changes as if the player had changed it, so the song playing now and the mod options follow at once.
 -- DMF calls a button's function by its name, so every profile gets a function of its own.
-for profile = GLOBAL_PROFILE, PROFILE_COUNT do
+for profile = EffectProfiles.GLOBAL, EffectProfiles.COUNT do
 	mod["reset_profile_" .. profile] = function()
 		for _, setting in ipairs(EffectProfiles.SETTINGS) do
 			mod:set(EffectProfiles.setting_id(setting.name, profile), EffectProfiles.default(setting.name, profile), true)
@@ -1648,6 +1504,7 @@ Messages.init({
 	on_screen_message = OnScreenMessage,
 })
 SituationSettings.init(mod)
+SituationEffects.init(mod, { audio_client = AudioClient, context = Context })
 InterfaceSettings.init(mod, { log = log, debug_overlay = DebugOverlay, on_screen_message = OnScreenMessage, fonts = Fonts })
 
 -- Raw state transitions, the silencing, and sound events go to the detailed log.
@@ -1831,11 +1688,7 @@ mod.on_all_mods_loaded = function()
 		resumable_songs = resumable_songs })
 	AudioClient.set_volume(custom_volume())
 	AudioClient.set_fade_seconds(mod:get("fade_seconds"))
-	for profile = GLOBAL_PROFILE, PROFILE_COUNT do
-		apply_reverb(profile)
-		apply_eq(profile)
-		apply_echo(profile)
-	end
+	SituationEffects.apply_profiles()
 	InterfaceSettings.start({ snapshot = overlay_snapshot, meter = AudioClient.meter, is_mod_on = enabled })
 
 	-- The log is first opened at the top of this file, before the messages can show, so a failure to open it shows here.
@@ -1956,7 +1809,6 @@ mod.on_setting_changed = function(setting_id)
 		return
 	end
 
-	local profile_base, profile = split_profile_setting(setting_id)
 	if setting_id == "custom_music_volume" then
 		AudioClient.set_volume(custom_volume())
 	elseif setting_id == "fade_seconds" then
@@ -1969,17 +1821,11 @@ mod.on_setting_changed = function(setting_id)
 		follow_shuffle(current_context)
 	elseif setting_id == "repeat_song" or setting_id == "repeat_" .. tostring(current_context) then
 		apply_repeat_song()
-	elseif setting_id == "effects_" .. tostring(current_context)
-		or (current_context ~= nil and INTENSITY_EFFECTS_SETTINGS[setting_id] == current_context)
-		or (profile_base and PROFILE_ROUTING_SETTINGS[profile_base]) then
+	elseif SituationEffects.is_routing_setting(setting_id, current_context) then
 		-- The song playing now follows at once, so the player hears what the choice does.
 		follow_effects()
-	elseif profile_base and REVERB_SETTINGS[profile_base] then
-		apply_reverb(profile)
-	elseif profile_base and EQ_SETTINGS[profile_base] then
-		apply_eq(profile)
-	elseif profile_base and ECHO_SETTINGS[profile_base] then
-		apply_echo(profile)
+	elseif SituationEffects.is_sound_setting(setting_id) then
+		SituationEffects.apply_sound_setting(setting_id)
 	elseif setting_id == "let_songs_finish" and not mod:get("let_songs_finish") and context_after_song then
 		-- Nothing waits for a song with the setting off, so the situation that waited takes over at once.
 		log(string.format("[playback] %s: let songs finish turned off, so %s takes over now", current_context, context_after_song))

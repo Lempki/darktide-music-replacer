@@ -350,6 +350,7 @@ darktide-music-replacer/
 │       │   ├── audio_client.lua         # Plays the music: crossfades, end fades, volumes, parked songs, and recovery.
 │       │   ├── player.lua               # Streams one song through media_decoder.lua and xaudio.lua from a fixed buffer pool.
 │       │   ├── lowering.lua             # Decides when a menu, dialogue, or voice chat lowers the music, and how far.
+│       │   ├── situation_effects.lua    # Decides each situation's effects and speed, and gives every profile its reverb, EQ, and echo.
 │       │   ├── reverb.lua               # The Reverb Room presets, and their conversion to XAudio2's reverb parameters.
 │       │   ├── equalizer.lua            # The EQ's bands, and their gains as the parameters XAPOFX's EQ takes.
 │       │   ├── echo.lua                 # The Echo settings as the parameters XAPOFX's echo takes.
