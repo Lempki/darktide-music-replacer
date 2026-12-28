@@ -1188,18 +1188,9 @@ local function apply_repeat_song()
 	end
 end
 
--- ###########################################################################
--- Wiring
--- ###########################################################################
-
--- The hordes, patrols, and hound packs after the team at the last read of the enemies, as Hordes.near gives them.
--- It is nil while there is nothing to read, as on a loading screen.
-local hordes_near = nil
-
--- The state the debug overlay shows. Kept to plain values, so building it never changes what plays.
-local function overlay_snapshot()
-	local hold, hold_seconds, hold_length = Context.hold()
-	local volume, lowered_level, song_level, song_measured = AudioClient.levels()
+-- What plays and what waits to play, for the debug overlay. Kept to plain values, so building it never changes what plays.
+local function snapshot()
+	local _, _, song_level, song_measured = AudioClient.levels()
 	-- The paused song shows only in its own situation, since the end of the pause brings another one's music anywhere else.
 	local is_song_paused = paused and current_folder ~= nil and not playing_track.marker
 	local song = (AudioClient.is_playing() or is_song_paused) and playing_track and playing_track.file_path or nil
@@ -1216,7 +1207,6 @@ local function overlay_snapshot()
 	-- The situation Menu plays over, with what it is set to, so the overlay can name it apart from the menu's own names.
 	local underneath = current_context and Contexts.is_on_top(current_context) and Context.under_menu() or nil
 
-	local measuring_done, measuring_total = Loudness.progress()
 	local fading_in, fading_out = AudioClient.fades()
 
 	local pending_seconds = nil
@@ -1231,9 +1221,6 @@ local function overlay_snapshot()
 		status = context_status,
 		paused = paused,
 		skipped = current_context and Context.skipped() or nil,
-		hold = hold,
-		hold_seconds = hold_seconds,
-		hold_length = hold_length,
 		pending = has_pending_change and (pending_context or "none") or nil,
 		pending_length = has_pending_change and debounce_seconds() or nil,
 		after_song = context_after_song,
@@ -1241,24 +1228,13 @@ local function overlay_snapshot()
 		overrides = SituationFolders.override_names(current_context, current_folder),
 		underneath = underneath and mod:localize("source_" .. underneath) or nil,
 		underneath_source = underneath and source_of(underneath) or nil,
-		enemies_near = Context.enemies_near(),
-		combat_meters = mod:get("combat_distance_meters"),
-		hordes_near = hordes_near,
-		horn = Hordes.horn(),
 		pending_seconds = pending_seconds,
 		song = song and song_name(song),
 		position = song_position(),
 		duration = duration,
 		duration_is_real = duration_is_real,
-		volume = volume,
-		lowered_level = lowered_level,
-		lowered_reason = lowered_level < 1 and Lowering.reason() or nil,
-		lowered_volume = mod:get("lowered_volume") / 100,
 		song_level = song_level,
 		song_measured = song_measured,
-		evening_out = mod:get("normalize_loudness") == true,
-		measuring_done = measuring_done,
-		measuring_total = measuring_total,
 		fade_in = fading_in,
 		fade_out = fading_out and {
 			song = song_name(fading_out.file_path),
@@ -1267,6 +1243,247 @@ local function overlay_snapshot()
 			more = fading_out.more,
 		} or nil,
 	}
+end
+
+-- Settings that decide how the context resolves, so it resolves again when one changes.
+local RESOLVING_SETTINGS = {
+	horde_follows = true,
+	horde_high_enemies = true,
+	captain_boss_music = true,
+	daemonhost_boss_music = true,
+	weakened_boss_music = true,
+	mid_event_music = true,
+	end_event_music = true,
+	escape_event_music = true,
+	operation_event_music = true,
+	event_hordes_keep_event = true,
+	source_meat_grinder = true,
+	meat_grinder_situation = true,
+	-- Menu takes over or leaves the situation underneath playing by its choice and its songs.
+	source_menu = true,
+}
+
+-- Applies a changed setting that decides which situation plays, or how the situation playing now plays.
+-- Returns true when nothing else is left to do for the setting.
+local function apply_setting(setting_id)
+	-- The Meat Grinder's own choice reaches the last branch below when it moves between Silence and its folder.
+	-- Both resolve meat_grinder, so the situation itself stays the same.
+	-- A situation that can be skipped changes what resolves when it moves to or from Skip.
+	local skippable_source = setting_id:match("^source_(.+)$")
+	if RESOLVING_SETTINGS[setting_id] or (skippable_source and Contexts.can_skip(skippable_source)) then
+		local previous_context = Context.current()
+		Context.refresh(mod)
+
+		-- A change the setting made is the player's own, so it takes over at once, without the waits meant for the game's flickers.
+		-- A change the game made before keeps its wait.
+		-- The commit plays the new situation by its current choice, so the last branch below has nothing left to do.
+		if enabled and has_pending_change and Context.current() ~= previous_context then
+			commit_pending_context()
+			return true
+		end
+	end
+
+	if setting_id == "shuffle" or setting_id == "shuffle_" .. tostring(current_context) then
+		follow_shuffle(current_context)
+	elseif setting_id == "repeat_song" or setting_id == "repeat_" .. tostring(current_context) then
+		apply_repeat_song()
+	elseif SituationEffects.is_routing_setting(setting_id, current_context) then
+		-- The song playing now follows at once, so the player hears what the choice does.
+		follow_effects()
+	elseif setting_id == "let_songs_finish" and not mod:get("let_songs_finish") and context_after_song then
+		-- Nothing waits for a song with the setting off, so the situation that waited takes over at once.
+		log(string.format("[playback] %s: let songs finish turned off, so %s takes over now", current_context, context_after_song))
+		hand_over_to_waiting_situation()
+	elseif enabled and current_context and setting_id == "volume_" .. current_context then
+		AudioClient.set_share(SituationSettings.volume_share(current_context))
+	elseif enabled and current_context and (setting_id == "own_fade_" .. current_context or setting_id == "fade_seconds_" .. current_context) then
+		AudioClient.set_end_fade_seconds(SituationSettings.fade_seconds(current_context))
+	elseif enabled and current_context and (setting_id == "source_" .. current_context
+		or (SituationFolders.borrows(current_context) and setting_id == "source_" .. Contexts.fallback(current_context))) then
+		-- The context playing now follows its new setting at once, or its fallback's, which it follows while it borrows its folders.
+		-- A custom song that is already playing keeps playing.
+		local source = source_of(current_context)
+		if source == "game" or source == "silence" or not AudioClient.is_playing() then
+			replay_current_context()
+		end
+	else
+		return false
+	end
+	return true
+end
+
+-- False while the mod is turned off in the mod options.
+local function is_on()
+	return enabled
+end
+
+-- Lets the playback start again. Context.relearn() then reports the situation to play.
+local function turn_on()
+	enabled = true
+end
+
+-- Hands the music back to the game, and keeps it there until turn_on().
+-- DMF's initial call only reports the saved state, before anything plays.
+local function turn_off(initial_call)
+	enabled = false
+
+	if initial_call then
+		return
+	end
+
+	-- A song that is turned off mid-mission continues from there if the mod is turned on again before the next loading screen.
+	remember_playing_track(nil)
+	has_pending_change = false
+	replay_requested = false
+	context_after_song = nil
+	current_context = nil
+	playing_track = nil
+	paused = false
+	hand_back()
+end
+
+-- Plays the situation the game is in, once everything the playback needs has started.
+local function start()
+	playback_lost = not AudioClient.available()
+	if playback_lost then
+		local reason = tostring(AudioClient.error())
+		log("[player] unavailable: " .. reason)
+		Messages.show_error("error_audio_unavailable")
+	end
+
+	-- The context can resolve before Library and AudioClient are ready.
+	-- Re-evaluate now, bypassing the debounce, since this is a one-off catch-up.
+	has_pending_change = false
+	if enabled then
+		current_context = Context.current()
+		play_context(current_context, true)
+	end
+end
+
+-- Plays by the files as they are now, once the library has listed the folders again.
+local function files_listed()
+	-- A replaced file deserves another try, so contexts that gave up retry after a rescan.
+	SituationFolders.retry_all()
+
+	-- A context that played the game's music for lack of files starts its new track now, not at its next change.
+	-- A custom track that is playing or paused keeps playing or paused, and the next pick uses the new list.
+	-- A marker's pick lasts until the situation changes, so it stays too.
+	if enabled and not AudioClient.is_playing() and not paused and not marker_pick() then
+		replay_current_context()
+	end
+end
+
+-- Keeps the playback in step with the audio output, the volume, and the folders that apply. Call on every update.
+local function update(dt)
+	expire_removal(dt)
+	if enabled then
+		Loudness.update(playing_track and playing_track.file_path, current_folder, current_context)
+	end
+
+	AudioClient.set_lowered_target(Lowering.update(dt, current_context))
+	AudioClient.update(dt)
+
+	-- The position is kept on every tick, since the song is already gone by the time playback is found to have stopped.
+	if playing_track and AudioClient.is_playing() then
+		playing_track.position = AudioClient.position()
+	end
+
+	-- Playback that stops working hands the music back to the game at once, not at the next context change.
+	-- Playback that works again, such as once a headset is plugged back in, takes over again at once too.
+	local available = AudioClient.available()
+	if not playback_lost and not available then
+		playback_lost = true
+		if was_playing and playing_track and playing_track.position then
+			ResumePoints.interrupt(playing_track.context_name, playing_track.file_path, playing_track.position)
+		end
+		-- A pause stays silent without an audio output too.
+		if not paused then
+			Suppression.release()
+			context_status = NO_OUTPUT_STATUS
+		end
+	elseif playback_lost and available then
+		playback_lost = false
+		if paused then
+			hold_pause()
+		elseif marker_pick() == "vanilla" then
+			-- The game's music went on playing for the marker's pick, so only the tag changes back.
+			context_status = VANILLA_PICK_STATUS
+		elseif marker_pick() == "silence" then
+			-- The game's music played while there was no audio output, so it is silenced again for the marker's pick.
+			silence_game_music(current_context)
+			context_status = SILENCE_PICK_STATUS
+		elseif enabled then
+			replay_current_context()
+		end
+	end
+	was_playing = AudioClient.is_playing()
+
+	-- An override folder can start to apply while the context stays the same, as when the game names a boss after its music started.
+	-- During a pause, the check finds out whether its end still brings the paused song, as after a changed file or folder.
+	override_check_elapsed = override_check_elapsed + dt
+	if override_check_elapsed >= OVERRIDE_CHECK_SECONDS then
+		override_check_elapsed = 0
+		if paused and not has_pending_change and not context_after_song then
+			hold_pause()
+		elseif enabled and current_folder and not has_pending_change and not context_after_song then
+			local folder = SituationFolders.folder_for(current_context)
+			if folder ~= current_folder then
+				log(string.format("[playback] %s: switching from the %s folder to the %s folder", current_context, current_folder, folder))
+				remember_playing_track(current_context)
+				play_context(current_context, true)
+			end
+		end
+	end
+end
+
+-- Commits a change of situation once it has settled. Call on every update, after update().
+local function update_pending_change(dt)
+	if enabled and has_pending_change then
+		debounce_elapsed = debounce_elapsed + dt
+		pending_elapsed = pending_elapsed + dt
+
+		if debounce_elapsed >= debounce_seconds() or pending_elapsed >= MAX_DEBOUNCE_SECONDS then
+			commit_pending_context()
+		end
+	end
+
+	if enabled then
+		-- Whether the pending situation plays a custom song can change during its wait, as with its setting or the audio output.
+		silence_for_pending_change()
+		VanillaVolume.update(dt, mod:get("vanilla_music_volume") / 100, paused)
+	end
+end
+
+-- ###########################################################################
+-- Wiring
+-- ###########################################################################
+
+-- The hordes, patrols, and hound packs after the team at the last read of the enemies, as Hordes.near gives them.
+-- It is nil while there is nothing to read, as on a loading screen.
+local hordes_near = nil
+
+-- The state the debug overlay shows: what plays, and what the other modules add to it.
+local function overlay_snapshot()
+	local hold, hold_seconds, hold_length = Context.hold()
+	local volume, lowered_level = AudioClient.levels()
+	local measuring_done, measuring_total = Loudness.progress()
+
+	local state = snapshot()
+	state.hold = hold
+	state.hold_seconds = hold_seconds
+	state.hold_length = hold_length
+	state.enemies_near = Context.enemies_near()
+	state.combat_meters = mod:get("combat_distance_meters")
+	state.hordes_near = hordes_near
+	state.horn = Hordes.horn()
+	state.volume = volume
+	state.lowered_level = lowered_level
+	state.lowered_reason = lowered_level < 1 and Lowering.reason() or nil
+	state.lowered_volume = mod:get("lowered_volume") / 100
+	state.evening_out = mod:get("normalize_loudness") == true
+	state.measuring_done = measuring_done
+	state.measuring_total = measuring_total
+	return state
 end
 
 Messages.init({
@@ -1468,7 +1685,7 @@ mod.on_all_mods_loaded = function()
 	AudioClient.set_volume(custom_volume())
 	AudioClient.set_fade_seconds(mod:get("fade_seconds"))
 	SituationEffects.apply_profiles()
-	InterfaceSettings.start({ snapshot = overlay_snapshot, meter = AudioClient.meter, is_mod_on = enabled })
+	InterfaceSettings.start({ snapshot = overlay_snapshot, meter = AudioClient.meter, is_mod_on = is_on() })
 
 	-- The log is first opened at the top of this file, before the messages can show, so a failure to open it shows here.
 	if DiagnosticLog.open_error() then
@@ -1487,50 +1704,28 @@ mod.on_all_mods_loaded = function()
 	-- Every hook is in place here, so a function that is gone shows its message now.
 	GameCheck.start(function() Messages.show_error("error_game_updated") end)
 
-	playback_lost = not AudioClient.available()
-	if playback_lost then
-		local reason = tostring(AudioClient.error())
-		log("[player] unavailable: " .. reason)
-		Messages.show_error("error_audio_unavailable")
-	end
-
-	-- The context can resolve before Library and AudioClient are ready.
-	-- Re-evaluate now, bypassing the debounce, since this is a one-off catch-up.
-	has_pending_change = false
-	if enabled then
-		current_context = Context.current()
-		play_context(current_context, true)
-	end
+	start()
 end
 
 -- DMF also calls these once at startup with initial_call set, to report the saved state. Nothing plays yet then.
 mod.on_disabled = function(initial_call)
-	enabled = false
+	turn_off(initial_call)
 
 	if initial_call then
 		return
 	end
 
-	-- A song that is turned off mid-mission continues from there if the mod is turned on again before the next loading screen.
-	remember_playing_track(nil)
-	has_pending_change = false
-	replay_requested = false
-	context_after_song = nil
-	current_context = nil
-	playing_track = nil
-	paused = false
-	hand_back()
 	VanillaVolume.restore()
 	-- DMF disables the hooks while the mod is off, so a level can end unseen, and its cutscene music and groups of enemies with it.
 	Suppression.forget_cutscene_music()
 	Suppression.forget_states()
 	Hordes.forget()
-	InterfaceSettings.apply_overlay(enabled)
+	InterfaceSettings.apply_overlay(is_on())
 	log("[mod] turned off, the game's music plays")
 end
 
 mod.on_enabled = function(initial_call)
-	enabled = true
+	turn_on()
 
 	if initial_call then
 		return
@@ -1539,27 +1734,9 @@ mod.on_enabled = function(initial_call)
 	-- The hooks missed every state change while the mod was off.
 	Context.relearn()
 	AudioClient.try_again()
-	InterfaceSettings.apply_overlay(enabled)
+	InterfaceSettings.apply_overlay(is_on())
 	log("[mod] turned on, catching up with the game's music states")
 end
-
--- Settings that decide how the context resolves, so it resolves again when one changes.
-local RESOLVING_SETTINGS = {
-	horde_follows = true,
-	horde_high_enemies = true,
-	captain_boss_music = true,
-	daemonhost_boss_music = true,
-	weakened_boss_music = true,
-	mid_event_music = true,
-	end_event_music = true,
-	escape_event_music = true,
-	operation_event_music = true,
-	event_hordes_keep_event = true,
-	source_meat_grinder = true,
-	meat_grinder_situation = true,
-	-- Menu takes over or leaves the situation underneath playing by its choice and its songs.
-	source_menu = true,
-}
 
 mod.on_setting_changed = function(setting_id)
 	-- settings.txt follows every change, from the mod options or a key such as Toggle Shuffle, so the audio folder keeps it.
@@ -1567,24 +1744,7 @@ mod.on_setting_changed = function(setting_id)
 		SettingsSync.save(setting_id)
 	end
 
-	-- The Meat Grinder's own choice reaches the last branch below when it moves between Silence and its folder.
-	-- Both resolve meat_grinder, so the situation itself stays the same.
-	-- A situation that can be skipped changes what resolves when it moves to or from Skip.
-	local skippable_source = setting_id:match("^source_(.+)$")
-	if RESOLVING_SETTINGS[setting_id] or (skippable_source and Contexts.can_skip(skippable_source)) then
-		local previous_context = Context.current()
-		Context.refresh(mod)
-
-		-- A change the setting made is the player's own, so it takes over at once, without the waits meant for the game's flickers.
-		-- A change the game made before keeps its wait.
-		-- The commit plays the new situation by its current choice, so the last branch below has nothing left to do.
-		if enabled and has_pending_change and Context.current() ~= previous_context then
-			commit_pending_context()
-			return
-		end
-	end
-
-	if InterfaceSettings.apply(setting_id, enabled) then
+	if InterfaceSettings.apply(setting_id, is_on()) or apply_setting(setting_id) then
 		return
 	end
 
@@ -1596,33 +1756,10 @@ mod.on_setting_changed = function(setting_id)
 		Loudness.set_enabled(mod:get("normalize_loudness"))
 		AudioClient.refresh_levels()
 		log(string.format("[loudness] evening out turned %s", mod:get("normalize_loudness") and "on" or "off"))
-	elseif setting_id == "shuffle" or setting_id == "shuffle_" .. tostring(current_context) then
-		follow_shuffle(current_context)
-	elseif setting_id == "repeat_song" or setting_id == "repeat_" .. tostring(current_context) then
-		apply_repeat_song()
-	elseif SituationEffects.is_routing_setting(setting_id, current_context) then
-		-- The song playing now follows at once, so the player hears what the choice does.
-		follow_effects()
 	elseif SituationEffects.is_sound_setting(setting_id) then
 		SituationEffects.apply_sound_setting(setting_id)
-	elseif setting_id == "let_songs_finish" and not mod:get("let_songs_finish") and context_after_song then
-		-- Nothing waits for a song with the setting off, so the situation that waited takes over at once.
-		log(string.format("[playback] %s: let songs finish turned off, so %s takes over now", current_context, context_after_song))
-		hand_over_to_waiting_situation()
-	elseif enabled and current_context and setting_id == "volume_" .. current_context then
-		AudioClient.set_share(SituationSettings.volume_share(current_context))
-	elseif enabled and current_context and (setting_id == "own_fade_" .. current_context or setting_id == "fade_seconds_" .. current_context) then
-		AudioClient.set_end_fade_seconds(SituationSettings.fade_seconds(current_context))
 	elseif setting_id == "resume_songs" and not mod:get("resume_songs") then
 		ResumePoints.forget_all()
-	elseif enabled and current_context and (setting_id == "source_" .. current_context
-		or (SituationFolders.borrows(current_context) and setting_id == "source_" .. Contexts.fallback(current_context))) then
-		-- The context playing now follows its new setting at once, or its fallback's, which it follows while it borrows its folders.
-		-- A custom song that is already playing keeps playing.
-		local source = source_of(current_context)
-		if source == "game" or source == "silence" or not AudioClient.is_playing() then
-			replay_current_context()
-		end
 	end
 end
 
@@ -1647,7 +1784,6 @@ mod.update = function(dt)
 	end
 
 	Context.update(mod, dt)
-	expire_removal(dt)
 	Context.on_spectating(mod, Spectating.update(dt))
 
 	local bosses, elapsed = Bosses.update(dt)
@@ -1673,93 +1809,13 @@ mod.update = function(dt)
 	end
 
 	if Library.update(dt) then
-		-- A replaced file deserves another try, so contexts that gave up retry after a rescan.
-		SituationFolders.retry_all()
-
-		-- A context that played the game's music for lack of files starts its new track now, not at its next change.
-		-- A custom track that is playing or paused keeps playing or paused, and the next pick uses the new list.
-		-- A marker's pick lasts until the situation changes, so it stays too.
-		if enabled and not AudioClient.is_playing() and not paused and not marker_pick() then
-			replay_current_context()
-		end
+		files_listed()
 	end
 
-	if enabled then
-		Loudness.update(playing_track and playing_track.file_path, current_folder, current_context)
-	end
-
-	AudioClient.set_lowered_target(Lowering.update(dt, current_context))
-	AudioClient.update(dt)
-
-	-- The position is kept on every tick, since the song is already gone by the time playback is found to have stopped.
-	if playing_track and AudioClient.is_playing() then
-		playing_track.position = AudioClient.position()
-	end
-
-	-- Playback that stops working hands the music back to the game at once, not at the next context change.
-	-- Playback that works again, such as once a headset is plugged back in, takes over again at once too.
-	local available = AudioClient.available()
-	if not playback_lost and not available then
-		playback_lost = true
-		if was_playing and playing_track and playing_track.position then
-			ResumePoints.interrupt(playing_track.context_name, playing_track.file_path, playing_track.position)
-		end
-		-- A pause stays silent without an audio output too.
-		if not paused then
-			Suppression.release()
-			context_status = NO_OUTPUT_STATUS
-		end
-	elseif playback_lost and available then
-		playback_lost = false
-		if paused then
-			hold_pause()
-		elseif marker_pick() == "vanilla" then
-			-- The game's music went on playing for the marker's pick, so only the tag changes back.
-			context_status = VANILLA_PICK_STATUS
-		elseif marker_pick() == "silence" then
-			-- The game's music played while there was no audio output, so it is silenced again for the marker's pick.
-			silence_game_music(current_context)
-			context_status = SILENCE_PICK_STATUS
-		elseif enabled then
-			replay_current_context()
-		end
-	end
-	was_playing = AudioClient.is_playing()
-
-	-- An override folder can start to apply while the context stays the same, as when the game names a boss after its music started.
-	-- During a pause, the check finds out whether its end still brings the paused song, as after a changed file or folder.
-	override_check_elapsed = override_check_elapsed + dt
-	if override_check_elapsed >= OVERRIDE_CHECK_SECONDS then
-		override_check_elapsed = 0
-		if paused and not has_pending_change and not context_after_song then
-			hold_pause()
-		elseif enabled and current_folder and not has_pending_change and not context_after_song then
-			local folder = SituationFolders.folder_for(current_context)
-			if folder ~= current_folder then
-				log(string.format("[playback] %s: switching from the %s folder to the %s folder", current_context, current_folder, folder))
-				remember_playing_track(current_context)
-				play_context(current_context, true)
-			end
-		end
-	end
-
+	update(dt)
 	DebugOverlay.update()
 	OnScreenMessage.update()
-
-	if enabled and has_pending_change then
-		debounce_elapsed = debounce_elapsed + dt
-		pending_elapsed = pending_elapsed + dt
-
-		if debounce_elapsed >= debounce_seconds() or pending_elapsed >= MAX_DEBOUNCE_SECONDS then
-			commit_pending_context()
-		end
-	end
-
-	if enabled then
-		-- Whether the pending situation plays a custom song can change during its wait, as with its setting or the audio output.
-		silence_for_pending_change()
-		VanillaVolume.update(dt, mod:get("vanilla_music_volume") / 100, paused)
-	end
+	update_pending_change(dt)
 end
 
 -- The game's state for a loading screen.
