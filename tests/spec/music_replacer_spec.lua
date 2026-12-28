@@ -6177,6 +6177,21 @@ describe("MusicReplacer.lua turned off and on", function()
 		assert_equal(harness:last_play().opts.start_position, 64)
 	end)
 
+	-- The mod looks for another override folder only while a situation plays from one.
+	it("looks for no folder when it is turned back on where no situation applies", function()
+		local harness = in_hub()
+		harness.mod.on_disabled(false)
+		harness.engine:set_state_unseen("music_zone", "None")
+		harness.engine:set_state_unseen("music_game_state", "None")
+
+		harness.mod.on_enabled(false)
+		harness.engine:reassert_states({ "music_game_state", "music_zone", "music_combat", "music_objective" })
+		harness:wait(1)
+
+		assert_equal(harness:playing(), nil)
+		assert_equal(harness:logged("switching from the hub folder"), false)
+	end)
+
 	it("plays nothing while it starts turned off", function()
 		local harness = MainHarness.new({ files = TWO_HUB_SONGS, turned_off = true })
 		harness:cold_start_to_hub()

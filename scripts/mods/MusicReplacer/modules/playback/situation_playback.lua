@@ -1313,6 +1313,7 @@ function SituationPlayback.turn_off(initial_call)
 	replay_requested = false
 	context_after_song = nil
 	current_context = nil
+	current_folder = nil
 	playing_track = nil
 	paused = false
 	hand_back()
