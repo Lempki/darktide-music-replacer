@@ -1,0 +1,72 @@
+-- Pins the parts of situation_folders.lua that music_replacer_spec.lua does not reach.
+-- The library and the context are stand-ins, and Boss Near is the situation with a fallback, Boss.
+
+local FakeEngine = require("tests.helpers.fake_engine")
+
+-- Returns the module over `overrides`, which maps a situation to its override folders, where every one of them applies.
+-- `with_files` lists the folders that hold files.
+local function new_situation_folders(overrides, with_files)
+	local has_files = {}
+	for _, folder in ipairs(with_files) do
+		has_files[folder] = true
+	end
+
+	local engine = FakeEngine.new()
+	local SituationFolders = engine:load("modules/songs/situation_folders")
+	SituationFolders.init(engine.mod, {
+		library = {
+			override_folder_names = function(folder) return overrides[folder] or {} end,
+			has_files = function(folder) return has_files[folder] == true end,
+		},
+		context = { override_keys = function() return { "chaos_spawn", "havoc" } end },
+	})
+	return SituationFolders
+end
+
+local function give_up(SituationFolders, folder)
+	for _ = 1, SituationFolders.MAX_QUICK_ENDS do
+		SituationFolders.count_quick_end(folder)
+	end
+end
+
+describe("situation_folders.lua", function()
+	it("starts only the folder's own count over once a track from it played", function()
+		local SituationFolders = new_situation_folders({}, {})
+		for _ = 1, SituationFolders.MAX_QUICK_ENDS - 1 do
+			SituationFolders.count_quick_end("hub")
+			SituationFolders.count_quick_end("boss")
+		end
+
+		SituationFolders.reset_quick_ends("hub")
+
+		assert_equal(SituationFolders.count_quick_end("hub"), false)
+		assert_equal(SituationFolders.count_quick_end("boss"), true)
+	end)
+
+	it("leaves out an override folder with no songs left until every folder gets another try", function()
+		local SituationFolders = new_situation_folders({ boss = { "chaos_spawn", "havoc" } }, { "boss", "boss/chaos_spawn", "boss/havoc" })
+
+		SituationFolders.leave_out_empty("boss/chaos_spawn")
+		assert_deep_equal(SituationFolders.folders_for("boss"), { "boss/havoc", "boss" })
+
+		SituationFolders.retry_all()
+		assert_deep_equal(SituationFolders.folders_for("boss"), { "boss/chaos_spawn", "boss/havoc", "boss" })
+	end)
+
+	it("counts from the start again once every folder gets another try", function()
+		local SituationFolders = new_situation_folders({}, { "hub" })
+		give_up(SituationFolders, "hub")
+
+		SituationFolders.retry_all()
+
+		assert_equal(SituationFolders.gave_up("hub"), false)
+		assert_equal(SituationFolders.count_quick_end("hub"), false)
+	end)
+
+	it("borrows no folders while an override folder of its own has songs", function()
+		local SituationFolders = new_situation_folders({ boss_near = { "havoc" } }, { "boss", "boss_near/havoc" })
+
+		assert_equal(SituationFolders.borrows("boss_near"), false)
+		assert_deep_equal(SituationFolders.folders_for("boss_near"), { "boss_near/havoc", "boss_near" })
+	end)
+end)

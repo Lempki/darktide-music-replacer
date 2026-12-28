@@ -8,7 +8,7 @@ local GameEngine = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modul
 local VanillaVolume = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/vanilla_volume")
 local Library = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/songs/library")
 local Playlist = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/songs/playlist")
-local OverrideFolders = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/songs/override_folders")
+local SituationFolders = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/songs/situation_folders")
 local FolderNames = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/songs/folder_names")
 local RemovedSongs = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/songs/removed_songs")
 local SettingsFile = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/songs/settings_file")
@@ -79,17 +79,8 @@ local enabled = true
 local playback_lost = true
 
 -- A track that ends within QUICK_END_SECONDS of starting did not really play, for example because Windows could not decode the file.
--- After MAX_QUICK_ENDS in a row from one folder, that folder stops retrying until the folders are listed again.
--- An override folder then gives way to the next folder, and a context's own folder to the game's music.
+-- situation_folders.lua counts such ends, and leaves out a folder with too many in a row.
 local QUICK_END_SECONDS = 3
-local MAX_QUICK_ENDS = 3
-
-local quick_ends = {} -- folder -> consecutive tracks from it that ended right after starting.
-local gave_up = {} -- folder -> true once that folder stopped retrying.
-
--- folder -> true for an override folder the library listed songs for, but that had none left to pick, as after files were deleted.
--- It is skipped until the folders are listed again, so the override check does not keep switching back to it.
-local emptied = {}
 
 -- The custom track AudioClient was last asked to play, so a context change can remember where it stopped.
 -- Its fields are context_name, file_path, duration, is_only_file, and position, its last known position.
@@ -125,8 +116,6 @@ local VANILLA_PICK_STATUS = "Vanilla, marker"
 local SILENCE_PICK_STATUS = "Silence, marker"
 local NOT_SILENCEABLE_STATUS = "Vanilla, cannot be silenced"
 
-local borrows_folders -- Set below, once the folder lookup it needs exists.
-
 -- The situation whose game music gives way while `context_name` plays a song or silence.
 -- Menu plays over another situation, so it silences that one's music.
 -- With no situation underneath, that is nil, which silences only the combat and event music, as every situation does.
@@ -148,7 +137,7 @@ end
 local function source_of(context_name)
 	local source = mod:get("source_" .. context_name)
 	source = SOURCE_NAMES[source] and source or "custom"
-	if source == "custom" and borrows_folders(context_name) then
+	if source == "custom" and SituationFolders.borrows(context_name) then
 		return source_of(Contexts.fallback(context_name))
 	end
 	return source
@@ -262,49 +251,6 @@ local function forget_changed_songs(entries)
 		local folder = file_path:match("^(.*)/[^/]+$")
 		return Library.find_file(folder, file_path) ~= nil and listed_stamps[file_path] == previous_stamps[file_path]
 	end)
-end
-
--- The folders under `main_folder` that `context_name` can play from, in order.
--- They are the override folders that apply and have songs, best first, then the main one.
-local function folders_under(context_name, main_folder)
-	local folders = {}
-	local names = OverrideFolders.matching(Library.override_folder_names(main_folder), Context.override_keys(mod, context_name))
-	for _, name in ipairs(names) do
-		local folder = main_folder .. "/" .. name
-		if not gave_up[folder] and not emptied[folder] and Library.has_files(folder) then
-			folders[#folders + 1] = folder
-		end
-	end
-	folders[#folders + 1] = main_folder
-	return folders
-end
-
--- True when `context_name` has a fallback, as contexts.lua names it, and none of its own folders has songs.
-borrows_folders = function(context_name)
-	return Contexts.fallback(context_name) ~= nil and #folders_under(context_name, context_name) == 1 and not Library.has_files(context_name)
-end
-
--- The folders `context_name` can play from, in order: its override folders that have songs, then its own.
--- A context that borrows its fallback's folders plays those, looked up by its own override names.
-local function folders_for(context_name)
-	if borrows_folders(context_name) then
-		return folders_under(context_name, Contexts.fallback(context_name))
-	end
-	return folders_under(context_name, context_name)
-end
-
-local function folder_for(context_name)
-	return folders_for(context_name)[1]
-end
-
--- True when one of the folders `context_name` plays from has songs to play.
-local function has_songs(context_name)
-	for _, folder in ipairs(folders_for(context_name)) do
-		if not gave_up[folder] and Library.has_files(folder) then
-			return true
-		end
-	end
-	return false
 end
 
 -- The remembered song if `folder` still has that file, else the next song from Playlist.next().
@@ -425,25 +371,21 @@ local function track_opts(context_name, folder, track)
 			local real_length = length and length / speed
 			local quick = failed or (elapsed < QUICK_END_SECONDS and (not real_length or elapsed < real_length / 2))
 			if quick then
-				quick_ends[folder] = (quick_ends[folder] or 0) + 1
-
-				if quick_ends[folder] >= MAX_QUICK_ENDS then
-					gave_up[folder] = true
-
+				if SituationFolders.count_quick_end(folder) then
 					-- An override folder, one inside a situation's folder, gives way to the next folder, which play_context picks below.
 					-- Menu's own folder gives way to the situation underneath, which play_context hands over to below.
 					if folder:find("/", 1, true) or Contexts.is_on_top(context_name) then
 						log(string.format("[playback] %s: %d tracks in a row from the %s folder ended within %ds, trying the next folder until the folders are rescanned",
-							context_name, MAX_QUICK_ENDS, folder, QUICK_END_SECONDS))
+							context_name, SituationFolders.MAX_QUICK_ENDS, folder, QUICK_END_SECONDS))
 					else
 						log(string.format("[playback] %s: %d tracks in a row ended within %ds, playing the game's music until the game restarts or the folders are rescanned",
-							context_name, MAX_QUICK_ENDS, QUICK_END_SECONDS))
+							context_name, SituationFolders.MAX_QUICK_ENDS, QUICK_END_SECONDS))
 						hand_back("Vanilla, its songs would not play")
 						return
 					end
 				end
 			else
-				quick_ends[folder] = 0
+				SituationFolders.reset_quick_ends(folder)
 			end
 
 			-- Repeat Song turned on too late for the stream to loop still repeats this song, from a new start.
@@ -559,7 +501,7 @@ play_context = function(context_name, is_new_context, ends_pause)
 		return
 	end
 
-	local candidates = folders_for(context_name)
+	local candidates = SituationFolders.folders_for(context_name)
 
 	-- A song from the folder the new situation plays too keeps playing, as when Boss takes over Boss Near that played Boss's songs.
 	-- The situations then sound like one piece of music, with only the new situation's ending.
@@ -581,7 +523,7 @@ play_context = function(context_name, is_new_context, ends_pause)
 	local folder, file_path, duration, is_only_file, start_place
 	for index, candidate in ipairs(candidates) do
 		folder = candidate
-		if gave_up[folder] then
+		if SituationFolders.gave_up(folder) then
 			break
 		end
 
@@ -595,13 +537,13 @@ play_context = function(context_name, is_new_context, ends_pause)
 			break
 		end
 
-		emptied[folder] = true
+		SituationFolders.leave_out_empty(folder)
 		log(string.format("[playback] %s: the %s folder has no songs left, trying the next folder", context_name, folder))
 	end
 	current_folder = folder
 
 	-- Menu with no songs left to play leaves the situation underneath playing, as if no menu were open.
-	if Contexts.is_on_top(context_name) and (gave_up[folder] or not file_path) then
+	if Contexts.is_on_top(context_name) and (SituationFolders.gave_up(folder) or not file_path) then
 		log(string.format("[playback] %s: no songs left to play, so the situation underneath plays", context_name))
 		-- Its own song stops now, since the situation underneath takes over only once the change settles, and a removed song must not play on.
 		if playing_track and playing_track.context_name == context_name then
@@ -612,7 +554,7 @@ play_context = function(context_name, is_new_context, ends_pause)
 	end
 
 	-- Only the context's own folder gets here, since an override folder that gave up is left out.
-	if gave_up[folder] then
+	if SituationFolders.gave_up(folder) then
 		hand_back("Vanilla, its songs would not play")
 		log(string.format("[playback] %s: its tracks would not play earlier, playing the game's music", context_name))
 		return
@@ -748,7 +690,7 @@ local function waits_for_song(next_context)
 		return false
 	end
 
-	return source_of(next_context) == "custom" and Library.has_songs(folder_for(next_context))
+	return source_of(next_context) == "custom" and Library.has_songs(SituationFolders.folder_for(next_context))
 end
 
 local function commit_pending_context()
@@ -810,8 +752,8 @@ local function will_silence_game_music(context_name)
 		return source == "silence"
 	end
 
-	local folder = folder_for(context_name)
-	return AudioClient.available() and not gave_up[folder] and Library.has_files(folder) and not Library.has_vanilla_marker(folder)
+	local folder = SituationFolders.folder_for(context_name)
+	return AudioClient.available() and not SituationFolders.gave_up(folder) and Library.has_files(folder) and not Library.has_vanilla_marker(folder)
 end
 
 -- Keeps the situation the player is in now silent while the pause lasts.
@@ -826,7 +768,7 @@ hold_pause = function()
 
 	local source = current_context and source_of(current_context) or "game"
 	local is_song_here = playing_track ~= nil and playing_track.context_name == current_context and source == "custom"
-		and playing_track.folder == folder_for(current_context)
+		and playing_track.folder == SituationFolders.folder_for(current_context)
 	current_folder = is_song_here and playing_track.folder or nil
 	context_status = SOURCE_NAMES[source] .. ", paused"
 
@@ -1382,46 +1324,6 @@ end
 -- Wiring
 -- ###########################################################################
 
--- The names the situation's override folders are looked for by, best first, for the debug overlay, or nil with none.
--- Each says whether a folder playing now has it, another folder with songs has it, or no folder does, so a player sees what else to make.
--- A situation set to Vanilla or Silence plays no folder, so it looks for no override either.
-local function override_names()
-	if not current_folder then
-		return nil
-	end
-
-	local main_folder = current_folder:match("^[^/]+")
-	local playing = {}
-	for name in (current_folder:match("^[^/]+/(.+)$") or ""):gmatch("[^+]+") do
-		playing[name] = true
-	end
-	local with_folder = {}
-	for _, folder_name in ipairs(Library.override_folder_names(main_folder)) do
-		if Library.has_files(main_folder .. "/" .. folder_name) then
-			for name in folder_name:gmatch("[^+]+") do
-				with_folder[name] = true
-			end
-		end
-	end
-
-	local names = {}
-	local seen = {}
-	for _, key in ipairs(Context.override_keys(mod, current_context)) do
-		local name = key:lower()
-		if not seen[name] then
-			seen[name] = true
-			local state = "none"
-			if playing[name] then
-				state = "playing"
-			elseif with_folder[name] then
-				state = "folder"
-			end
-			names[#names + 1] = { name = name, state = state }
-		end
-	end
-	return #names > 0 and names or nil
-end
-
 -- The hordes, patrols, and hound packs after the team at the last read of the enemies, as Hordes.near gives them.
 -- It is nil while there is nothing to read, as on a loading screen.
 local hordes_near = nil
@@ -1468,7 +1370,7 @@ local function overlay_snapshot()
 		pending_length = has_pending_change and debounce_seconds() or nil,
 		after_song = context_after_song,
 		folder = current_folder,
-		overrides = override_names(),
+		overrides = SituationFolders.override_names(current_context, current_folder),
 		underneath = underneath and mod:localize("source_" .. underneath) or nil,
 		underneath_source = underneath and source_of(underneath) or nil,
 		enemies_near = Context.enemies_near(),
@@ -1504,6 +1406,7 @@ Messages.init({
 	on_screen_message = OnScreenMessage,
 })
 SituationSettings.init(mod)
+SituationFolders.init(mod, { library = Library, context = Context })
 SituationEffects.init(mod, { audio_client = AudioClient, context = Context })
 InterfaceSettings.init(mod, { log = log, debug_overlay = DebugOverlay, on_screen_message = OnScreenMessage, fonts = Fonts })
 
@@ -1547,8 +1450,8 @@ Context.on_boss_event_failure(function(err)
 	GameCheck.report_failure("the game's boss events could not be registered: " .. tostring(err))
 end)
 Context.init(mod, GameCheck.hook, log_detail, log)
-Context.set_borrowing(borrows_folders)
-Context.set_has_songs(has_songs)
+Context.set_borrowing(SituationFolders.borrows)
+Context.set_has_songs(SituationFolders.has_songs)
 
 -- Menu silences the game's music of the situation underneath, so a change there while Menu plays silences the new one's.
 Context.on_under_menu_change(function()
@@ -1837,7 +1740,7 @@ mod.on_setting_changed = function(setting_id)
 	elseif setting_id == "resume_songs" and not mod:get("resume_songs") then
 		ResumePoints.forget_all()
 	elseif enabled and current_context and (setting_id == "source_" .. current_context
-		or (borrows_folders(current_context) and setting_id == "source_" .. Contexts.fallback(current_context))) then
+		or (SituationFolders.borrows(current_context) and setting_id == "source_" .. Contexts.fallback(current_context))) then
 		-- The context playing now follows its new setting at once, or its fallback's, which it follows while it borrows its folders.
 		-- A custom song that is already playing keeps playing.
 		local source = source_of(current_context)
@@ -1895,9 +1798,7 @@ mod.update = function(dt)
 
 	if Library.update(dt) then
 		-- A replaced file deserves another try, so contexts that gave up retry after a rescan.
-		quick_ends = {}
-		gave_up = {}
-		emptied = {}
+		SituationFolders.retry_all()
 
 		-- A context that played the game's music for lack of files starts its new track now, not at its next change.
 		-- A custom track that is playing or paused keeps playing or paused, and the next pick uses the new list.
@@ -1957,7 +1858,7 @@ mod.update = function(dt)
 		if paused and not has_pending_change and not context_after_song then
 			hold_pause()
 		elseif enabled and current_folder and not has_pending_change and not context_after_song then
-			local folder = folder_for(current_context)
+			local folder = SituationFolders.folder_for(current_context)
 			if folder ~= current_folder then
 				log(string.format("[playback] %s: switching from the %s folder to the %s folder", current_context, current_folder, folder))
 				remember_playing_track(current_context)

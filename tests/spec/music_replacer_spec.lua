@@ -2321,6 +2321,22 @@ describe("MusicReplacer.lua the game's music while a change waits", function()
 		assert_equal(harness.engine:wwise_state("music_combat"), "None")
 	end)
 
+	it("leaves the game's music on in a situation whose songs would not play", function()
+		local harness = in_mission_with({ event = SONG })
+		harness:state("music_objective", "kill_event")
+		harness:settle()
+		for _ = 1, 3 do
+			harness:finish_song(0, true)
+		end
+		harness:state("music_objective", "None")
+		-- Event holds for 8 seconds once its music stops.
+		harness:wait(9)
+
+		harness:state("music_objective", "kill_event")
+
+		assert_equal(harness.engine:wwise_state("music_objective"), "kill_event")
+	end)
+
 	it("silences combat, a Mortis Trials wave, and an Expedition fight at once the same way", function()
 		local harness = in_mission_with({ combat = SONG })
 		harness:state("music_combat", "normal")

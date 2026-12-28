@@ -427,10 +427,10 @@ local function is_combat_active()
 	return is_fight_near or is_held or is_hit_now
 end
 
--- Whether a context borrows its fallback's folders, as MusicReplacer.lua tells from the files, through Context.set_borrowing().
+-- Whether a context borrows its fallback's folders, as situation_folders.lua tells from the files, through Context.set_borrowing().
 local borrows_folders = function() return false end
 
--- Whether one of a context's folders has songs to play, as MusicReplacer.lua tells from the files, through Context.set_has_songs().
+-- Whether one of a context's folders has songs to play, as situation_folders.lua tells from the files, through Context.set_has_songs().
 local has_songs = function() return false end
 
 local under_menu = nil -- The situation Menu plays over while it has taken over, or nil.
@@ -1351,7 +1351,7 @@ end
 -- They are the moment's kind, the event's or the horde's intensity, the mission's code, its circumstances' names, and the game mode.
 -- A context the catalog marks as belonging to no one mission gets only the moment's kind.
 -- Menu gets the open views that declare the menu's state, topmost first, the menu's state, and the situation underneath.
--- MusicReplacer.lua ranks the folders by them, through override_folders.lua.
+-- situation_folders.lua ranks the folders by them, through override_folders.lua.
 function Context.override_keys(mod, context_name)
 	local keys = {}
 
