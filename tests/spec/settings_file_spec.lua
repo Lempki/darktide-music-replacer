@@ -6,6 +6,8 @@ local FakeEngine = require("tests.helpers.fake_engine")
 local FOLDER = "./../mods/MusicReplacer/audio"
 local FILE = FOLDER .. "/settings.txt"
 local HEADER = "# Music Replacer's settings for the songs in this folder, one per line as setting_id = value.\n"
+	.. "# After an edit, press Rescan Audio Folders or restart the game. Changing a setting in game before that undoes your edit.\n"
+	.. "# You can delete this file at any time. The mod options keep your settings, and the mod writes the file again from them.\n"
 
 -- A menu with one of each kind of setting the file holds, and one of each it leaves out.
 local WIDGETS = {

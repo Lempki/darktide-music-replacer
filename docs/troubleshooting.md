@@ -213,7 +213,9 @@ The other files are in the `audio` folder itself, so a copy of the folder brings
 
 Good to know about these files:
 
-* To measure every song again, delete `loudness.txt` while the game is closed. While the game runs, the mod keeps its measurements and writes the file back.
+* You can delete any of these four text files at any time, also while the game runs. The mod writes each one again when it needs it.
+* The mod also writes over edits. An edit to `removed.txt` or `settings.txt` lasts once you press Rescan Audio Folders or restart the game, as long as you make no such change in game before that.
+* To measure every song again, delete `loudness.txt` while the game is closed. While the game runs, the mod keeps its measurements, and writes the whole file again once it measures another song.
 * To put a removed song back, delete its line in `removed.txt`, or the whole file for all of them, and press Rescan Audio Folders. The song files themselves stay where they are all along.
 * `folder-names.txt` is only for looking names up. The mod brings it up to date at every launch, so changes made in it are lost.
 * Versions before 1.3.0 kept `loudness.txt` and `removed.txt` in `%APPDATA%`. The first launch after updating moves them into the `audio` folder, unless the `audio` folder already has one.
@@ -225,7 +227,7 @@ The file holds one setting per line as `setting_id = value`, such as `shuffle = 
 * Everything in Playback Controls and Debug.
 * Profile in Effects and Situation in Music per Situation, which only choose what the menu shows.
 
-A setting you change in game is written to the file. To change one by hand, edit the file, and press Rescan Audio Folders or restart the game, since that is when the mod applies the file to the mod options.
+A setting you change in game is written to the file. Deleting the file resets nothing, since the mod options keep your settings. To change one by hand, edit the file, and press Rescan Audio Folders or restart the game, since that is when the mod applies the file to the mod options.
 
 Good to know when you edit the file:
 

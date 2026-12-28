@@ -17,7 +17,8 @@ local HEADER = [[
 #
 # Make a folder with one of these names inside a situation's folder, such as explore\spillway.
 # Join names with + to combine them, such as boss\chaos_spawn+havoc.
-# Music Replacer brings this file up to date at every launch, so changes made here are lost.]]
+# Music Replacer brings this file up to date at every launch, so changes made here are lost.
+# You can delete it at any time, and the next launch writes it again.]]
 
 local MISSIONS = "scripts/settings/mission/mission_templates"
 local ZONES = "scripts/settings/zones/zones"

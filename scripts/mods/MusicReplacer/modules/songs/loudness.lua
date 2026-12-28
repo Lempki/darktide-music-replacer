@@ -28,9 +28,12 @@ local CHUNK_SECONDS = 0.05
 
 local CACHE_FILE_NAME = "loudness.txt"
 
--- The cache's first line. Its format number goes up whenever measuring changes, which discards older results.
-local CACHE_HEADER = "# Music Replacer's loudness measurements, format 2: file size and write time, LUFS, peak, file. "
-	.. "Deleting it measures every song again.\n"
+-- How the cache starts. The format number goes up whenever measuring changes, which discards older results.
+-- Only this part is compared, so the rest of the header can be reworded without discarding any.
+local CACHE_FORMAT = "# Music Replacer's loudness measurements, format 2:"
+local CACHE_HEADER = CACHE_FORMAT .. " file size and write time, LUFS, peak, file.\n"
+	.. "# You can delete this file at any time. To measure every song again, delete it while the game is closed.\n"
+	.. "# While the game runs, the mod keeps the measurements, and writes the whole file again once it measures another song.\n"
 
 local _io = Mods and Mods.lua and Mods.lua.io
 local _os = Mods and Mods.lua and Mods.lua.os
@@ -103,7 +106,7 @@ local function load_cache()
 	local text = file:read("*a") or ""
 	file:close()
 
-	if text:sub(1, #CACHE_HEADER) ~= CACHE_HEADER then
+	if text:sub(1, #CACHE_FORMAT) ~= CACHE_FORMAT then
 		return
 	end
 

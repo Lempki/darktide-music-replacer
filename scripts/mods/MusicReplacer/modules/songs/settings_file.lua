@@ -8,7 +8,9 @@ local SettingsFile = {}
 local _io = Mods and Mods.lua and Mods.lua.io
 
 local FILE_NAME = "settings.txt"
-local HEADER = "# Music Replacer's settings for the songs in this folder, one per line as setting_id = value."
+local HEADER = "# Music Replacer's settings for the songs in this folder, one per line as setting_id = value.\n"
+	.. "# After an edit, press Rescan Audio Folders or restart the game. Changing a setting in game before that undoes your edit.\n"
+	.. "# You can delete this file at any time. The mod options keep your settings, and the mod writes the file again from them.\n"
 
 -- Groups whose settings are the player's own, whatever songs they play.
 local PLAYERS_OWN_GROUPS = { playback_controls = true, debug = true }
@@ -211,7 +213,7 @@ function SettingsFile.write(value_of)
 		return nil
 	end
 
-	local lines = { HEADER }
+	local lines = {}
 	for _, widget in ipairs(settings) do
 		local setting_value = value_of(widget.setting_id)
 		if setting_value == nil then
@@ -224,7 +226,7 @@ function SettingsFile.write(value_of)
 		lines[#lines + 1] = widget.setting_id .. " = " .. formatted(widget, setting_value)
 	end
 
-	local text = table.concat(lines, "\n") .. "\n"
+	local text = HEADER .. table.concat(lines, "\n") .. "\n"
 	file:write(text)
 	file:close()
 	return fingerprint_of(text)

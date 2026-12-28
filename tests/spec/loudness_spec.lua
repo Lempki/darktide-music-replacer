@@ -43,9 +43,10 @@ local function new_file_system(files)
 end
 
 -- Returns a loaded loudness.lua and a test context: `songs` maps a disk path to its length in frames, or to false when it cannot open.
--- loudness.txt's current first line, which every cache below gets unless it brings a first line of its own.
-local CACHE_HEADER = "# Music Replacer's loudness measurements, format 2: file size and write time, LUFS, peak, file. "
-	.. "Deleting it measures every song again.\n"
+-- loudness.txt's current header, which every cache below gets unless it brings a first line of its own.
+local CACHE_HEADER = "# Music Replacer's loudness measurements, format 2: file size and write time, LUFS, peak, file.\n"
+	.. "# You can delete this file at any time. To measure every song again, delete it while the game is closed.\n"
+	.. "# While the game runs, the mod keeps the measurements, and writes the whole file again once it measures another song.\n"
 
 local function load_loudness(songs, cache_text)
 	if cache_text and cache_text:sub(1, 1) ~= "#" then
@@ -648,6 +649,35 @@ describe("loudness.lua cache", function()
 
 		assert_deep_equal(test.opened, { "audio/hub/a.mp3" })
 		assert_equal(test.fs.files[CACHE]:sub(1, #CACHE_HEADER), CACHE_HEADER)
+	end)
+
+	it("keeps the measurements under an older wording of the first line, and writes the current one with the next song", function()
+		local cache = "# Music Replacer's loudness measurements, format 2: file size and write time, LUFS, peak, file. "
+			.. "Deleting it measures every song again.\n10:1:2  -12.00  0.50000  hub/a.mp3\n"
+		local Loudness, test = load_loudness({ ["audio/hub/b.mp3"] = 16 }, cache)
+		Loudness.set_enabled(true)
+		Loudness.set_files(entries({ { "hub/a.mp3", "10:1:2" }, { "hub/b.mp3", "20:1:2" } }))
+
+		measure_all(Loudness, "hub")
+
+		assert_deep_equal(test.opened, { "audio/hub/b.mp3" })
+		assert_equal(Loudness.describe("hub/a.mp3"), "-12.0 LUFS, -2.0 dB")
+		assert_equal(test.fs.files[CACHE]:sub(1, #CACHE_HEADER), CACHE_HEADER)
+	end)
+
+	it("writes loudness.txt again with every measurement once it measures another song, after the file was deleted", function()
+		local Loudness, test = load_loudness({ ["audio/hub/b.mp3"] = 16 }, "10:1:2  -12.00  0.50000  hub/a.mp3\n")
+		Loudness.set_enabled(true)
+		Loudness.set_files(entries({ { "hub/a.mp3", "10:1:2" } }))
+
+		test.fs.files[CACHE] = nil
+		Loudness.set_files(entries({ { "hub/a.mp3", "10:1:2" } }))
+		assert_equal(test.fs.files[CACHE], nil)
+
+		Loudness.set_files(entries({ { "hub/a.mp3", "10:1:2" }, { "hub/b.mp3", "20:1:2" } }))
+		measure_all(Loudness, "hub")
+		assert_equal(test.fs.files[CACHE],
+			CACHE_HEADER .. "10:1:2  -12.00  0.50000  hub/a.mp3\n20:1:2  -16.00  0.50000  hub/b.mp3\n")
 	end)
 
 	it("tries a song it could not open again only once its file changes", function()

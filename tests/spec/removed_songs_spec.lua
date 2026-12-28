@@ -5,7 +5,9 @@ local FakeEngine = require("tests.helpers.fake_engine")
 
 local FOLDER = "C:/AppData/Fatshark/Darktide/MusicReplacer"
 local FILE = FOLDER .. "/removed.txt"
-local HEADER = "# Songs Music Replacer leaves out of their folder's rotation, one per line. Deleting a line puts that song back.\n"
+local HEADER = "# Songs Music Replacer leaves out of their folder's rotation, one per line.\n"
+	.. "# Deleting a line puts that song back, and deleting the whole file puts every song back. You can do either at any time.\n"
+	.. "# Then press Rescan Audio Folders or restart the game. Removing or restoring a song in game before that undoes your edit.\n"
 
 -- A file system that keeps whole files in `files`, by path, and refuses every write while `read_only` is set.
 local function new_file_system(files)
@@ -81,6 +83,25 @@ describe("removed_songs.lua", function()
 		assert_equal(RemovedSongs.contains("combat/x.mp3"), true)
 		assert_equal(RemovedSongs.contains("# a note"), false)
 		assert_deep_equal(lines, { "[removed] 2 song(s) are out of rotation" })
+	end)
+
+	it("puts every song back on load once the file was deleted", function()
+		local RemovedSongs, fs = load_removed_songs(HEADER .. "hub/a.mp3\nhub/b.mp3\n")
+
+		fs.files[FILE] = nil
+		RemovedSongs.load()
+
+		assert_equal(RemovedSongs.contains("hub/a.mp3"), false)
+		assert_equal(RemovedSongs.contains("hub/b.mp3"), false)
+	end)
+
+	it("undoes an edit by hand when a song is removed in game before the file is read again", function()
+		local RemovedSongs, fs = load_removed_songs(HEADER .. "hub/a.mp3\n")
+
+		fs.files[FILE] = HEADER
+		RemovedSongs.add("hub/b.mp3")
+
+		assert_equal(fs.files[FILE], HEADER .. "hub/a.mp3\nhub/b.mp3\n")
 	end)
 
 	it("reads the file again on load, so a deleted line puts its song back", function()

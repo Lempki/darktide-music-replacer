@@ -13,6 +13,7 @@ What changes for players in each release of Music Replacer. The format follows [
 * Boss Near plays Boss's songs once its own would not play. Before, the game's music played.
 * With Let Songs Finish on, a situation whose songs would not play takes over at once with the game's music. Before, it waited for the song playing to end.
 * The debug overlay's Looks for row shows the name of a folder whose songs would not play in red. Before, the name showed as if the folder could play.
+* `loudness.txt`, `removed.txt`, `settings.txt`, and `folder-names.txt` say at the top what deleting them does, and when the mod writes over your edits. Your measurements, removed songs, and settings are kept.
 
 ## [1.7.0] - 2026-12-27
 
