@@ -660,7 +660,7 @@ return {
 					-- The Meat Grinder is no situation to pick in the dropdown below, so it has a dropdown of its own, first.
 					-- Players who try out One Situation pick the situation here, and adjust that situation's settings right below.
 					{
-						-- Its id fits source_of() in MusicReplacer.lua, which reads "silence" and "custom" as for any context.
+						-- Its id fits source_of() in situation_playback.lua, which reads "silence" and "custom" as for any context.
 						setting_id = "source_meat_grinder",
 						title = "meat_grinder_music",
 						type = "dropdown",

@@ -1,4 +1,4 @@
--- Pins MusicReplacer.lua, which ties the context to the library, the audio client, suppression, and resume points.
+-- Pins MusicReplacer.lua and situation_playback.lua, which tie the context to the library, audio client, suppression, and resume points.
 -- The context, suppression, and resume logic are real. The library and the audio client are stand-ins from main_harness.lua.
 
 local MainHarness = require("tests.helpers.main_harness")

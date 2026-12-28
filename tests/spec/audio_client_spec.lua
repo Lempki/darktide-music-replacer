@@ -495,7 +495,7 @@ describe("audio_client.lua", function()
 		assert_equal(streams[2].path, "audio/hub/b.mp3")
 	end)
 
-	-- MusicReplacer.lua's quick-end guard reads elapsed() inside on_finished, so a song that played out must not look like a broken one.
+	-- situation_playback.lua's quick-end guard reads elapsed() inside on_finished, so a song that played out must not look like a broken one.
 	it("reports the finished track's elapsed time during on_finished", function()
 		local AudioClient, _, streams = load_client()
 		local finished_after, finished_failed = nil, nil

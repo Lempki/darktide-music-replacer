@@ -177,7 +177,7 @@ local function new_audio_client()
 	function client.refresh_levels() client.levels_refreshed = (client.levels_refreshed or 0) + 1 end
 	function client.try_again() client.tries_again = (client.tries_again or 0) + 1 end
 
-	-- MusicReplacer.lua calls these as functions, while the specs set their values as fields on `client`, so the module wraps them.
+	-- The mod calls these as functions, while the specs set their values as fields on `client`, so the module wraps them.
 	local module = setmetatable({}, { __index = client })
 
 	function module.available() return client.available end
@@ -583,7 +583,7 @@ function MainHarness:finish_song(seconds, failed, length)
 	current.opts.on_finished(failed == true)
 end
 
--- Waits until the context settles, since MusicReplacer.lua's debounce needs 0.6 seconds of quiet.
+-- Waits until the context settles, since situation_playback.lua's debounce needs 0.6 seconds of quiet.
 function MainHarness:settle()
 	self:wait(0.7)
 end

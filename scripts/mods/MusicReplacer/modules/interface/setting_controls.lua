@@ -1,5 +1,5 @@
 -- The keys and buttons that change a setting themselves or bring removed songs back.
--- They work whatever plays, unlike the keys that act on a song, which are in MusicReplacer.lua.
+-- They work whatever plays, unlike the keys that act on a song, which are in situation_playback.lua.
 
 local Contexts = get_mod("MusicReplacer"):io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/contexts")
 local EffectProfiles = get_mod("MusicReplacer"):io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/playback/effect_profiles")

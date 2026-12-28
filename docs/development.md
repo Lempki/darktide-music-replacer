@@ -147,7 +147,7 @@ A song's length is the one Windows gives, except in these cases:
 
 A song that fades out is paused and parked rather than freed. If the mod resumes it, the same stream fades back in from exactly where it stopped, with nothing reopened or sought. A song opened again continues where Windows lands, which was more than 50 seconds away in the worst tested files. That happens with FLAC files without a seek table and MP3 files with a variable bit rate and no length.
 
-* A parked song stays open for as long as it can resume. `MusicReplacer.lua` lists the songs that can, which are the resume points and the paused song, and `audio_client.lua` frees every other song once it has faded out.
+* A parked song stays open for as long as it can resume. `situation_playback.lua` lists the songs that can, which are the resume points and the paused song, and `audio_client.lua` frees every other song once it has faded out.
 * Each parked song keeps its buffer pool, its decoder, and its file open, with 15 to 31 Windows handles.
 * Beyond 12 parked songs, the oldest is closed and logged. The situations of one mission leave at most 8 without override folders. Each override folder that has played adds one, so a player with songs in many folders of `menu` gets there.
 * A parked song is taken off its effects, since XAudio2 runs an effects voice for as long as a stream sends to it, even a paused one.
@@ -313,7 +313,7 @@ darktide-music-replacer/
 ├── README.md                            # The player guide, with links to these docs.
 ├── info.json                            # Version and author metadata, read by DMF at mod init.
 ├── scripts/mods/MusicReplacer/
-│   ├── MusicReplacer.lua                # Wires everything together and debounces context changes.
+│   ├── MusicReplacer.lua                # Wires everything together, with the hooks and the callbacks DMF calls.
 │   ├── MusicReplacer_data.lua           # DMF mod-options widgets.
 │   ├── MusicReplacer_localization.lua   # Mod options and on-screen message strings.
 │   └── modules/                         # Everything else, by area. DMF loads only the three files above by name.
@@ -351,6 +351,7 @@ darktide-music-replacer/
 │       │   ├── audio_client.lua         # Plays the music: crossfades, end fades, volumes, parked songs, and recovery.
 │       │   ├── player.lua               # Streams one song through media_decoder.lua and xaudio.lua from a fixed buffer pool.
 │       │   ├── lowering.lua             # Decides when a menu, dialogue, or voice chat lowers the music, and how far.
+│       │   ├── situation_playback.lua   # Decides what plays as situations change, waits for each change to settle, and holds the keys that act on the song.
 │       │   ├── situation_effects.lua    # Decides each situation's effects and speed, and gives every profile its reverb, EQ, and echo.
 │       │   ├── reverb.lua               # The Reverb Room presets, and their conversion to XAudio2's reverb parameters.
 │       │   ├── equalizer.lua            # The EQ's bands, and their gains as the parameters XAPOFX's EQ takes.

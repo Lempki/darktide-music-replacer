@@ -3,7 +3,7 @@
 -- The volume sliders set every stream's gain directly, up or down, so no slider change restarts a song.
 -- The Custom Music Volume setting and Lowered Volume scale that gain too, Lowered Volume with a short fade.
 -- Each song also has its own level, from evening out its loudness, which it keeps from its start.
--- A file that cannot be opened behaves like a track that ended at once, so MusicReplacer.lua's quick-end guard handles it.
+-- A file that cannot be opened behaves like a track that ended at once, so situation_playback.lua's quick-end guard handles it.
 -- When the audio device is lost and XAudio2 cannot follow, the engine is rebuilt, and every open song moves to it.
 --
 -- A song that fades out is paused and parked rather than freed.
