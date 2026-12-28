@@ -4017,6 +4017,38 @@ describe("MusicReplacer.lua the Next Song key", function()
 	end)
 end)
 
+describe("MusicReplacer.lua the keys and buttons in the mod options", function()
+	-- Adds the function names of `widgets` and the widgets below them to `names`, and returns `names`.
+	local function collect_function_names(widgets, names)
+		for _, widget in ipairs(widgets or {}) do
+			names[#names + 1] = widget.function_name
+			collect_function_names(widget.sub_widgets, names)
+		end
+		return names
+	end
+
+	it("each find their function on the mod", function()
+		local harness = MainHarness.new()
+		local names = collect_function_names(harness.engine:load("MusicReplacer_data").options.widgets, {})
+
+		assert_equal(#names > 0, true)
+		for _, name in ipairs(names) do
+			assert_equal(type(harness.mod[name]), "function", name)
+		end
+	end)
+
+	it("show no message for a key that changes a setting while For Key Presses is off", function()
+		local harness = in_hub(nil, { settings = { key_press_messages = false } })
+		local shown = #harness.on_screen_message.shown
+
+		harness.mod.toggle_shuffle()
+		harness.mod.lower_volume()
+
+		assert_equal(harness.settings.shuffle, false)
+		assert_equal(#harness.on_screen_message.shown, shown)
+	end)
+end)
+
 describe("MusicReplacer.lua Shuffle", function()
 	local THREE_HUB_SONGS = { hub = { { name = "a.mp3" }, { name = "b.mp3" }, { name = "c.mp3" } } }
 
@@ -4728,6 +4760,18 @@ describe("MusicReplacer.lua Repeat Song", function()
 		harness.mod.toggle_repeat_song()
 		assert_equal(harness.settings.repeat_song, false)
 		assert_equal(harness:last_on_screen_message(), "<control_repeat_song_off>")
+	end)
+
+	it("logs its key before what the change does to the song playing now", function()
+		for _, settings in ipairs({ { repeat_song = false }, { repeat_hub = "off" } }) do
+			local harness = in_hub(nil, { settings = settings })
+			local logged = #harness.lines
+
+			harness.mod.toggle_repeat_song()
+
+			assert_equal(harness.lines[logged + 1]:find("[control] repeat on", 1, true) ~= nil, true)
+			assert_equal(harness.lines[logged + 2]:find("loops now", 1, true) ~= nil, true)
+		end
 	end)
 
 	it("follows the situation's own Repeat Song over Playback's", function()

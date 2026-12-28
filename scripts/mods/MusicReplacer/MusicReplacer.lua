@@ -35,7 +35,6 @@ local AudioFolders = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/mod
 local XAudio = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/windows/xaudio")
 local Player = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/playback/player")
 local AudioClient = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/playback/audio_client")
-local EffectProfiles = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/playback/effect_profiles")
 local SituationEffects = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/playback/situation_effects")
 local Lowering = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/playback/lowering")
 local LoudnessMeter = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/songs/loudness_meter")
@@ -45,6 +44,7 @@ local DebugOverlay = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/mod
 local OnScreenMessage = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/interface/on_screen_message")
 local Messages = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/interface/messages")
 local InterfaceSettings = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/interface/interface_settings")
+local SettingControls = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/interface/setting_controls")
 
 DiagnosticLog.init(mod, NativeFfi)
 local log = DiagnosticLog.write
@@ -815,7 +815,8 @@ end)
 -- ###########################################################################
 -- Playback Controls
 -- ###########################################################################
--- The keys in the Playback Controls group, which DMF calls once per press.
+-- The song keys in the Playback Controls group, which DMF calls once per press.
+-- setting_controls.lua has the keys and buttons that change a setting or bring removed songs back.
 -- Manual control only steers the situation playing now, so it does none of a context change's work.
 -- The next context change still starts its own pick.
 -- While a change is still settling, a key acts on what plays now.
@@ -1172,14 +1173,6 @@ mod.remove_song = function()
 	end
 end
 
--- Turns the Debug Overlay setting itself on or off, so the checkbox follows and the choice stays after a restart.
--- The overlay showing or hiding is the only feedback, so no message shows.
-mod.toggle_debug_overlay = function()
-	local is_on = not mod:get("debug_overlay")
-	mod:set("debug_overlay", is_on, true)
-	log(string.format("[control] debug overlay %s", is_on and "on" or "off"))
-end
-
 -- Makes the song playing now follow Repeat Song, so the setting takes effect without waiting for the next song.
 -- A paused song follows it once it resumes, since resuming starts it again.
 local function apply_repeat_song()
@@ -1192,131 +1185,6 @@ local function apply_repeat_song()
 		log(string.format("[playback] %s: %s %s", current_context, playing_track.file_path, is_looping and "loops now" or "plays to its end now"))
 	else
 		log(string.format("[playback] %s: %s is too close to its end to loop, so it starts over once it ends", current_context, playing_track.file_path))
-	end
-end
-
--- Turns `kind`, "shuffle" or "repeat", on or off where it is decided for the situation playing now, and says so.
--- A situation with its own choice gets the other one, and otherwise Playback's setting flips, so the key always changes what you hear.
--- `messages` names the message for each outcome: on, off, and on_for and off_for, which name the situation.
-local function toggle_deciding(kind, messages)
-	local setting_id, own = SituationSettings.deciding_setting(kind, current_context)
-	local is_on = not SituationSettings.is_on(kind, current_context)
-	-- Logged first, since the setting change logs what it does to the song playing now.
-	log(string.format("[control] %s %s%s", kind, is_on and "on" or "off", own and (" for " .. current_context) or ""))
-	if own then
-		mod:set(setting_id, is_on and "on" or "off", true)
-		notify_control(is_on and messages.on_for or messages.off_for, mod:localize("source_" .. current_context))
-	else
-		mod:set(setting_id, is_on, true)
-		notify_control(is_on and messages.on or messages.off)
-	end
-end
-
--- The Toggle Shuffle key. It changes a setting itself, so the mod options show the new choice and it lasts.
--- It works whatever plays, since it only decides what the next pick does.
-mod.toggle_shuffle = function()
-	toggle_deciding("shuffle", {
-		on = "control_shuffle_on",
-		off = "control_shuffle_off",
-		on_for = "control_shuffle_on_for",
-		off_for = "control_shuffle_off_for",
-	})
-end
-
--- The Toggle Repeat Song key. Like Toggle Shuffle, it changes a setting itself, and works whatever plays.
-mod.toggle_repeat_song = function()
-	toggle_deciding("repeat", {
-		on = "control_repeat_song_on",
-		off = "control_repeat_song_off",
-		on_for = "control_repeat_song_on_for",
-		off_for = "control_repeat_song_off_for",
-	})
-end
-
--- How far one press of Lower Volume or Raise Volume moves Custom Music Volume, in percent.
-local VOLUME_STEP_PERCENT = 5
-
--- Moves Custom Music Volume by `percent`, within its range of 0 to 100.
--- Like Toggle Shuffle, it changes the setting itself, so the mod options show the new value and it lasts.
--- It works whatever plays, since the volume applies to every song.
-local function step_volume(percent)
-	local volume = math.max(0, math.min(100, mod:get("custom_music_volume") + percent))
-	log(string.format("[control] volume %d%%", volume))
-	mod:set("custom_music_volume", volume, true)
-	notify_control("control_volume", volume)
-end
-
--- The Lower Volume key.
-mod.lower_volume = function()
-	step_volume(-VOLUME_STEP_PERCENT)
-end
-
--- The Raise Volume key.
-mod.raise_volume = function()
-	step_volume(VOLUME_STEP_PERCENT)
-end
-
--- The Restore All Removed Songs button. Listing the folders again brings the songs back into every rotation.
-mod.restore_removed_songs = function()
-	local count = RemovedSongs.clear()
-	log(string.format("[control] restored %d removed song(s)", count))
-
-	if count == 0 then
-		notify_control("control_nothing_removed")
-		return
-	end
-
-	Library.request_listing()
-	if count == 1 then
-		notify_control("control_restored_song")
-	else
-		notify_control("control_restored_songs", count)
-	end
-end
-
--- Each situation's Restore Removed Songs button, which puts back only the songs removed from that situation's folders.
--- DMF calls a button's function by its name, so every situation gets a function of its own.
-for _, context in ipairs(Contexts.list) do
-	if not context.own_settings then
-		local context_name = context.id
-		mod["restore_removed_" .. context_name] = function()
-			local count = RemovedSongs.clear_situation(context_name)
-			local situation = mod:localize("source_" .. context_name)
-			log(string.format("[control] restored %d removed song(s) in %s", count, context_name))
-
-			if count == 0 then
-				notify_control("control_nothing_removed_in", situation)
-				return
-			end
-
-			Library.request_listing()
-			if count == 1 then
-				notify_control("control_restored_song_in", situation)
-			else
-				notify_control("control_restored_songs_in", count, situation)
-			end
-		end
-	end
-end
-
--- The name a message gives effect profile `profile`, such as Global or Profile 2.
-local function profile_label(profile)
-	if profile == EffectProfiles.GLOBAL then
-		return mod:localize("profile_global")
-	end
-	return mod:localize("profile_" .. profile)
-end
-
--- Each effect profile's Reset button, which puts every setting of that profile back to the profile's own default.
--- Each setting changes as if the player had changed it, so the song playing now and the mod options follow at once.
--- DMF calls a button's function by its name, so every profile gets a function of its own.
-for profile = EffectProfiles.GLOBAL, EffectProfiles.COUNT do
-	mod["reset_profile_" .. profile] = function()
-		for _, setting in ipairs(EffectProfiles.SETTINGS) do
-			mod:set(EffectProfiles.setting_id(setting.name, profile), EffectProfiles.default(setting.name, profile), true)
-		end
-		log(string.format("[control] reset effect profile %d", profile))
-		notify_control("control_profile_reset", profile_label(profile))
 	end
 end
 
@@ -1409,6 +1277,14 @@ SituationSettings.init(mod)
 SituationFolders.init(mod, { library = Library, context = Context })
 SituationEffects.init(mod, { audio_client = AudioClient, context = Context })
 InterfaceSettings.init(mod, { log = log, debug_overlay = DebugOverlay, on_screen_message = OnScreenMessage, fonts = Fonts })
+SettingControls.init(mod, {
+	log = log,
+	notify_control = notify_control,
+	current_context = function() return current_context end,
+	situation_settings = SituationSettings,
+	removed_songs = RemovedSongs,
+	library = Library,
+})
 
 -- Raw state transitions, the silencing, and sound events go to the detailed log.
 Suppression.init(log_detail)

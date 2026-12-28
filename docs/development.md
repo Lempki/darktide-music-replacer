@@ -368,6 +368,7 @@ darktide-music-replacer/
 │       │   ├── on_screen_message_element.lua # The on-screen message's element.
 │       │   ├── messages.lua             # Builds each on-screen message from its localized text, and finds the song name it holds.
 │       │   ├── interface_settings.lua   # Applies the settings of the debug overlay and the on-screen messages, and creates their elements.
+│       │   ├── setting_controls.lua     # The keys and buttons that change a setting themselves or bring removed songs back.
 │       │   ├── fonts.lua                # Gives the mod's texts fonts for every alphabet, loading the game's own as names need them.
 │       │   ├── debug_overlay.lua        # Builds the debug overlay's text and keeps its element on screen.
 │       │   ├── debug_overlay_element.lua # The debug overlay's on-screen element.
