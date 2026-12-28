@@ -1410,7 +1410,12 @@ mod.pause_song = function()
 		playing_track.folder = current_folder
 	end
 	paused = true
-	hold_pause()
+	if context_after_song and not playing_track then
+		-- The song it waited for is already gone, as after the audio output was lost, so nothing is left to wait for.
+		hand_over_to_waiting_situation()
+	else
+		hold_pause()
+	end
 end
 
 -- The song the first press of Remove from Rotation asked about: file_path, and the seconds left for a second press.

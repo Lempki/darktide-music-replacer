@@ -5564,6 +5564,32 @@ describe("MusicReplacer.lua a pause while the situation changes", function()
 		end
 	end)
 
+	it("lets the situation that waits take over when the pause starts after the audio output took its song away", function()
+		for _, does_fight_return in ipairs({ true, false }) do
+			local harness = in_explore({ let_songs_finish = true, combat_hold_seconds = 0 })
+			start_fight(harness)
+			harness:fight(false)
+			harness:settle()
+			assert_equal(harness.overlay.options.snapshot().after_song, "explore")
+			harness.client.available, harness.client.current = false, nil
+			harness:tick(0.1)
+
+			press(harness, "pause_song")
+			if does_fight_return then
+				start_fight(harness)
+			end
+			assert_equal(harness.overlay.options.snapshot().context, does_fight_return and "combat" or "explore")
+			assert_equal(harness.overlay.options.snapshot().after_song, nil)
+			harness.client.available = true
+			harness:wait(2)
+			assert_equal(harness:playing(), nil)
+			assert_equal(status(harness), "Custom, paused")
+
+			press(harness, "pause_song")
+			assert_continues(harness, does_fight_return and "combat/c.mp3" or "explore/x.mp3", 42)
+		end
+	end)
+
 	it("starts nothing as settings change, and plays by the new ones once the pause ends", function()
 		local harness = paused_in_explore()
 		local plays = #harness.client.plays
