@@ -19,6 +19,9 @@ local has_shown_unsaved_change = false
 -- The fingerprint of settings.txt as the mod last applied or wrote it, or nil before that.
 local settings_fingerprint = nil
 
+-- The value each setting had when its last change was reported, by its id.
+local reported_values = {}
+
 -- True when two values of a setting are the same, a color's channel by channel.
 local function is_same_value(first, second)
 	if type(first) ~= "table" or type(second) ~= "table" then
@@ -64,6 +67,16 @@ function SettingsSync.init(dmf_mod, options)
 	log = options.log or log
 	SettingsFile = options.settings_file
 	Messages = options.messages
+end
+
+-- Keeps the value of a setting that DMF reports as changed.
+-- Returns true when it differs from the value at the last report, and for the setting's first report.
+-- DMF reports a slider many times a second while it is dragged, mostly with the value it already had.
+function SettingsSync.note_value(setting_id)
+	local setting_value = mod:get(setting_id)
+	local is_new = not is_same_value(reported_values[setting_id], setting_value)
+	reported_values[setting_id] = setting_value
+	return is_new
 end
 
 -- Writes a changed setting to settings.txt, and tells the player when the file cannot be written and so lacks the change.

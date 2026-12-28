@@ -6117,6 +6117,30 @@ describe("MusicReplacer.lua a situation's Restore Removed Songs button", functio
 	end)
 end)
 
+describe("MusicReplacer.lua changed settings", function()
+	-- DMF reports a slider that is being dragged many times a second, also while its value stays the same.
+	it("follows a setting reported several times with the same value once", function()
+		local harness = in_hub()
+		local function lines_logged()
+			local count = 0
+			for _, line in ipairs(harness.lines) do
+				if line:find("the song playing now plays with", 1, true) then
+					count = count + 1
+				end
+			end
+			return count
+		end
+
+		harness:set_setting("effects_hub", "a")
+		harness:set_setting("effects_hub", "a")
+		harness:set_setting("effects_hub", "a")
+		assert_equal(lines_logged(), 1)
+
+		harness:set_setting("effects_hub", "b")
+		assert_equal(lines_logged(), 2)
+	end)
+end)
+
 describe("MusicReplacer.lua turned off and on", function()
 	it("lets playback try again after giving up when turned back on or when Rescan is pressed", function()
 		local harness = in_hub()

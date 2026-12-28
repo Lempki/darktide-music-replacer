@@ -38,4 +38,22 @@ describe("settings_sync.lua", function()
 		with_read_only_file(settings, values).apply({ notify_mod = false })
 		assert_equal(settings.custom_music_volume, 70)
 	end)
+
+	it("takes a reported change as new only when the setting's value differs from the last one", function()
+		local settings = { custom_music_volume = 80, message_color = { 255, 10, 20, 30 } }
+		local SettingsSync = with_read_only_file(settings, {})
+
+		assert_equal(SettingsSync.note_value("custom_music_volume"), true)
+		assert_equal(SettingsSync.note_value("custom_music_volume"), false)
+		settings.custom_music_volume = 70
+		assert_equal(SettingsSync.note_value("custom_music_volume"), true)
+		settings.custom_music_volume = 80
+		assert_equal(SettingsSync.note_value("custom_music_volume"), true)
+
+		assert_equal(SettingsSync.note_value("message_color"), true)
+		settings.message_color = { 255, 10, 20, 30 }
+		assert_equal(SettingsSync.note_value("message_color"), false)
+		settings.message_color = { 255, 10, 20, 99 }
+		assert_equal(SettingsSync.note_value("message_color"), true)
+	end)
 end)

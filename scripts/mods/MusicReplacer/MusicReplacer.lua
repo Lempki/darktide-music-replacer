@@ -384,6 +384,10 @@ mod.on_enabled = function(initial_call)
 end
 
 mod.on_setting_changed = function(setting_id)
+	if not SettingsSync.note_value(setting_id) then
+		return
+	end
+
 	-- settings.txt follows every change, from the mod options or a key such as Toggle Shuffle, so the audio folder keeps it.
 	if SettingsFile.holds(setting_id) then
 		SettingsSync.save(setting_id)
