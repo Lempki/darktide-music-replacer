@@ -283,7 +283,8 @@ The mod knows what each of these values means, so a new one needs a change to th
 | `settings/mission/templates/` | `tg_shooting_range` | `MEAT_GRINDER_MISSION` in `context.lua` | Nothing | Another training area plays Explore and Combat. |
 | `settings/circumstance/templates/` | `default`, `hub_` | `NO_CIRCUMSTANCE` in `circumstances.lua` and `folder_names.lua`, `HUB_CODE_PREFIX` in `folder_names.lua` | Nothing | It counts as a circumstance, and `folder-names.txt` lists it. |
 | `settings/circumstance/templates/` | `loc_circumstance_more_hordes_title`, `loc_circumstance_more_monsters_title`, `loc_circumstance_more_specials_title`, `loc_circumstance_more_witches_title` | `UNFINISHED_TEXTS` in `folder_names.lua` | Nothing | `folder-names.txt` shows an unfinished text of the game. |
-| `settings/mission_objective/templates/` | `common` | `SHARED_OBJECTIVES` in `folder_names.lua` | Nothing | `folder-names.txt` names no mission beside the group's event kinds. |
+| `settings/mission_objective/templates/` | `common` | `SHARED_OBJECTIVES` in `folder_names.lua` | Nothing | `folder-names.txt` lacks `(shared)` beside the group's event kinds. |
+| `settings/mission_objective/templates/` | `objective_`, then a mission's code | `OBJECTIVE_PREFIX` in `folder_names.lua` | Nothing | `folder-names.txt` names both missions beside an event kind of one of two missions that share their objectives. |
 | `settings/cinematic_scene/cinematic_scene_settings.lua` | `none` | `cutscene_name` in `context.lua` | Nothing | It counts as a cutscene's name. |
 | `settings/breed/breed_settings.lua` | `witch`, `lord`, `captain`, `cultist_captain`, `monster` | `TAGS` in `boss_kinds.lua`, `OPT_IN_BOSS_SETTINGS` in `context.lua` | Nothing | A boss with only a new tag plays Boss, but never Boss Near. |
 | `settings/breed/breed_settings.lua` | `minion` | `read_enemies_from_game` in `enemies.lua` | Nothing | Enemies without this tag never start Combat. |

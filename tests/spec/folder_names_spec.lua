@@ -61,7 +61,9 @@ local function game_files()
 			chaos_poxwalker = { display_name = "loc_poxwalker", tags = { horde = true } },
 		},
 		[OBJECTIVES] = {
-			common = { objectives = { ambush = { music_wwise_state = "twins_event" }, default = { music_wwise_state = "None" } } },
+			common = { objectives = {
+				ambush = { music_wwise_state = "twins_event" }, captain = { music_wwise_state = "kill_mission" }, default = { music_wwise_state = "None" },
+			} },
 			cm_habs = { objectives = {
 				hack = { music_wwise_state = "hacking_event" },
 				leave = { music_wwise_state = "escape_event" },
@@ -237,14 +239,33 @@ describe("folder_names.lua", function()
 		assert_equal(section(list(), "Bosses"), "  chaos_spawn  Chaos Spawn")
 	end)
 
-	it("lists each kind of event with its missions, without Mortis Trials' waves", function()
+	it("lists each kind of event with its missions, then the mark of an objective every mission has, without Mortis Trials' waves", function()
 		local text = list()
 
 		assert_equal(section(text, "Event kinds"), table.concat({
 			"  escape_event   Hab Dreyko, Spillway",
 			"  hacking_event  Hab Dreyko",
-			"  twins_event    any mission",
+			"  kill_mission   (shared)",
+			"  twins_event    Hab Dreyko, (shared)",
 		}, "\n"))
+	end)
+
+	it("names only the mission an objective is named after, where two missions share their objectives", function()
+		local fs = new_file_system()
+		launch(fs, function(files)
+			files[MISSIONS].km_enforcer = { mission_name = "loc_habs", zone_id = "transit", objectives = "km_enforcer" }
+			files[MISSIONS].km_enforcer_twins = { mission_name = "loc_spillway", zone_id = "transit", objectives = "km_enforcer" }
+			files[OBJECTIVES].km_enforcer = { objectives = {
+				objective_km_enforcer_eliminate_target = { music_wwise_state = "kill_event" },
+				objective_km_enforcer_twins_eliminate_twins = { music_wwise_state = "kill_event_2" },
+				objective_shared = { music_wwise_state = "fortification_event" },
+			} }
+		end)
+		local text = fs.files[FILE]
+
+		assert_equal(text:match("\n  kill_event +([^\n]+)"), "Hab Dreyko")
+		assert_equal(text:match("\n  kill_event_2 +([^\n]+)"), "Spillway")
+		assert_equal(text:match("\n  fortification_event +([^\n]+)"), "Hab Dreyko, Spillway")
 	end)
 
 	it("lists the names inside Mortis Trials' and Expeditions' own situations in a section for each mode", function()

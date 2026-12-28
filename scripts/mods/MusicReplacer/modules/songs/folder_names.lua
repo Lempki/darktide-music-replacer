@@ -33,7 +33,10 @@ local VIEWS = "scripts/ui/views/views"
 
 -- The game adds this group's objectives to every mission's own.
 local SHARED_OBJECTIVES = "common"
-local ANY_MISSION = "any mission"
+-- What stands for that group beside an event kind, in brackets so it does not look like a mission's name.
+local SHARED_MARK = "(shared)"
+-- What an objective's name starts with, before the code of its mission.
+local OBJECTIVE_PREFIX = "objective_"
 
 -- The situations of one game mode, whose names stand in that mode's section and not among the other moments.
 local MORTIS_TRIALS_SITUATION = "mortis_trials_wave"
@@ -236,16 +239,33 @@ local function boss_groups()
 	return groups
 end
 
--- The missions' titles by the group of objectives they use, each as a set.
-local function titles_by_objectives()
-	local titles = { [SHARED_OBJECTIVES] = { [ANY_MISSION] = true } }
+-- The missions by the group of objectives they use, each group with its missions' titles by their codes.
+local function missions_by_objectives()
+	local missions = { [SHARED_OBJECTIVES] = { [SHARED_OBJECTIVES] = SHARED_MARK } }
 	for code, mission in pairs(require(MISSIONS)) do
 		if mission.objectives and not is_hub(mission) then
-			titles[mission.objectives] = titles[mission.objectives] or {}
-			titles[mission.objectives][mission_title(code, mission) or code] = true
+			missions[mission.objectives] = missions[mission.objectives] or {}
+			missions[mission.objectives][code] = mission_title(code, mission) or code
 		end
 	end
-	return titles
+	return missions
+end
+
+-- Those of `titles`, the titles by code of the missions that share a group, that have the event of the objective `objective_name`.
+-- Two missions can share a group, as The Orthus Offensive and Magistrati Oubliette do.
+-- An objective with an event kind then holds the code of the mission its event is in.
+-- This holds only for events, since The Orthus Offensive also uses ordinary objectives named after the Oubliette.
+-- The longest code counts, since one mission's code can start with another's.
+-- An objective named after none of the missions counts for all of them.
+local function titles_with_event(titles, objective_name)
+	local owner = nil
+	for code in pairs(titles) do
+		local start = OBJECTIVE_PREFIX .. code .. "_"
+		if objective_name:sub(1, #start) == start and (not owner or #code > #owner) then
+			owner = code
+		end
+	end
+	return owner and { [owner] = titles[owner] } or titles
 end
 
 -- The groups of objectives that Mortis Trials uses, as a set.
@@ -261,24 +281,31 @@ end
 
 -- Each kind of event with the missions whose objectives have it. Mortis Trials' kinds are its waves, which mortis_trials_groups() lists.
 local function event_groups()
-	local titles = titles_by_objectives()
+	local missions = missions_by_objectives()
 	local is_wave = wave_objectives()
-	local missions_by_kind = {}
+	local titles_by_kind = {}
 	for group_name, group in pairs(require(OBJECTIVES)) do
-		for _, objective in pairs(group.objectives) do
+		for objective_name, objective in pairs(group.objectives) do
 			local kind = objective.music_wwise_state
 			if not is_none(kind) and not is_wave[group_name] then
-				missions_by_kind[kind] = missions_by_kind[kind] or {}
-				for title in pairs(titles[group_name] or {}) do
-					missions_by_kind[kind][title] = true
+				titles_by_kind[kind] = titles_by_kind[kind] or {}
+				for _, title in pairs(titles_with_event(missions[group_name] or {}, objective_name)) do
+					titles_by_kind[kind][title] = true
 				end
 			end
 		end
 	end
 
 	local groups = {}
-	for kind, missions in pairs(missions_by_kind) do
-		add_row(groups, "", kind, missions[ANY_MISSION] and ANY_MISSION or table.concat(sorted_keys(missions), ", "))
+	for kind, titles in pairs(titles_by_kind) do
+		-- The mark goes last, after the missions that have an objective of their own.
+		local is_shared = titles[SHARED_MARK]
+		titles[SHARED_MARK] = nil
+		local names = sorted_keys(titles)
+		if is_shared then
+			names[#names + 1] = SHARED_MARK
+		end
+		add_row(groups, "", kind, table.concat(names, ", "))
 	end
 	return groups
 end
@@ -385,7 +412,12 @@ local function sections()
 			note = "Inside boss and boss_near. Captains, the Karnak Twins, and Daemonhosts count only with their settings in Boss Music on.",
 			groups = boss_groups,
 		},
-		{ title = "Event kinds", note = "Inside event, with the missions that have an objective of each kind.", groups = event_groups },
+		{
+			title = "Event kinds",
+			note = "Inside event, with the missions that have an objective of each kind.\n"
+				.. SHARED_MARK .. " means that the game gives such an objective to every mission, whether or not the mission uses it.",
+			groups = event_groups,
+		},
 		{
 			title = "Mortis Trials",
 			note = "Inside mortis_trials_wave, which plays during a wave or an objective round, through to the final win.\n"
