@@ -185,6 +185,17 @@ describe("library.lua listing", function()
 		assert_equal(Library.same_song("title_screen/a.mp3", "character_select/b.mp3"), false)
 		assert_equal(Library.same_song("title_screen/a.mp3", "hub/a.mp3"), false)
 		assert_equal(Library.same_song("title_screen/a.mp3", nil), false)
+
+		-- The song playing now can be the copy whose file was just deleted.
+		disk.title_screen = {}
+		Library.request_rescan()
+		Library.update(0.016)
+		assert_equal(Library.same_song("title_screen/a.mp3", "character_select/a.mp3"), true)
+		assert_equal(Library.same_song("title_screen/a.mp3", "hub/a.mp3"), false)
+
+		Library.request_rescan()
+		Library.update(0.016)
+		assert_equal(Library.same_song("title_screen/a.mp3", "character_select/a.mp3"), false)
 	end)
 
 	it("lists nothing before the first update", function()

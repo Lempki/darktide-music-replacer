@@ -59,7 +59,7 @@ local would_not_play = {} -- file_path -> true once a song Windows could open fa
 local other_formats = {} -- The file paths of the last listing's audio files in a format the mod does not play.
 local has_other_formats = {} -- folder key -> true when the last listing found such a file in it.
 local stamps = {} -- file_path -> its size and write time at the last listing.
-local previous_stamps = {} -- The stamps of the listing before, so an unchanged file keeps what was measured of it.
+local previous_stamps = {} -- The stamps of the listing before, for what has changed or gone since.
 local listed_listeners = {}
 local checked_listeners = {}
 local checking = false -- True from a listing until every file it listed has been measured.
@@ -561,13 +561,15 @@ end
 
 -- True when two listed files are copies of one song: the same file name and the same size.
 -- A copy keeps both, while a different encoding of the same song changes its size, so that counts as another song.
+-- A file that is gone since the last listing goes by its size before, since it can be the song playing now.
+-- The song then plays on as its copy instead of crossfading with it.
 function Library.same_song(file_path, other_path)
 	if not (file_path and other_path) then
 		return false
 	end
 
-	local size = (stamps[file_path] or ""):match("^(%d+):")
-	local other_size = (stamps[other_path] or ""):match("^(%d+):")
+	local size = (stamps[file_path] or previous_stamps[file_path] or ""):match("^(%d+):")
+	local other_size = (stamps[other_path] or previous_stamps[other_path] or ""):match("^(%d+):")
 	return size ~= nil and size == other_size and file_path:match("[^/]+$") == other_path:match("[^/]+$")
 end
 
