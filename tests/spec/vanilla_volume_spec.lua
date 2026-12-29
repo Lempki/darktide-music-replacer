@@ -17,6 +17,10 @@ local function music_parameter(engine)
 	return engine.wwise_parameters.options_music_slider
 end
 
+local function is_music_paused(engine)
+	return engine.paused_ids[1] == true
+end
+
 describe("vanilla_volume.lua", function()
 	it("sets the game's music to its share of the Music slider, and logs a share once it has stayed the same for a second", function()
 		local VanillaVolume, engine, logged = new_vanilla_volume(60)
@@ -86,6 +90,56 @@ describe("vanilla_volume.lua", function()
 		assert_equal(music_parameter(engine), 20)
 		VanillaVolume.update(5, 0.5, false)
 		assert_equal(music_parameter(engine), 40)
+	end)
+
+	it("pauses the game's music once it has faded out, and continues it before it fades back in", function()
+		local VanillaVolume, engine, logged = new_vanilla_volume(60)
+
+		VanillaVolume.update(0.25, 1, true)
+		assert_equal(is_music_paused(engine), false)
+		VanillaVolume.update(0.25, 1, true)
+		assert_equal(music_parameter(engine), 0)
+		assert_equal(is_music_paused(engine), false)
+		VanillaVolume.update(0.1, 1, true)
+		assert_equal(is_music_paused(engine), true)
+
+		VanillaVolume.update(0.25, 1, false)
+		assert_equal(is_music_paused(engine), false)
+		assert_equal(music_parameter(engine), 30)
+		assert_deep_equal(logged, { "[vanilla] the game's music is paused", "[vanilla] the game's music continues where it was paused" })
+	end)
+
+	it("never pauses the game's music when the pause ends before it has faded out", function()
+		local VanillaVolume, engine, logged = new_vanilla_volume(60)
+
+		VanillaVolume.update(0.25, 1, true)
+		VanillaVolume.update(0.5, 1, false)
+
+		assert_equal(is_music_paused(engine), false)
+		assert_equal(music_parameter(engine), 60)
+		assert_deep_equal(logged, {})
+	end)
+
+	it("continues the game's music when the mod is turned off or reloaded during a pause", function()
+		local VanillaVolume, engine = new_vanilla_volume(60)
+		VanillaVolume.update(1, 1, true)
+		VanillaVolume.update(1, 1, true)
+		assert_equal(is_music_paused(engine), true)
+
+		VanillaVolume.restore()
+		assert_equal(is_music_paused(engine), false)
+		assert_equal(music_parameter(engine), 60)
+	end)
+
+	it("only silences the game's music when no event plays under its playing ID", function()
+		local VanillaVolume, engine = new_vanilla_volume(60)
+		engine.playing_ids = {}
+
+		VanillaVolume.update(1, 1, true)
+		VanillaVolume.update(1, 1, true)
+
+		assert_equal(is_music_paused(engine), false)
+		assert_equal(music_parameter(engine), 0)
 	end)
 
 	it("plays at the full share again when the mod is turned off and on during a pause", function()
@@ -180,6 +234,20 @@ describe("vanilla_volume.lua when a game update has removed an engine function",
 			assert_equal(music_parameter(engine), 60)
 			assert_deep_equal(engine.parameter_calls, {})
 			assert_deep_equal(logged, {})
+		end
+	end)
+
+	it("only silences the game's music during a pause without a function it pauses or continues it with", function()
+		for _, function_name in ipairs({ "is_playing", "pause_event", "resume_event" }) do
+			local VanillaVolume, engine = new_vanilla_volume(60, { WwiseWorld = function_name })
+
+			VanillaVolume.update(1, 1, true)
+			VanillaVolume.update(1, 1, true)
+			assert_equal(is_music_paused(engine), false)
+			assert_equal(music_parameter(engine), 0)
+
+			VanillaVolume.update(1, 1, false)
+			assert_equal(music_parameter(engine), 60)
 		end
 	end)
 

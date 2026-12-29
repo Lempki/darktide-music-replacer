@@ -10,6 +10,9 @@ local ENGINE_FUNCTIONS = {
 	{ table_name = "Wwise", name = "set_state" },
 	{ table_name = "Wwise", name = "set_parameter" },
 	{ table_name = "WwiseWorld", name = "get_global_parameter" },
+	{ table_name = "WwiseWorld", name = "is_playing" },
+	{ table_name = "WwiseWorld", name = "pause_event" },
+	{ table_name = "WwiseWorld", name = "resume_event" },
 	{ table_name = "WwiseWorld", name = "stop_event" },
 	{ table_name = "WwiseWorld", name = "trigger_resource_event" },
 }

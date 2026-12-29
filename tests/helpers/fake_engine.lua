@@ -216,6 +216,9 @@ function FakeEngine.new(options)
 		parameter_calls = {},
 		started_events = {},
 		stopped_events = {},
+		-- The game's music is the first event of a launch, so its playing ID is 1.
+		playing_ids = { true },
+		paused_ids = {},
 		modules = options.modules or {},
 		metadata = options.metadata or {},
 		persistent_tables = {},
@@ -269,6 +272,15 @@ function FakeEngine.new(options)
 		end,
 		get_global_parameter = function(_, name)
 			return engine.wwise_parameters[name]
+		end,
+		is_playing = function(_, playing_id)
+			return engine.playing_ids[playing_id] == true
+		end,
+		pause_event = function(_, playing_id)
+			engine.paused_ids[playing_id] = true
+		end,
+		resume_event = function(_, playing_id)
+			engine.paused_ids[playing_id] = nil
 		end,
 	}
 

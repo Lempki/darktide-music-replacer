@@ -5605,17 +5605,30 @@ describe("MusicReplacer.lua a pause while the situation changes", function()
 		end
 	end)
 
-	-- The game's music starts from states and from events, so stopping either would leave it silent after the pause.
-	it("leaves the game's music playing unheard in a situation set to Vanilla, so it is there once the pause ends", function()
+	-- Forcing the states would leave the game's music silent after the pause.
+	it("pauses the game's music in a situation set to Vanilla without forcing its states, and continues it once the pause ends", function()
 		local harness = paused_in_explore({ source_combat = "game" })
 		start_fight(harness)
 		harness:state("music_combat", "normal")
 		assert_equal(harness.engine:wwise_state("music_combat"), "normal")
 		assert_equal(music_volume(harness), 0)
+		assert_deep_equal(harness.engine.paused_ids, { true })
 
 		press(harness, "pause_song")
 		harness:tick(0.5)
 		assert_equal(music_volume(harness), 100)
+		assert_deep_equal(harness.engine.paused_ids, {})
+	end)
+
+	it("continues the game's music when the mod is turned off or reloaded during the pause", function()
+		for _, end_mod in ipairs({ "on_disabled", "on_unload" }) do
+			local harness = paused_in_explore()
+			harness:wait(1)
+			assert_deep_equal(harness.engine.paused_ids, { true })
+
+			harness.engine.mod[end_mod](false)
+			assert_deep_equal(harness.engine.paused_ids, {})
+		end
 	end)
 
 	-- The game can start a cutscene's music a moment before the state that names the cutscene.

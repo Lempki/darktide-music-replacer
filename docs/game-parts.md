@@ -76,7 +76,7 @@ Noticed by says what reports a missing part:
 | `game_states/state_game.lua` | `Managers.ui` | Nothing | No on-screen messages, no debug overlay, and no override folders for menus. |
 | `game_states/state_game.lua` | `Managers.font` | Nothing | Song names show only the letters of the game's own fonts. |
 | `game_states/state_game.lua` | `Managers.chat` | Nothing | Lower for Voice Chat stops. |
-| `game_states/state_game.lua` | `Managers.wwise_game_sync` | Nothing | Vanilla Music Volume misses a value that the game sets itself. |
+| `game_states/state_game.lua` | `Managers.wwise_game_sync` | Nothing | Vanilla Music Volume misses a value that the game sets itself, and the game's music plays on unheard during a pause. |
 
 ### Music states
 
@@ -85,7 +85,8 @@ Noticed by says what reports a missing part:
 | `managers/wwise_game_sync/wwise_game_sync_manager.lua` | `WwiseGameSyncManager`, `_set_state` | Message | No situation resolves, so the game's music plays everywhere. |
 | `managers/wwise_game_sync/wwise_game_sync_manager.lua` | `on_gameplay_shutdown` | Message | The mod remembers an ended level's cutscene music until the next loading screen. |
 | `managers/wwise_game_sync/wwise_game_sync_manager.lua` | `_wwise_state_group_states` | Nothing | Every tick counts as a change of every group. |
-| `managers/wwise_game_sync/wwise_game_sync_manager.lua` | `_wwise_world` | Nothing | Vanilla Music Volume misses a value that the game sets itself. |
+| `managers/wwise_game_sync/wwise_game_sync_manager.lua` | `_wwise_world` | Nothing | Vanilla Music Volume misses a value that the game sets itself, and the game's music plays on unheard during a pause. |
+| `managers/wwise_game_sync/wwise_game_sync_manager.lua` | `play_music_manager` as the first event of a launch | Nothing | The game's music plays on unheard during a pause. |
 | `managers/wwise_game_sync/wwise_game_sync_manager.lua` | `music_combat`, `music_game_state`, `music_zone`, `music_objective`, `options` | Nothing | The situations that follow the group stop, and its music plays under songs. |
 | `managers/wwise_game_sync/wwise_game_sync_manager.lua` | `event_category`, `event_intensity` | Nothing | Every event counts as a mid event, or Event has no intensity. |
 | `managers/wwise_game_sync/wwise_game_sync_manager.lua` | `expeditions_intensity` | Nothing | The group is not silenced under songs. |
@@ -249,7 +250,7 @@ These parts have no file in the game's source, since the engine and the sound fi
 
 | Part | Noticed by | When it is gone |
 |---|---|---|
-| `Application.user_setting`, `Wwise.set_state`, `Wwise.set_parameter`, `WwiseWorld.get_global_parameter`, `WwiseWorld.stop_event`, `WwiseWorld.trigger_resource_event` | Message | What the player hears is in the [table in development.md](development.md#checking-the-games-code). |
+| `Application.user_setting`, `Wwise.set_state`, `Wwise.set_parameter`, `WwiseWorld.get_global_parameter`, `WwiseWorld.is_playing`, `WwiseWorld.pause_event`, `WwiseWorld.resume_event`, `WwiseWorld.stop_event`, `WwiseWorld.trigger_resource_event` | Message | What the player hears is in the [table in development.md](development.md#checking-the-games-code). |
 | `GameSession.has_game_object_field`, `GameSession.game_object_field` | Log | Boss Near never plays, and enemies near you never start Combat. |
 | `Unit.world_position`, `Vector3.distance` | Log | Boss Near never plays, or enemies near you and hits never start Combat. |
 | `Unit.alive` | Log | Hits and disables never start Combat. |

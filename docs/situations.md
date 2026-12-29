@@ -138,7 +138,7 @@ While the game's music plays as the pick among songs, the playback keys do this:
 * **Previous Song** goes back to the song before the pick at any time, since the pick has no start to go back to. With no song before it, such as when the marker is the situation's first pick and Shuffle is on, it says `The game's music is playing` and does nothing else.
 * **Remove from Rotation** takes the marker out of the folder's rotation.
 * **Restart Song** says `The game's music is playing` and does nothing else, since the game's music is not the mod's to start over.
-* **Pause / Resume** silences the game's music, and the next press brings it back.
+* **Pause / Resume** pauses the game's music, and the next press continues it where it stopped.
 
 With Resume Songs on, a situation that comes back plays the game's music again if the marker was its pick, the way a song continues, such as Explore after a fight. The notice of how many songs the mod found does not count markers.
 

@@ -379,7 +379,15 @@ The game's Music slider sets the global Wwise parameter `options_music_slider`, 
 | The game sets a value itself, as when the slider moves | It replaces the value on its next update, since each update compares the parameter Wwise holds with the value it should have. |
 | The mod is turned off or reloaded | It sets the parameter back to the slider's value. |
 
-Wwise takes a new value on its next update. The mod stops none of the game's music for a pause, whether a state or an event started it. In a situation with your songs or silence, that music is silenced as usual during the pause too.
+Wwise takes a new value on its next update.
+
+For a pause, the mod also pauses the game's music with `WwiseWorld.pause_event` once it has faded out, and continues it with `WwiseWorld.resume_event` when the pause ends:
+
+* The states only choose what the event `play_music_manager` plays. The game triggers that event once, as the first one of a launch, so its playing ID is 1. The mod pauses it only while `WwiseWorld.is_playing` says that ID 1 plays.
+* The music continues from the same spot. When the states changed during the pause, the new states' music plays, and nothing of the paused music is heard.
+* Music from an event of its own, such as a cutscene's or `play_exploration`, plays on unheard, and the mod does not stop it for the pause.
+
+In a situation with your songs or silence, the mod silences the game's music as usual during the pause too.
 
 ## Log lines
 
@@ -505,8 +513,10 @@ You spectate from the moment the camera leaves your body after you die until you
 | Log line | What it means |
 |---|---|
 | `[vanilla] the game's music plays at 50% of the Music slider` | The mod started to lower the game's music, or Vanilla Music Volume changed. A pause logs 0%. |
+| `[vanilla] the game's music is paused` | The game's music has faded out for a pause, and Wwise holds it where it is. |
+| `[vanilla] the game's music continues where it was paused` | The pause ended, or the mod was turned off or reloaded during it. |
 
-The line waits until the setting has stayed the same for a second, so a drag logs the value it ends on, not every percent it passes.
+The first line waits until the setting has stayed the same for a second, so a drag logs the value it ends on, not every percent it passes.
 
 ### Sound events
 

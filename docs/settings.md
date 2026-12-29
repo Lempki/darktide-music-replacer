@@ -188,7 +188,7 @@ A song whose file you deleted or moved while it played keeps playing instead of 
 
 For example, you pause the Explore song, a fight starts and ends, and you open a menu. All of it is silent. Press the key again back in Explore, and the song continues where it stopped.
 
-The pause silences your songs and the game's music in every situation, also in one set to Vanilla, until you end it. It lasts through loading screens, and a message says `Music paused` after each. Turning the mod off or restarting the game ends it. The game's music plays on unheard during the pause, so it does not continue where you paused it, and a track can be over by then.
+The pause silences your songs and the game's music in every situation, also in one set to Vanilla, until you end it. It lasts through loading screens, and a message says `Music paused` after each. Turning the mod off or restarting the game ends it. The game's music pauses too, and continues where it stopped when the pause ends in the same situation. Only music that the game starts for one moment, such as a cutscene's, plays on unheard.
 
 What the next press plays depends on where you are then:
 

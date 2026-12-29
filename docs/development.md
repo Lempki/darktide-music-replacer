@@ -277,6 +277,7 @@ The player gets one message per launch, however many parts are gone, and the mod
 | `WwiseWorld.stop_event` or `WwiseWorld.trigger_resource_event` | The game's music in Cutscene and Mission Intro. Elsewhere songs play, and so do the `play_exploration` events and the rest of a cutscene's music. |
 | `Wwise.set_parameter` | The game's music at its own Music slider, whatever Vanilla Music Volume says, and also during a pause in a situation set to Vanilla. |
 | `WwiseWorld.get_global_parameter` | No difference, except that a value the game sets itself stays until the slider or Vanilla Music Volume changes. |
+| `WwiseWorld.is_playing`, `WwiseWorld.pause_event`, or `WwiseWorld.resume_event` | The game's music somewhere else in the track after a pause, since it plays on unheard. |
 | `Application.user_setting` | Songs as if the game's Master and Music sliders stood at 100, and the game's music at its own Music slider, also during a pause in a situation set to Vanilla. |
 
 Without `WwiseWorld.trigger_resource_event`, the debug overlay shows no horde's horn either.
@@ -333,7 +334,7 @@ darktide-music-replacer/
 │       │   ├── situation_settings.lua   # Reads each situation's own volume, fade length, shuffle, and repeat, or what it follows without them.
 │       │   ├── suppression.lua          # Silences the game's music while a custom track plays.
 │       │   ├── game_engine.lua          # Calls the engine's functions for sound and settings, and lists them for game_check.lua.
-│       │   ├── vanilla_volume.lua       # Sets how loud the game's music plays, through the Wwise parameter of its Music slider.
+│       │   ├── vanilla_volume.lua       # Sets how loud the game's music plays, through the Wwise parameter of its Music slider, and pauses it.
 │       │   └── resume_points.lua        # Remembers where interrupted songs stopped, until the next loading screen.
 │       ├── songs/
 │       │   ├── library.lua              # Keeps each context's file list, and checks which files can play.

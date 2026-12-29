@@ -4,6 +4,10 @@ What changes for players in each release of Music Replacer. The format follows [
 
 ## [Unreleased]
 
+### Features
+
+* Pause / Resume continues the game's music where it stopped, the way it continues your songs, such as Hub set to Vanilla. Before, the game's music played on unheard during the pause.
+
 ### Fixes
 
 * With Let Songs Finish on, Pause / Resume now plays the right music when you press it after your audio output was lost, such as when you unplug your headset. Before, the end of the pause could play the song of a situation that was already over, such as Combat's after the fight, and the mod could fail with an error.
