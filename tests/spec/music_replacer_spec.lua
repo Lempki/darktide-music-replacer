@@ -124,17 +124,59 @@ describe("MusicReplacer.lua songs that end", function()
 		assert_equal(harness:playing() ~= nil, true)
 	end)
 
-	it("gives up on a context after 3 songs in a row fail to open, and hands the music back to the game", function()
+	it("gives up on a context once none of its songs would play, and hands the music back to the game", function()
 		local harness = in_hub()
 
-		for _ = 1, 3 do
+		for _ = 1, 2 do
 			harness:finish_song(0, true)
 		end
 
-		assert_equal(#harness.client.plays, 3)
+		assert_equal(#harness.client.plays, 2)
 		assert_equal(harness:playing(), nil)
 		assert_equal(harness.engine:wwise_state("music_zone"), "hub")
 		assert_equal(harness:logged("playing the game's music until the game restarts or the folders are rescanned"), true)
+	end)
+
+	it("plays a folder's good songs on when others fail, and picks no failed one again until the folders are rescanned", function()
+		local good, bad = "hub/good.mp3", {}
+		local files = { { name = "good.mp3", duration = 300 } }
+		for index = 1, 4 do
+			files[#files + 1] = { name = "bad" .. index .. ".mp3", duration = 300 }
+			bad["hub/bad" .. index .. ".mp3"] = true
+		end
+		local harness = in_hub({ hub = files }, { settings = { shuffle = false } })
+
+		local failures = 0
+		for _ = 1, 12 do
+			if bad[harness:playing()] then
+				failures = failures + 1
+				harness:finish_song(0, true)
+			else
+				assert_equal(harness:playing(), good)
+				harness:finish_song(300, false)
+			end
+		end
+		assert_equal(failures, 4)
+		assert_equal(harness:playing(), good)
+
+		harness.mod.rescan_audio()
+		harness:tick(0.1)
+		harness:finish_song(300, false)
+		assert_equal(harness:playing(), "hub/bad1.mp3")
+	end)
+
+	it("gives up on a folder whose songs end too soon only when that happens 3 times in a row, however the songs between them ended", function()
+		local harness = in_hub()
+		for _ = 1, 2 do
+			harness:finish_song(0.1, false)
+		end
+
+		harness.client.elapsed = 10
+		harness:tick(0.1)
+		harness.mod.next_song()
+		harness:finish_song(0.1, false)
+
+		assert_equal(harness:playing() ~= nil, true)
 	end)
 
 	it("does not count a short song that played through, by its decoder's length while the library has none", function()
@@ -158,14 +200,14 @@ describe("MusicReplacer.lua songs that end", function()
 
 	it("tries a context again after a rescan, once it gave up", function()
 		local harness = in_hub()
-		for _ = 1, 3 do
+		for _ = 1, 2 do
 			harness:finish_song(0, true)
 		end
 
 		harness.mod.rescan_audio()
 		harness:tick(0.1)
 
-		assert_equal(#harness.client.plays, 4)
+		assert_equal(#harness.client.plays, 3)
 		assert_equal(harness:playing() ~= nil, true)
 	end)
 
@@ -1745,7 +1787,7 @@ describe("MusicReplacer.lua the Menu situation", function()
 		harness:settle()
 
 		for _ = 1, 3 do
-			harness:finish_song(0.1, true)
+			harness:finish_song(0.1, false)
 		end
 		harness:settle()
 
@@ -2325,9 +2367,7 @@ describe("MusicReplacer.lua the game's music while a change waits", function()
 		local harness = in_mission_with({ event = SONG })
 		harness:state("music_objective", "kill_event")
 		harness:settle()
-		for _ = 1, 3 do
-			harness:finish_song(0, true)
-		end
+		harness:finish_song(0, true)
 		harness:state("music_objective", "None")
 		-- Event holds for 8 seconds once its music stops.
 		harness:wait(9)
@@ -3076,7 +3116,7 @@ describe("MusicReplacer.lua override folders", function()
 		harness:bosses({ { unit = "spawn", breed = "chaos_spawn", distance = 60 } })
 		harness:settle()
 
-		for _ = 1, 3 do
+		for _ = 1, 2 do
 			harness:finish_song(0, true)
 		end
 
@@ -3090,7 +3130,7 @@ describe("MusicReplacer.lua override folders", function()
 		harness:bosses({ { unit = "spawn", breed = "chaos_spawn", distance = 60 } })
 		harness:settle()
 
-		for _ = 1, 3 do
+		for _ = 1, 2 do
 			harness:finish_song(0, true)
 		end
 
@@ -3245,12 +3285,12 @@ describe("MusicReplacer.lua override folders", function()
 		harness:wait(0.6)
 		assert_equal(harness:playing(), "boss/chaos_spawn/spawn.mp3")
 
-		for _ = 1, 3 do
+		for _ = 1, 2 do
 			harness:finish_song(0, true)
 		end
 
 		assert_equal(harness:playing(), "boss/b.mp3")
-		assert_equal(harness:logged("from the boss/chaos_spawn folder ended within 3s, trying the next folder"), true)
+		assert_equal(harness:logged("none of the songs in the boss/chaos_spawn folder would play, trying the next folder"), true)
 
 		harness:wait(1)
 		assert_equal(harness:playing(), "boss/b.mp3")
@@ -4219,7 +4259,7 @@ describe("MusicReplacer.lua Let Songs Finish", function()
 
 	it("gives way at once to a situation whose songs would not play, since the game's music plays there", function()
 		local harness = in_mission({ let_songs_finish = true })
-		for _ = 1, 3 do
+		for _ = 1, 2 do
 			harness:finish_song(0, true)
 		end
 		harness:fight(true)

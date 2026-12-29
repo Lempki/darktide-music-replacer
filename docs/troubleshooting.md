@@ -62,6 +62,7 @@ Check that your songs are in the `audio` folder of the installed mod, `...\Warha
 |---|---|
 | The mod does not play its format, such as `.ogg` or `.opus`. | Convert it to a [supported format](../README.md#quickstart). |
 | Windows cannot decode it, such as an Ogg file named `.flac`. | Convert it to a [supported format](../README.md#quickstart). |
+| Windows can open it, but not play it, such as a `.wav` file with a sample rate above 200 kHz. No notice says so, only `diagnostic.log`. | Convert it to 48 kHz. |
 | Its whole path, from the drive letter to the end of the file name, is longer than 259 characters. | Give it a shorter name. |
 
 Windows does not open a path that long, and `diagnostic.log` shows the error `0x80070003` for it.

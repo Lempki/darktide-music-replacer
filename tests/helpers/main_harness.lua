@@ -19,7 +19,7 @@ local AUDIO_FOLDER = "./../mods/MusicReplacer/audio"
 -- A folder key is a context, or an override folder inside it, such as "boss/chaos_spawn".
 local function new_library(files)
 	-- `gone` marks a folder whose files the listing still has but which are gone from disk, so nothing can be picked.
-	local library = { files = files, rescan_requested = false, listed_listeners = {}, gone = {}, removed_files = {} }
+	local library = { files = files, rescan_requested = false, listed_listeners = {}, gone = {}, removed_files = {}, left_out = {} }
 	local is_removed = function() return false end
 
 	function library.init(_, _, options)
@@ -28,11 +28,11 @@ local function new_library(files)
 		end
 	end
 
-	-- The folder's entries that are not removed from rotation, the way the real listing leaves removed songs out.
+	-- The folder's entries that are neither removed from rotation nor left out after they failed to play, the way the real picks skip them.
 	local function listed(folder_key)
 		local kept = {}
 		for _, entry in ipairs(library.files[folder_key] or {}) do
-			if not is_removed(folder_key .. "/" .. entry.name) then
+			if not is_removed(folder_key .. "/" .. entry.name) and not library.left_out[folder_key .. "/" .. entry.name] then
 				kept[#kept + 1] = entry
 			end
 		end
@@ -45,7 +45,9 @@ local function new_library(files)
 	function library.on_listed(listener) library.listed_listeners[#library.listed_listeners + 1] = listener end
 	function library.on_checked(listener) library.checked_listener = listener end
 	function library.request_rescan() library.rescan_requested = true end
+	function library.leave_out(file_path) library.left_out[file_path] = true end
 	function library.has_files(folder_key) return #listed(folder_key) > 0 end
+	function library.has_skipped_files(folder_key) return next(library.left_out) ~= nil and #listed(folder_key) < #(library.files[folder_key] or {}) end
 	function library.has_songs(folder_key)
 		for _, entry in ipairs(listed(folder_key)) do
 			if not library.marker(entry.name) then
@@ -101,6 +103,7 @@ local function new_library(files)
 		local rescanned = library.rescan_requested
 		library.rescan_requested = false
 		if rescanned then
+			library.left_out = {}
 			library.report_listing()
 		end
 		return rescanned

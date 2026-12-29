@@ -223,7 +223,8 @@ Reading two files costs far less than decoding one, and only identical files sha
 ### File checks
 
 * `library.lua` measures every file's duration in the background, one file per update. A file Media Foundation cannot open is left out of the picks until its file changes, or until Rescan Audio Folders.
-* A track that ends within 3 seconds of starting, and before half its length, did not really play. After 3 in a row from one folder, that folder stops retrying until the folders are listed again.
+* A song that Media Foundation opens but the player cannot play is left out of the picks until the folders are listed again. A folder with no other song left stops retrying until then.
+* A track that ends within 3 seconds of starting, and before half its length, did not really play. After 3 in a row from one folder, that folder stops retrying until then too. A song that plays for 3 seconds starts the count over.
 * An override folder that stops retrying gives way to the next folder, and a context's own folder to the game's music.
 
 ## Checking the game's code

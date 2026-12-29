@@ -43,7 +43,7 @@ The tag is green for Custom, gold for Vanilla, and red for Silence. It also give
 | `Vanilla` | The situation is set to Vanilla, or no situation applies. |
 | `Vanilla, marker` | The folder's [Vanilla marker](situations.md#the-vanilla-marker) is the pick. |
 | `Vanilla, no songs` | The mod found no playable file in the folder. |
-| `Vanilla, its songs would not play` | Three songs in a row failed. |
+| `Vanilla, its songs would not play` | None of the folder's songs played, or three in a row ended right after they started. |
 | `Vanilla, no audio output` | Windows audio is not available, or the mod gave up on it after repeated failures. |
 | `Vanilla, cannot be silenced` | A game update has removed what the mod silences the game's music with. |
 | `Silence` | The situation is set to Silence. |

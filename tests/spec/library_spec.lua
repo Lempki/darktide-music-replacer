@@ -429,6 +429,33 @@ describe("library.lua checking a listing", function()
 		assert_equal(Library.has_skipped_files("boss/havoc"), false)
 	end)
 
+	it("leaves out a song that failed to play until the folders are listed again, and tells nobody that Windows cannot open it", function()
+		local Library, _, lines = listed_library({ hub = { "a.mp3", "b.mp3" } })
+		Library.update(0.016)
+		Library.update(0.016)
+
+		Library.leave_out("hub/a.mp3")
+		assert_equal(first_file(Library, "hub"), "hub/b.mp3")
+		assert_equal(Library.has_files("hub"), true)
+		assert_equal(Library.has_skipped_files("hub"), true)
+		assert_equal(lines[#lines], "[library] hub/a.mp3 would not play, skipping it until the folders are listed again")
+
+		Library.leave_out("hub/b.mp3")
+		assert_equal(Library.has_files("hub"), false)
+		assert_equal(Library.has_songs("hub"), false)
+		assert_equal(first_file(Library, "hub"), nil)
+
+		local counted
+		Library.on_checked(function(counts) counted = counts end)
+		Library.request_rescan()
+		for _ = 1, 4 do
+			Library.update(0.016)
+		end
+		assert_equal(counted.unopenable, 0)
+		assert_equal(first_file(Library, "hub"), "hub/a.mp3")
+		assert_equal(Library.has_skipped_files("hub"), false)
+	end)
+
 	it("counts and logs each audio file in a format the mod does not play, apart from the files Windows cannot open", function()
 		local engine = FakeEngine.new()
 		local Library = engine:load("modules/songs/library")

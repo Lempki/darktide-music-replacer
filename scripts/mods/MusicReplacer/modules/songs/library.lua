@@ -55,6 +55,7 @@ local lists = {} -- folder key, a context name or "context/override", -> file pa
 local override_folders = {} -- context_name -> its override folder keys, sorted.
 local reported_missing = {} -- file_path -> true once a missing file has been logged.
 local unplayable = {} -- file_path -> true once Windows could not open the file.
+local would_not_play = {} -- file_path -> true once a song Windows could open failed to play, until the folders are listed again.
 local other_formats = {} -- The file paths of the last listing's audio files in a format the mod does not play.
 local has_other_formats = {} -- folder key -> true when the last listing found such a file in it.
 local stamps = {} -- file_path -> its size and write time at the last listing.
@@ -196,6 +197,8 @@ local function scan_folders(what, quiet_if_unchanged)
 		log_detail("[library] a file changed in the audio folder, but no song did")
 		return false
 	end
+
+	would_not_play = {}
 
 	log(string.format("[library] %s: %s", what, describe_counts()))
 	for _, file_path in ipairs(other_formats) do
@@ -397,6 +400,17 @@ function Library.remove_file(file_path)
 	end
 end
 
+-- Leaves `file_path` out of the picks until the folders are listed again, for a song that failed to play though Windows could open it.
+function Library.leave_out(file_path)
+	would_not_play[file_path] = true
+	log(string.format("[library] %s would not play, skipping it until the folders are listed again", file_path))
+end
+
+-- True when the mod knows that `file_path` cannot play.
+local function is_skipped(file_path)
+	return unplayable[file_path] or would_not_play[file_path] or false
+end
+
 -- Call from the main mod file's mod.update with the seconds since the last update.
 -- Returns true on the update where a rescan finishes, so the caller can start a track for a context that had no files.
 function Library.update(dt)
@@ -450,35 +464,35 @@ function Library.update(dt)
 	return scan_folders("listed the audio folders again", from_watcher)
 end
 
--- True when the folder of `folder_key`, a context or "context/override", has a listed file that Windows can play, or a marker.
+-- True when the folder of `folder_key`, a context or "context/override", has a listed file that can play, or a marker.
 -- It only reads the listing, so it is cheap enough to ask often.
 function Library.has_files(folder_key)
 	for _, file_path in ipairs(lists[folder_key] or {}) do
-		if not unplayable[file_path] then
+		if not is_skipped(file_path) then
 			return true
 		end
 	end
 	return false
 end
 
--- True when the last listing skipped a file in the folder of `folder_key`.
--- Windows cannot open such a file, or its format is not one the mod plays.
+-- True when the folder of `folder_key` has a skipped file.
+-- Its format is not one the mod plays, Windows cannot open it, or it failed to play.
 function Library.has_skipped_files(folder_key)
 	if has_other_formats[folder_key] then
 		return true
 	end
 	for _, file_path in ipairs(lists[folder_key] or {}) do
-		if unplayable[file_path] then
+		if is_skipped(file_path) then
 			return true
 		end
 	end
 	return false
 end
 
--- True when the folder of `folder_key` has a listed song that Windows can play, leaving its markers out.
+-- True when the folder of `folder_key` has a listed song that can play, leaving its markers out.
 function Library.has_songs(folder_key)
 	for _, file_path in ipairs(lists[folder_key] or {}) do
-		if not unplayable[file_path] and not Library.marker(file_path) then
+		if not is_skipped(file_path) and not Library.marker(file_path) then
 			return true
 		end
 	end
@@ -504,7 +518,7 @@ function Library.override_folder_names(context_name)
 	return names
 end
 
--- The folder's listed songs that Windows can play and that still exist on disk, as { file_path, duration } entries, in listing order.
+-- The folder's listed songs that can play and that still exist on disk, as { file_path, duration } entries, in listing order.
 -- A Vanilla marker is one of them, with no duration.
 -- Nil means the folder is missing, empty or not yet listed, or no listed file exists any more.
 -- duration is nil until the file has been measured, or when it could not be.
@@ -517,8 +531,8 @@ function Library.usable_entries(context_name)
 	local usable = {}
 
 	for _, file_path in ipairs(file_paths) do
-		-- An unplayable file was already logged when it was measured.
-		if not unplayable[file_path] then
+		-- A skipped file was already logged when it was measured or when it failed.
+		if not is_skipped(file_path) then
 			if AudioFolders.exists(AUDIO_ROOT .. "/" .. file_path) then
 				usable[#usable + 1] = { file_path = file_path, duration = durations[file_path] or nil }
 			elseif not reported_missing[file_path] then

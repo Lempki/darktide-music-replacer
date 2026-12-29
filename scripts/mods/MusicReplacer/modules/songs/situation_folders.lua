@@ -10,7 +10,8 @@ local mod = nil
 local Library = nil
 local Context = nil
 
--- After MAX_QUICK_ENDS tracks in a row from one folder that ended too soon, that folder stops retrying until the folders are listed again.
+-- A folder stops retrying until the folders are listed again, once none of its songs would play.
+-- It also does after MAX_QUICK_ENDS tracks in a row from it that ended too soon.
 -- An override folder then gives way to the next folder, and a context's own folder to the game's music.
 SituationFolders.MAX_QUICK_ENDS = 3
 
@@ -106,6 +107,11 @@ function SituationFolders.count_quick_end(folder)
 		return true
 	end
 	return false
+end
+
+-- Makes `folder` stop retrying at once, since none of its songs would play.
+function SituationFolders.give_up(folder)
+	gave_up[folder] = true
 end
 
 -- Starts the count of `folder` over, once a track from it played.

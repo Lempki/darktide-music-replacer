@@ -295,8 +295,9 @@ local function track_opts(context_name, folder, track)
 				return
 			end
 
-			-- A file that could not be played always counts.
-			-- Any other track counts when it ended within QUICK_END_SECONDS and before half its length, so a short song that plays through does not.
+			-- A file that could not be played is left out, so the folder's other songs play on, and the folder gives up once none is left.
+			-- Any other track counts against the folder when it ended within QUICK_END_SECONDS and before half its length.
+			-- So a short song that plays through does not count.
 			-- An unmeasured file has its decoder's length instead, and without either, ending within QUICK_END_SECONDS is enough.
 			-- So a file that ends at once cannot reopen every frame.
 			-- The time elapsed is real time, so the length is too: a song at twice its speed plays in half its length.
@@ -304,22 +305,29 @@ local function track_opts(context_name, folder, track)
 			local length = duration or AudioClient.duration()
 			local real_length = length and length / speed
 			local quick = failed or (elapsed < QUICK_END_SECONDS and (not real_length or elapsed < real_length / 2))
-			if quick then
-				if SituationFolders.count_quick_end(folder) then
-					-- An override folder gives way to the next folder, and Boss Near's own to Boss's, which play_context picks below.
-					-- Menu's own folder gives way to the situation underneath, which play_context hands over to below.
-					if SituationFolders.folder_for(context_name) ~= folder or Contexts.is_on_top(context_name) then
-						log(string.format("[playback] %s: %d tracks in a row from the %s folder ended within %ds, trying the next folder until the folders are rescanned",
-							context_name, SituationFolders.MAX_QUICK_ENDS, folder, QUICK_END_SECONDS))
-					else
-						log(string.format("[playback] %s: %d tracks in a row ended within %ds, playing the game's music until the game restarts or the folders are rescanned",
-							context_name, SituationFolders.MAX_QUICK_ENDS, QUICK_END_SECONDS))
-						hand_back("Vanilla, its songs would not play")
-						return
-					end
+			local why_gave_up = nil
+			if failed then
+				Library.leave_out(track.file_path)
+				if not Library.has_files(folder) then
+					SituationFolders.give_up(folder)
+					why_gave_up = string.format("none of the songs in the %s folder would play", folder)
 				end
-			else
+			elseif not quick then
 				SituationFolders.reset_quick_ends(folder)
+			elseif SituationFolders.count_quick_end(folder) then
+				why_gave_up = string.format("%d tracks in a row from the %s folder ended within %ds", SituationFolders.MAX_QUICK_ENDS, folder, QUICK_END_SECONDS)
+			end
+
+			if why_gave_up then
+				-- An override folder gives way to the next folder, and Boss Near's own to Boss's, which play_context picks below.
+				-- Menu's own folder gives way to the situation underneath, which play_context hands over to below.
+				if SituationFolders.folder_for(context_name) ~= folder or Contexts.is_on_top(context_name) then
+					log(string.format("[playback] %s: %s, trying the next folder until the folders are rescanned", context_name, why_gave_up))
+				else
+					log(string.format("[playback] %s: %s, playing the game's music until the game restarts or the folders are rescanned", context_name, why_gave_up))
+					hand_back("Vanilla, its songs would not play")
+					return
+				end
 			end
 
 			-- Repeat Song turned on too late for the stream to loop still repeats this song, from a new start.
@@ -1361,6 +1369,11 @@ function SituationPlayback.update(dt)
 
 	AudioClient.set_lowered_target(Lowering.update(dt, current_context))
 	AudioClient.update(dt)
+
+	-- The song counts as played from here on, also when the situation changes or a key skips it before it ends.
+	if current_folder and AudioClient.is_playing() and AudioClient.elapsed() >= QUICK_END_SECONDS then
+		SituationFolders.reset_quick_ends(current_folder)
+	end
 
 	-- The position is kept on every tick, since the song is already gone by the time playback is found to have stopped.
 	if playing_track and AudioClient.is_playing() then
