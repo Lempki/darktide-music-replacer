@@ -239,14 +239,14 @@ describe("folder_names.lua", function()
 		assert_equal(section(list(), "Bosses"), "  chaos_spawn  Chaos Spawn")
 	end)
 
-	it("lists each kind of event with its missions, then the mark of an objective every mission has, without Mortis Trials' waves", function()
+	it("lists each kind of event with its missions, or (any mission) when the game gives it to every mission, without Mortis Trials' waves", function()
 		local text = list()
 
 		assert_equal(section(text, "Event kinds"), table.concat({
 			"  escape_event   Hab Dreyko, Spillway",
 			"  hacking_event  Hab Dreyko",
-			"  kill_mission   (shared)",
-			"  twins_event    Hab Dreyko, (shared)",
+			"  kill_mission   (any mission)",
+			"  twins_event    (any mission)",
 		}, "\n"))
 	end)
 

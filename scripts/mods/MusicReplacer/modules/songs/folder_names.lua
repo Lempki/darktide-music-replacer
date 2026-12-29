@@ -34,7 +34,7 @@ local VIEWS = "scripts/ui/views/views"
 -- The game adds this group's objectives to every mission's own.
 local SHARED_OBJECTIVES = "common"
 -- What stands for that group beside an event kind, in brackets so it does not look like a mission's name.
-local SHARED_MARK = "(shared)"
+local ANY_MISSION = "(any mission)"
 -- What an objective's name starts with, before the code of its mission.
 local OBJECTIVE_PREFIX = "objective_"
 
@@ -241,7 +241,7 @@ end
 
 -- The missions by the group of objectives they use, each group with its missions' titles by their codes.
 local function missions_by_objectives()
-	local missions = { [SHARED_OBJECTIVES] = { [SHARED_OBJECTIVES] = SHARED_MARK } }
+	local missions = { [SHARED_OBJECTIVES] = { [SHARED_OBJECTIVES] = ANY_MISSION } }
 	for code, mission in pairs(require(MISSIONS)) do
 		if mission.objectives and not is_hub(mission) then
 			missions[mission.objectives] = missions[mission.objectives] or {}
@@ -298,14 +298,9 @@ local function event_groups()
 
 	local groups = {}
 	for kind, titles in pairs(titles_by_kind) do
-		-- The mark goes last, after the missions that have an objective of their own.
-		local is_shared = titles[SHARED_MARK]
-		titles[SHARED_MARK] = nil
-		local names = sorted_keys(titles)
-		if is_shared then
-			names[#names + 1] = SHARED_MARK
-		end
-		add_row(groups, "", kind, table.concat(names, ", "))
+		-- A mission with an objective of its own is one of any, so its name beside the mark would only raise questions.
+		local missions_text = titles[ANY_MISSION] and ANY_MISSION or table.concat(sorted_keys(titles), ", ")
+		add_row(groups, "", kind, missions_text)
 	end
 	return groups
 end
@@ -414,8 +409,7 @@ local function sections()
 		},
 		{
 			title = "Event kinds",
-			note = "Inside event, with the missions that have an objective of each kind.\n"
-				.. SHARED_MARK .. " means that the game gives such an objective to every mission, whether or not the mission uses it.",
+			note = "Inside event, with the missions that have an objective of each kind.",
 			groups = event_groups,
 		},
 		{
