@@ -22,6 +22,7 @@ What changes for players in each release of Music Replacer. The format follows [
 * `loudness.txt`, `removed.txt`, `settings.txt`, and `folder-names.txt` say at the top what deleting them does, and when the mod writes over your edits. Your measurements, removed songs, and settings are kept.
 * `folder-names.txt` no longer names The Orthus Offensive beside `kill_event` and `fortification_event`, nor Magistrati Oubliette TM8-707 beside `kill_event_2`, since those events are not in these missions.
 * `folder-names.txt` puts `(any mission)` in brackets beside an event kind that any mission can have, so it does not look like the name of a mission.
+* `folder-names.txt` lists the names for Mortis Trials and Expeditions under the folder they go into, the same way as the other moments.
 
 ## [1.7.0] - 2026-12-27
 

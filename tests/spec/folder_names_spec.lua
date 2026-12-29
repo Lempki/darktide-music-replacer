@@ -271,8 +271,8 @@ describe("folder_names.lua", function()
 	it("lists the names inside Mortis Trials' and Expeditions' own situations in a section for each mode", function()
 		local text = list()
 
-		assert_equal(section(text, "Mortis Trials"), "  high_intensity\n  horde_mode_wave\n  low_intensity")
-		assert_equal(section(text, "Expeditions"), "  high_combat\n  low_combat\n  med_combat")
+		assert_equal(section(text, "Mortis Trials"), "  Inside mortis_trials_wave\n    high_intensity\n    horde_mode_wave\n    low_intensity")
+		assert_equal(section(text, "Expeditions"), "  Inside expedition_combat\n    high_combat\n    low_combat\n    med_combat")
 	end)
 
 	it("keeps a long list of missions on one line", function()

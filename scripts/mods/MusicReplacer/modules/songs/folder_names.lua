@@ -305,10 +305,14 @@ local function event_groups()
 	return groups
 end
 
--- Adds the names the mod knows for the moments of `situation`.
-local function add_moments(groups, heading, situation)
+local function moment_heading(situation)
+	return "Inside " .. situation
+end
+
+-- Adds the names the mod knows for the moments of `situation`, under its heading.
+local function add_moments(groups, situation)
 	for name in pairs(known.moments[situation]) do
-		add_row(groups, heading, name)
+		add_row(groups, moment_heading(situation), name)
 	end
 end
 
@@ -325,15 +329,15 @@ local function mortis_trials_groups()
 
 	local groups = {}
 	for kind in pairs(kinds) do
-		add_row(groups, "", kind)
+		add_row(groups, moment_heading(MORTIS_TRIALS_SITUATION), kind)
 	end
-	add_moments(groups, "", MORTIS_TRIALS_SITUATION)
+	add_moments(groups, MORTIS_TRIALS_SITUATION)
 	return groups
 end
 
 local function expeditions_groups()
 	local groups = {}
-	add_moments(groups, "", EXPEDITIONS_SITUATION)
+	add_moments(groups, EXPEDITIONS_SITUATION)
 	return groups
 end
 
@@ -341,7 +345,7 @@ local function moment_groups()
 	local groups = {}
 	for situation in pairs(known.moments) do
 		if situation ~= MORTIS_TRIALS_SITUATION and situation ~= EXPEDITIONS_SITUATION then
-			add_moments(groups, "Inside " .. situation, situation)
+			add_moments(groups, situation)
 		end
 	end
 	return groups
@@ -382,6 +386,7 @@ end
 -- The sections in order. Each one's `groups` gets the names that the sections before it list, as a set.
 local function sections()
 	local in_missions = "Inside any situation's folder but " .. folders_without_missions() .. "."
+	local in_headed_folder = "Inside the folder each heading names."
 	return {
 		{ title = "Game modes", note = in_missions, groups = mode_groups },
 		{ title = "Missions", note = in_missions, groups = mission_groups },
@@ -412,19 +417,9 @@ local function sections()
 			note = "Inside event, with the missions that have an objective of each kind.",
 			groups = event_groups,
 		},
-		{
-			title = "Mortis Trials",
-			note = "Inside mortis_trials_wave, which plays during a wave or an objective round, through to the final win.\n"
-				.. "Between waves, mortis_trials_break plays.",
-			groups = mortis_trials_groups,
-		},
-		{
-			title = "Expeditions",
-			note = "Inside expedition_combat, which plays during a fight.\n"
-				.. "The safe room and the extraction have folders of their own, expedition_safe_room and expedition_extraction.",
-			groups = expeditions_groups,
-		},
-		{ title = "Other moments", note = "Inside the folder each heading names.", groups = moment_groups },
+		{ title = "Mortis Trials", note = in_headed_folder, groups = mortis_trials_groups },
+		{ title = "Expeditions", note = in_headed_folder, groups = expeditions_groups },
+		{ title = "Other moments", note = in_headed_folder, groups = moment_groups },
 		{ title = "Cutscenes", note = "Inside cutscene.", groups = cutscene_groups },
 		{
 			title = "Menus",
