@@ -59,7 +59,7 @@ The row lists the names that an [override folder](override-folders.md) can have 
 |---|---|
 | Bright | It is a name of the folder that plays. |
 | Plain | It has a folder with songs. |
-| Red | It has a folder, but its songs would not play. |
+| Red | It has a folder with files, but none of them can play. [This section](troubleshooting.md#a-notice-says-skipped-1-file-or-a-song-never-plays) says why. |
 | Dimmed | It has no folder with songs. |
 
 ### Waiting

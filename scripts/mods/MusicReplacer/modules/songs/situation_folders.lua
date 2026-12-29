@@ -127,7 +127,7 @@ end
 
 -- The names the situation's override folders are looked for by, best first, for the debug overlay, or nil with none.
 -- Each says whether a folder playing now has it, another folder with songs has it, or no folder does, so a player sees what else to make.
--- A name is faulty when only folders whose songs would not play have it, so a player sees what to repair.
+-- A name is faulty when the only folders with files that have it hold none that plays, so a player sees what to repair.
 -- `current_folder` is the folder the situation plays from, or nil for one set to Vanilla or Silence, which looks for no override either.
 function SituationFolders.override_names(context_name, current_folder)
 	if not current_folder then
@@ -146,7 +146,7 @@ function SituationFolders.override_names(context_name, current_folder)
 		for name in folder_name:gmatch("[^+]+") do
 			if is_usable(folder) then
 				with_folder[name] = true
-			elseif gave_up[folder] then
+			elseif gave_up[folder] or Library.has_skipped_files(folder) then
 				with_faulty_folder[name] = true
 			end
 		end

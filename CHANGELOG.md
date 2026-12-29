@@ -16,7 +16,7 @@ What changes for players in each release of Music Replacer. The format follows [
 * Lower for Dialogue no longer lowers your songs for announcements and other lines that you cannot hear while a menu is open. The vendors' own lines still lower them.
 * Boss Near plays Boss's songs once its own would not play. Before, the game's music played.
 * With Let Songs Finish on, a situation whose songs would not play takes over at once with the game's music. Before, it waited for the song playing to end.
-* The debug overlay's Looks for row shows the name of a folder whose songs would not play in red. Before, the name showed as if the folder could play.
+* The debug overlay's Looks for row shows the name of a folder in red when none of its files can play. Before, the name showed as if the folder could play, or as if there were no folder.
 * `loudness.txt`, `removed.txt`, `settings.txt`, and `folder-names.txt` say at the top what deleting them does, and when the mod writes over your edits. Your measurements, removed songs, and settings are kept.
 * `folder-names.txt` no longer names The Orthus Offensive beside `kill_event` and `fortification_event`, nor Magistrati Oubliette TM8-707 beside `kill_event_2`, since those events are not in these missions.
 * `folder-names.txt` marks an event kind that the game gives every mission with `(shared)`, and names the missions with an event of their own of that kind too. Before, it only said `any mission`.

@@ -403,6 +403,32 @@ describe("library.lua checking a listing", function()
 		assert_deep_equal(checks, { { songs = 1, folders = 1, other_formats = 0, unopenable = 0 } })
 	end)
 
+	it("tells a folder with a skipped file, one Windows cannot open or one in another format, until the file is gone", function()
+		local engine = FakeEngine.new()
+		local Library = engine:load("modules/songs/library")
+		local disk = { hub = { "bad.mp3" }, combat = {}, ["boss/havoc"] = {}, explore = { "a.mp3" } }
+		local folders = new_audio_folders(disk, {}, {}, { ["hub/bad.mp3"] = "unsupported" })
+		folders.other_formats = { ["boss/havoc"] = { "b.ogg" } }
+		Library.init(nil, folders)
+		for _ = 1, 3 do
+			Library.update(0.016)
+		end
+
+		assert_equal(Library.has_skipped_files("hub"), true)
+		assert_equal(Library.has_skipped_files("boss/havoc"), true)
+		assert_equal(Library.has_skipped_files("boss"), false)
+		assert_equal(Library.has_skipped_files("combat"), false)
+		assert_equal(Library.has_skipped_files("explore"), false)
+		assert_equal(Library.has_skipped_files("no_such_folder"), false)
+
+		disk.hub = {}
+		folders.other_formats = {}
+		Library.request_rescan()
+		Library.update(0.016)
+		assert_equal(Library.has_skipped_files("hub"), false)
+		assert_equal(Library.has_skipped_files("boss/havoc"), false)
+	end)
+
 	it("counts and logs each audio file in a format the mod does not play, apart from the files Windows cannot open", function()
 		local engine = FakeEngine.new()
 		local Library = engine:load("modules/songs/library")

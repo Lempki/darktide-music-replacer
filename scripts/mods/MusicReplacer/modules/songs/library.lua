@@ -56,6 +56,7 @@ local override_folders = {} -- context_name -> its override folder keys, sorted.
 local reported_missing = {} -- file_path -> true once a missing file has been logged.
 local unplayable = {} -- file_path -> true once Windows could not open the file.
 local other_formats = {} -- The file paths of the last listing's audio files in a format the mod does not play.
+local has_other_formats = {} -- folder key -> true when the last listing found such a file in it.
 local stamps = {} -- file_path -> its size and write time at the last listing.
 local previous_stamps = {} -- The stamps of the listing before, so an unchanged file keeps what was measured of it.
 local listed_listeners = {}
@@ -91,6 +92,7 @@ local function list_folder(folder_key)
 
 	for _, name in ipairs(other_names or {}) do
 		other_formats[#other_formats + 1] = folder_key .. "/" .. name
+		has_other_formats[folder_key] = true
 	end
 
 	for _, name in ipairs(names or {}) do
@@ -159,6 +161,7 @@ local function scan_folders(what, quiet_if_unchanged)
 	lists = {}
 	override_folders = {}
 	other_formats = {}
+	has_other_formats = {}
 
 	for _, context_name in ipairs(CONTEXTS) do
 		lists[context_name] = list_folder(context_name)
@@ -452,6 +455,20 @@ end
 function Library.has_files(folder_key)
 	for _, file_path in ipairs(lists[folder_key] or {}) do
 		if not unplayable[file_path] then
+			return true
+		end
+	end
+	return false
+end
+
+-- True when the last listing skipped a file in the folder of `folder_key`.
+-- Windows cannot open such a file, or its format is not one the mod plays.
+function Library.has_skipped_files(folder_key)
+	if has_other_formats[folder_key] then
+		return true
+	end
+	for _, file_path in ipairs(lists[folder_key] or {}) do
+		if unplayable[file_path] then
 			return true
 		end
 	end
