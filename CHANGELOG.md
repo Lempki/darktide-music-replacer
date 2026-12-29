@@ -4,6 +4,8 @@ What changes for players in each release of Music Replacer. The format follows [
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-29
+
 ### Features
 
 * Pause / Resume continues the game's music where it stopped, the way it continues your songs, such as Hub set to Vanilla. Before, the game's music played on unheard during the pause.
@@ -273,7 +275,8 @@ What changes for players in each release of Music Replacer. The format follows [
 
 First public release.
 
-[Unreleased]: https://github.com/Lempki/darktide-music-replacer/compare/v1.7.0...HEAD
+[Unreleased]: https://github.com/Lempki/darktide-music-replacer/compare/v1.8.0...HEAD
+[1.8.0]: https://github.com/Lempki/darktide-music-replacer/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/Lempki/darktide-music-replacer/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/Lempki/darktide-music-replacer/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/Lempki/darktide-music-replacer/compare/v1.4.0...v1.5.0
