@@ -12,6 +12,8 @@ What Music Replacer does behind the scenes, in plain words. You need none of thi
 
 ## From the game to your song
 
+![How Music Replacer works: the game says what is happening, the mod names the situation and plays the next song from that situation's folder, and the new song crossfades in while the game's music stays silent. Each situation can be set to Custom, Vanilla, Silence, or Skip.](images/how-it-works.png)
+
 1. **The game reports what is happening.** It tells its sound engine, Wwise, about a loading screen, a horde, an event, and more. The mod reads the same reports.
 2. **The mod looks around for the rest.** For Combat, it counts the enemies near you that are after your team. For Boss Near and Boss, it follows the bosses themselves.
 3. **It names the situation.** When several go on at once, the [most urgent](situations.md#which-situation-is-more-urgent) one wins. The mod waits about half a second first, and longer around loading screens, so a moment that flickers does not restart the music. [When the music switches](situations.md#when-the-music-switches) has the details.

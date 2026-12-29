@@ -10,14 +10,13 @@
 
 <p align="center">
   <a href="https://www.nexusmods.com/warhammer40kdarktide/mods/1464"><b>Download on Nexus Mods</b></a> ·
-  <a href="#quickstart">Quickstart</a> ·
+  <a href="docs/how-it-works.md">How it works</a> ·
+  <a href="docs/common-setups.md">Common setups</a> ·
   <a href="docs/settings.md">Settings</a> ·
   <a href="docs/troubleshooting.md">Troubleshooting</a>
 </p>
 
 Music Replacer is a mod for Warhammer 40,000: Darktide that plays your own music in place of the game's, chosen by what is happening, whether you are browsing a menu, walking around the hub, or fighting a boss. You put audio files into folders, one folder per situation, and the mod picks the right one as you play. Wherever you add no songs, the game's music plays as usual.
-
-![How Music Replacer works: the game says what is happening, the mod names the situation and plays the next song from that situation's folder, and the new song crossfades in while the game's music stays silent. Each situation can be set to Custom, Vanilla, Silence, or Skip.](docs/images/how-it-works.png)
 
 ## Requirements
 
