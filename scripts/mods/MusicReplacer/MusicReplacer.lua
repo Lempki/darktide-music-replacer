@@ -9,6 +9,7 @@ local Library = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/
 local Playlist = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/songs/playlist")
 local SituationFolders = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/songs/situation_folders")
 local FolderNames = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/songs/folder_names")
+local FolderMaker = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/songs/folder_maker")
 local RemovedSongs = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/songs/removed_songs")
 local SettingsFile = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/songs/settings_file")
 local SettingsSync = mod:io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/songs/settings_sync")
@@ -176,6 +177,15 @@ SituationPlayback.init(mod, {
 	on_screen_message = OnScreenMessage,
 	removed_songs = RemovedSongs,
 })
+FolderMaker.init(mod, {
+	log = log,
+	notify_control = notify_control,
+	context = Context,
+	library = Library,
+	situation_folders = SituationFolders,
+	situation_playback = SituationPlayback,
+	on_screen_message = OnScreenMessage,
+})
 
 -- DMF finds each key's function on the mod by its name in MusicReplacer_data.lua.
 mod.next_song = SituationPlayback.next_song
@@ -183,6 +193,7 @@ mod.restart_song = SituationPlayback.restart_song
 mod.previous_song = SituationPlayback.previous_song
 mod.pause_song = SituationPlayback.pause_song
 mod.remove_song = SituationPlayback.remove_song
+mod.make_override_folder = FolderMaker.make_folder
 
 Context.on_state_change(Suppression.on_state_change)
 Context.on_state_change(ResumePoints.on_state_change)
@@ -462,6 +473,7 @@ mod.update = function(dt)
 	end
 
 	SituationPlayback.update(dt)
+	FolderMaker.update(dt)
 	DebugOverlay.update()
 	OnScreenMessage.update()
 	SituationPlayback.update_pending_change(dt)

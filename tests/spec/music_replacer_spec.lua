@@ -1594,6 +1594,25 @@ describe("MusicReplacer.lua the Menu situation", function()
 		assert_equal(harness.overlay.options.snapshot().folder, "menu/crafting_view")
 	end)
 
+	it("makes a vendor's folder with Make Override Folder while the hub's song plays on", function()
+		local harness = in_hub({ hub = TWO_HUB_SONGS.hub })
+		local hub_song = harness:playing()
+		open_views({ { "crafting_view", "vendor_menu" } })
+		harness:state("options", "vendor_menu")
+		harness:settle()
+
+		harness.mod.make_override_folder()
+
+		assert_deep_equal(harness.library.files["menu/crafting_view"], {})
+		assert_equal(harness:playing(), hub_song)
+
+		harness.mod.make_override_folder()
+		harness.mod.make_override_folder()
+
+		assert_equal(harness.library.files["menu/crafting_view"], nil)
+		assert_deep_equal(harness.library.files["menu/hub"], {})
+	end)
+
 	it("keeps the hub's song lowered until a vendor's own songs take over from it", function()
 		local harness = in_hub({ hub = TWO_HUB_SONGS.hub, ["menu/crafting_view"] = { { name = "hadron.mp3", duration = 240 } } },
 			{ settings = { lowered_volume = 40 } })
@@ -3106,6 +3125,20 @@ describe("MusicReplacer.lua override folders", function()
 		harness:settle()
 
 		assert_equal(harness:playing(), "boss/chaos_spawn/spawn.mp3")
+	end)
+
+	it("makes the boss's folder inside Boss's with Make Override Folder while Boss Near plays its songs", function()
+		local harness = in_cooling({ boss = { { name = "b.mp3", duration = 300 } } })
+		harness:bosses({ { unit = "spawn", breed = "chaos_spawn", distance = 60 } })
+		harness:settle()
+
+		harness.mod.make_override_folder()
+		assert_deep_equal(harness.library.files["boss/chaos_spawn"], {})
+
+		harness:wait(harness.on_screen_message.seconds_shown() + 1)
+		harness.mod.make_override_folder()
+		assert_deep_equal(harness.library.files["boss/chaos_spawn"], {})
+		assert_equal(harness.library.files["boss/lm_cooling"], nil)
 	end)
 
 	it("plays Boss's songs for Boss Near once its own would not play", function()

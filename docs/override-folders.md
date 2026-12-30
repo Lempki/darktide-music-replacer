@@ -34,13 +34,15 @@ Other moments work the same way:
 Good to know when you make one:
 
 * A folder covers only the situation it sits in. For a whole mission, make one in each folder you want, such as `explore\spillway\` and `combat\spillway\`.
-* The mod does not create these folders, so make the ones you want.
+* The mod does not create these folders by itself, so make the ones you want, or press [Make Override Folder](settings.md#make-override-folder) in the moment a folder is for.
 * Upper and lower case make no difference in their names.
 * Folders inside an override folder are not read.
 
 ## Folder names
 
 A folder is named after what the game reports, so use the names on this page.
+
+The key [Make Override Folder](settings.md#make-override-folder) makes a folder with the right name for the moment you are in.
 
 `folder-names.txt` in your `audio` folder lists the names too, by the folder they go into. Beside most of them is the in-game name in your game's language, or a few words in English where the game shows no name. The mod reads them from the game at every launch, so the file also has the missions, circumstances, live events, and bosses that a game update adds.
 

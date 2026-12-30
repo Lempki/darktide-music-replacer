@@ -6,11 +6,13 @@ What changes for players in each release of Music Replacer. The format follows [
 
 ### Features
 
+* Make Override Folder, a new key under Your Songs, makes the override folder for the moment you are in, such as `boss\chaos_spawn\` while a Chaos Spawn is the boss. Press it again while its message shows to get the next name that fits, such as `boss\havoc\`. The key is unbound by default.
 * `folder-names.txt` lists the names by the folder they go into, so everything a folder such as `event` can hold stands together. The names that work in every folder of a mission come after those.
 * `folder-names.txt` says what the menus, cutscenes, and other moments stand for, such as The Mission Terminal beside `mission_board_view`.
 
 ### Fixes
 
+* An empty folder that you make while the game runs no longer brings up the message that says how many songs the mod found.
 * `folder-names.txt` no longer lists the `hub_location_intro_` cutscenes, since a folder named after one of them never plays.
 * Even Out Loudness no longer measures every song again after you share your `audio` folder as a ZIP file. The measurements in `loudness.txt` now count on the other player's PC too.
 * `diagnostic.log` no longer says that the song playing now changes its effects or speed while no song plays, such as during a pause.

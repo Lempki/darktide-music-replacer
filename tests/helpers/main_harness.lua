@@ -40,6 +40,19 @@ local function new_library(files)
 	end
 
 	function library.remove_file(file_path) library.removed_files[#library.removed_files + 1] = file_path end
+	-- Making a folder adds it to the files with none in it, so override_folder_names finds it as the real listing does.
+	function library.make_folder(folder_key)
+		if library.files[folder_key] then
+			return "exists"
+		end
+		library.files[folder_key] = {}
+		return "made"
+	end
+	function library.remove_empty_folder(folder_key)
+		if #(library.files[folder_key] or {}) == 0 then
+			library.files[folder_key] = nil
+		end
+	end
 	function library.request_listing() library.rescan_requested = true end
 	function library.shutdown() end
 	function library.on_listed(listener) library.listed_listeners[#library.listed_listeners + 1] = listener end

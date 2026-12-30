@@ -70,13 +70,15 @@ function SituationFolders.borrows(context_name)
 	return not gave_up[context_name] or has_usable_folder(context_name, fallback)
 end
 
+-- The folder that holds `context_name`'s override folders now, which is its fallback's while it borrows those.
+function SituationFolders.main_folder(context_name)
+	return SituationFolders.borrows(context_name) and Contexts.fallback(context_name) or context_name
+end
+
 -- The folders `context_name` can play from, in order: its override folders that have songs, then its own.
 -- A context that borrows its fallback's folders plays those, looked up by its own override names.
 function SituationFolders.folders_for(context_name)
-	if SituationFolders.borrows(context_name) then
-		return folders_under(context_name, Contexts.fallback(context_name))
-	end
-	return folders_under(context_name, context_name)
+	return folders_under(context_name, SituationFolders.main_folder(context_name))
 end
 
 -- The folder `context_name` would play from now, the first of its folders.
@@ -131,6 +133,20 @@ function SituationFolders.retry_all()
 	emptied = {}
 end
 
+-- The names an override folder of `context_name` can have right now, in lowercase, best first and each once.
+function SituationFolders.names_now(context_name)
+	local names = {}
+	local seen = {}
+	for _, key in ipairs(Context.override_keys(mod, context_name)) do
+		local name = key:lower()
+		if not seen[name] then
+			seen[name] = true
+			names[#names + 1] = name
+		end
+	end
+	return names
+end
+
 -- The names the situation's override folders are looked for by, best first, for the debug overlay, or nil with none.
 -- Each says whether a folder playing now has it, another folder with songs has it, or no folder does, so a player sees what else to make.
 -- A name is faulty when the only folders with files that have it hold none that plays, so a player sees what to repair.
@@ -159,21 +175,16 @@ function SituationFolders.override_names(context_name, current_folder)
 	end
 
 	local names = {}
-	local seen = {}
-	for _, key in ipairs(Context.override_keys(mod, context_name)) do
-		local name = key:lower()
-		if not seen[name] then
-			seen[name] = true
-			local state = "none"
-			if playing[name] then
-				state = "playing"
-			elseif with_folder[name] then
-				state = "folder"
-			elseif with_faulty_folder[name] then
-				state = "faulty"
-			end
-			names[#names + 1] = { name = name, state = state }
+	for _, name in ipairs(SituationFolders.names_now(context_name)) do
+		local state = "none"
+		if playing[name] then
+			state = "playing"
+		elseif with_folder[name] then
+			state = "folder"
+		elseif with_faulty_folder[name] then
+			state = "faulty"
 		end
+		names[#names + 1] = { name = name, state = state }
 	end
 	return #names > 0 and names or nil
 end

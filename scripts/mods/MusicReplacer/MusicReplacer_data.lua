@@ -424,6 +424,15 @@ return {
 						function_name = "rescan_audio",
 					},
 					{
+						setting_id = "make_override_folder_keybind",
+						type = "keybind",
+						tooltip = "make_override_folder_keybind_tooltip",
+						default_value = {},
+						keybind_trigger = "pressed",
+						keybind_type = "function_call",
+						function_name = "make_override_folder",
+					},
+					{
 						setting_id = "restore_removed_songs",
 						type = "button",
 						tooltip = "restore_removed_songs_tooltip",

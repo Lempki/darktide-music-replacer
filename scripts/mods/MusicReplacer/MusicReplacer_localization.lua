@@ -58,6 +58,16 @@ local strings = {
 			"This button is for drives where Windows cannot report changes, such as some network drives, " ..
 			"for retrying a song that would not play, and for bringing back a situation's folder that went missing.",
 	},
+	make_override_folder_keybind = {
+		en = "Make Override Folder",
+	},
+	make_override_folder_keybind_tooltip = {
+		en = "A key that makes the override folder for what is happening right now, " ..
+			"such as " .. highlight("boss\\chaos_spawn") .. " while a Chaos Spawn is the boss. " ..
+			"The songs you put into it play in that moment instead of the situation's own.\n\n" ..
+			"While a menu is open, the key makes that menu's folder.\n\n" ..
+			"When several names fit, press the key again while its message shows to get the next one instead.",
+	},
 	restore_removed_songs = {
 		en = "Restore All Removed Songs",
 	},
@@ -475,7 +485,8 @@ local strings = {
 	},
 	key_press_messages_tooltip = {
 		en = "Shows a message in " .. highlight("Message Color") .. " when you press a Playback Controls key, " ..
-			"or a Restore or " .. highlight("Reset Profile") .. " button, such as the song that plays next.\n\n" ..
+			highlight("Make Override Folder") .. ", or a Restore or " .. highlight("Reset Profile") .. " button, " ..
+			"such as the song that plays next.\n\n" ..
 			highlight("Off") .. " shows none for them, and the keys still work.",
 	},
 	song_change_messages = {
@@ -739,6 +750,31 @@ local strings = {
 	-- The first %s is how many songs, and the second the situation's name.
 	control_restored_songs_in = {
 		en = "Restored %s songs in %s",
+	},
+	-- Shown for the Make Override Folder key. The %s is the folder, such as "boss\chaos_spawn", or folder_of_several with it.
+	control_folder_made = {
+		en = "Made folder: %s",
+	},
+	control_folder_exists = {
+		en = "Folder already there: %s",
+	},
+	control_folder_failed = {
+		en = "Could not make folder: %s",
+	},
+	-- The first %s is the folder, and the others say which one of how many names it is, such as 1 of 3.
+	folder_of_several = {
+		en = "%s (%s of %s)",
+	},
+	-- The %s is the situation's name, such as "Hub".
+	control_folder_no_name = {
+		en = "No override folder fits %s right now",
+	},
+	-- The first %s is the situation's name, and the second what it is set to, "Vanilla" or "Silence".
+	control_folder_not_custom = {
+		en = "%s is set to %s, so no folder was made",
+	},
+	control_folder_no_situation = {
+		en = "No situation is playing, so no folder was made",
 	},
 	control_profile_reset = {
 		en = "Reset %s",

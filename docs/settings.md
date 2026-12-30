@@ -2,7 +2,7 @@
 
 Every setting of Music Replacer, with its default. The settings are in the in-game mod options under Music Replacer, in twelve groups, and this page follows their order.
 
-* [Your Songs](#your-songs) lists your folders again, and brings back songs you removed.
+* [Your Songs](#your-songs) lists your folders again, makes a folder for the moment you are in, and brings back songs you removed.
 * [Playback](#playback) sets the order of your songs, and how one follows another.
 * [Playback Controls](#playback-controls) are keys for the next song, pause, volume, and more.
 * [Volume](#volume) sets how loud your songs and the game's music play, and what lowers your songs.
@@ -17,7 +17,7 @@ Every setting of Music Replacer, with its default. The settings are in the in-ga
 
 A change in Playback, Volume, Effects, or Music per Situation applies to the song playing now at once. Only [Shuffle](#shuffle) waits for the next song.
 
-Every setting is also kept in `settings.txt` in the `audio` folder, so a copy of the folder brings them along. Only Playback Controls, Debug, and the two pickers that choose what the menu shows, Profile and Situation, are left out. [Files the mod writes](troubleshooting.md#files-the-mod-writes) explains that file.
+Every setting is also kept in `settings.txt` in the `audio` folder, so a copy of the folder brings them along. Only the keys, Debug, and the two pickers that choose what the menu shows, Profile and Situation, are left out. [Files the mod writes](troubleshooting.md#files-the-mod-writes) explains that file.
 
 ## Your Songs
 
@@ -25,6 +25,10 @@ Every setting is also kept in `settings.txt` in the `audio` folder, so a copy of
 |---|---|
 | [Rescan Audio Folders](#rescan-audio-folders) | Lists the audio folders again, and checks again whether every song plays. |
 | [Restore All Removed Songs](#restore-all-removed-songs) | Puts every song you removed back into its folder's rotation. |
+
+| Key | What it does |
+|---|---|
+| [Make Override Folder](#make-override-folder) | Makes the override folder for what is happening right now. Unbound by default. |
 
 ### Rescan Audio Folders
 
@@ -40,6 +44,29 @@ Press the button in these cases:
 * You deleted the whole `audio` folder and made it again. The mod then notices changed files again.
 
 The button first applies `settings.txt` to the mod options. Then it lists the audio folders again at once, and checks again whether every song plays. Even Out Loudness keeps what it has measured, and tries the songs it could not measure again.
+
+### Make Override Folder
+
+The key makes the [override folder](override-folders.md) for the moment you are in, so you need not look up its name. Pressed while a Chaos Spawn is the boss, it makes `boss\chaos_spawn\`. The music plays on until you put songs into the folder.
+
+Often several names fit the moment. Press the key again while its message shows to get the next one instead. For example, in a Havoc run on Spillway with a Chaos Spawn as the boss:
+
+| Press | Message |
+|---|---|
+| First | `Made folder: boss\chaos_spawn (1 of 3)` |
+| Second | `Made folder: boss\spillway (2 of 3)` |
+| Third | `Made folder: boss\havoc (3 of 3)` |
+
+The names come in the order of the debug overlay's [Looks for](debug-overlay.md#looks-for) row, and start over after the last one. Moving on to the next name removes the folder that the key just made, unless something is in it.
+
+Good to know about the key:
+
+* While a menu is open, the key makes that menu's folder, such as `menu\crafting_view\` at the Shrine of the Omnissiah. It does so in a mission and in the Meat Grinder too. To make the folder of a boss, close the menu first.
+* When several situations go on at once, the folder is for the one that plays. A boss fight during an event plays Event, so the key makes a folder in `event`.
+* While Boss Near plays Boss's songs, the folder goes into `boss`.
+* In a situation set to Vanilla or Silence, or with no name that fits, such as most of the time in the Mourningstar, the key makes no folder, and the message says why.
+* For a folder with [joined names](override-folders.md#combining-names), such as `chaos_spawn+havoc`, rename one that the key made.
+* The message shows with [For Key Presses](#on-screen-messages) on. With it off, a second press counts for as long as the message would show.
 
 ### Restore All Removed Songs
 
@@ -644,7 +671,7 @@ A message is one line of text on a backdrop in a corner of the screen. The messa
 
 | Setting | Default | Range | What it does |
 |---|---|---|---|
-| For Key Presses | On | | Shows a message for each press of a Playback Controls key, such as `Next song: song.mp3`. |
+| For Key Presses | On | | Shows a message for each press of a Playback Controls key or Make Override Folder, such as `Next song: song.mp3`. |
 | [For Song Changes](#for-song-changes) | On | | Shows `Now playing:` and the song's name when one of your songs starts by itself. |
 | [For Notices](#for-notices) | On | | Shows a message when there is something you need to know. |
 | For Errors | On | | Shows a message when something goes wrong, such as Windows audio playback failing to start. |
@@ -657,7 +684,7 @@ Good to know about the messages:
 * For Key Presses also shows a message for each press of a Restore or Reset Profile button. With it off, the keys still work.
 * Every message shown is also written to `diagnostic.log`. Notices and errors are written there even while For Notices or For Errors is off.
 * A Message Fade Out of 0 hides a message at once.
-* Message Duration and Message Fade Out also set how long a second press of [Remove from Rotation](#remove-from-rotation) counts.
+* Message Duration and Message Fade Out also set how long a second press of [Remove from Rotation](#remove-from-rotation) or [Make Override Folder](#make-override-folder) counts.
 
 ### For Song Changes
 

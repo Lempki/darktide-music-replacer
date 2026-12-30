@@ -808,6 +808,11 @@ function SituationPlayback.current_context()
 	return current_context
 end
 
+-- What a situation plays, from its setting: "custom", "game", or "silence".
+function SituationPlayback.source_of(context_name)
+	return source_of(context_name)
+end
+
 -- ###########################################################################
 -- Playback Controls
 -- ###########################################################################

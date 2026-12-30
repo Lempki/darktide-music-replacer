@@ -346,6 +346,7 @@ darktide-music-replacer/
 │       │   ├── playlist.lua             # Picks each folder's next song, and keeps the songs Previous Song and Next Song move between.
 │       │   ├── override_folders.lua     # Ranks a situation's override folders, combined ones included, by the conditions that hold now.
 │       │   ├── situation_folders.lua    # Decides which folders a situation can play from, and leaves out those whose songs would not play.
+│       │   ├── folder_maker.lua         # Makes the override folder for the moment, for the Make Override Folder key.
 │       │   ├── folder_names.lua         # Lists every name an override folder can have in folder-names.txt, from the game's own files.
 │       │   ├── folder_words.lua         # The words beside the names in folder-names.txt that the game shows no text for.
 │       │   ├── removed_songs.lua        # Keeps the songs removed from rotation in removed.txt, which the library leaves out.
@@ -366,7 +367,7 @@ darktide-music-replacer/
 │       │   └── effect_profiles.lua      # The effect profiles, and each one's default settings, which Reset Profile goes back to.
 │       ├── windows/
 │       │   ├── native_ffi.lua           # Shared ffi plumbing for Windows APIs: GUIDs, COM calls and setup, UTF-16 strings, heap memory, files.
-│       │   ├── audio_folders.lua        # Lists, checks, and creates the audio folders through Windows, and measures durations.
+│       │   ├── audio_folders.lua        # Lists, checks, creates, and removes the audio folders through Windows, and measures durations.
 │       │   ├── song_file.lua            # Reads a FLAC or AAC song into memory without its cover image, for files Windows refuses, and a FLAC song's length.
 │       │   ├── media_decoder.lua        # Decodes audio files to PCM with Windows Media Foundation.
 │       │   └── xaudio.lua               # Plays PCM through XAudio2 voices with live volume control, and through one effects voice per profile and setup.

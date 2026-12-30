@@ -434,6 +434,7 @@ local borrows_folders = function() return false end
 local has_songs = function() return false end
 
 local under_menu = nil -- The situation Menu plays over while it has taken over, or nil.
+local without_menu = nil -- The situation that resolved last with no regard to an open menu, or nil, also while Menu has not taken over.
 local under_menu_listeners = {}
 local intensity_listeners = {}
 local named_menu_views = "" -- The views that named the open menu at the last update, joined into one text.
@@ -860,6 +861,7 @@ local function recompute(mod)
 	-- It is set before Menu decides, since Menu's override folders that name it decide whether Menu has songs.
 	local previous_under_menu = under_menu
 	under_menu = new_context
+	without_menu = new_context
 	if menu_takes_over(mod) then
 		new_context = "menu"
 	else
@@ -1362,8 +1364,11 @@ function Context.override_keys(mod, context_name)
 				keys[#keys + 1] = view_name
 			end
 			keys[#keys + 1] = menu_state
+			-- An open menu can have a folder for the situation underneath before Menu has any songs to take over with.
+			keys[#keys + 1] = without_menu
+		else
+			keys[#keys + 1] = under_menu
 		end
-		keys[#keys + 1] = under_menu
 		return keys
 	end
 

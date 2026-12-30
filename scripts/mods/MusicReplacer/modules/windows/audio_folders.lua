@@ -1,4 +1,5 @@
--- Lists, checks, creates, and watches the audio folders through Windows' own file functions, and measures durations with Media Foundation.
+-- Lists, checks, creates, removes, and watches the audio folders through Windows' own file functions.
+-- It measures durations with Media Foundation.
 -- It also compares two files byte for byte.
 -- Names go through the wide-character functions, so files named in any script work.
 -- Media Foundation's durations are seconds off for `.aac` files and for MP3 files with a variable bit rate and no length in the file.
@@ -138,8 +139,21 @@ function AudioFolders.exists(path)
 end
 
 -- Creates `folder` if it is missing. Its parent must exist.
+-- Returns "made", "exists" when the folder was there already, or "failed".
 function AudioFolders.create(folder)
-	NativeFfi.kernel32().MusicReplacer_CreateDirectoryW(NativeFfi.wide(folder), nil)
+	local kernel32 = NativeFfi.kernel32()
+	local wide_folder = NativeFfi.wide(folder)
+	if kernel32.MusicReplacer_CreateDirectoryW(wide_folder, nil) ~= 0 then
+		return "made"
+	end
+
+	local attributes = kernel32.MusicReplacer_GetFileAttributesW(wide_folder)
+	return attributes ~= INVALID_FILE_ATTRIBUTES and is_directory(attributes) and "exists" or "failed"
+end
+
+-- Removes `folder` when nothing is in it. Windows refuses to remove any other folder this way.
+function AudioFolders.remove_empty(folder)
+	NativeFfi.kernel32().MusicReplacer_RemoveDirectoryW(NativeFfi.wide(folder))
 end
 
 local Watcher = {}

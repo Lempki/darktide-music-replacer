@@ -58,6 +58,7 @@ int32_t MusicReplacer_FindNextFileW(void *find, MusicReplacer_WIN32_FIND_DATAW *
 int32_t MusicReplacer_FindClose(void *find) __asm__("FindClose");
 uint32_t MusicReplacer_GetFileAttributesW(const uint16_t *path) __asm__("GetFileAttributesW");
 int32_t MusicReplacer_CreateDirectoryW(const uint16_t *path, void *security) __asm__("CreateDirectoryW");
+int32_t MusicReplacer_RemoveDirectoryW(const uint16_t *path) __asm__("RemoveDirectoryW");
 int32_t MusicReplacer_CreateDirectoryA(const char *path, void *security) __asm__("CreateDirectoryA");
 void *MusicReplacer_FindFirstChangeNotificationW(const uint16_t *path, int32_t watch_subtree, uint32_t filter) __asm__("FindFirstChangeNotificationW");
 int32_t MusicReplacer_FindNextChangeNotification(void *handle) __asm__("FindNextChangeNotification");

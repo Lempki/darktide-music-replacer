@@ -63,7 +63,7 @@ local previous_stamps = {} -- The stamps of the listing before, for what has cha
 local listed_listeners = {}
 local checked_listeners = {}
 local checking = false -- True from a listing until every file it listed has been measured.
--- Every folder key, file path, and stamp of the last listing as one text, to tell whether a listing changed anything.
+-- Every file path and stamp of the last listing as one text, to tell whether a listing changed anything.
 local listed_songs = nil
 local changed_on_disk = false -- True when the listing about to run was started by a change Windows reported.
 local restore_requested = false -- True when the listing about to run was asked for because removed songs came back.
@@ -139,11 +139,11 @@ local function describe_counts()
 	return table.concat(parts, " ")
 end
 
--- The listing as one text: every folder key with its file paths and stamps, and the files in other formats.
+-- The listing as one text: every file path, which starts with its folder key, with its stamp, and the files in other formats.
+-- An empty folder is not in it, so making one is no change to the songs.
 local function describe_songs()
 	local parts = {}
 	for _, key in ipairs(each_folder_key()) do
-		parts[#parts + 1] = key
 		for _, file_path in ipairs(lists[key]) do
 			parts[#parts + 1] = file_path .. "|" .. stamps[file_path]
 		end
@@ -372,6 +372,25 @@ function Library.request_rescan()
 		start_watching()
 		rescan_requested = true
 		full_rescan_requested = true
+	end
+end
+
+-- Makes the override folder of `folder_key`, such as "boss/chaos_spawn", and its situation's folder if that is missing.
+-- Returns "made", "exists" when the folder was there already, or "failed".
+function Library.make_folder(folder_key)
+	if not AudioFolders then
+		return "failed"
+	end
+
+	AudioFolders.create(AUDIO_ROOT)
+	AudioFolders.create(AUDIO_ROOT .. "/" .. folder_key:match("^[^/]+"))
+	return AudioFolders.create(AUDIO_ROOT .. "/" .. folder_key)
+end
+
+-- Removes the folder of `folder_key` when nothing is in it.
+function Library.remove_empty_folder(folder_key)
+	if AudioFolders then
+		AudioFolders.remove_empty(AUDIO_ROOT .. "/" .. folder_key)
 	end
 end
 

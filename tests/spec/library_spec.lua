@@ -44,7 +44,11 @@ local function new_audio_folders(disk, lengths, missing, broken)
 	function folders.exists(path)
 		return not folders.missing[path:sub(#ROOT + 2)]
 	end
-	function folders.create(folder) folders.created[#folders.created + 1] = folder end
+	function folders.create(folder)
+		folders.created[#folders.created + 1] = folder
+		return "made"
+	end
+	function folders.remove_empty(folder) folders.removed = folder end
 	function folders.watch(folder)
 		if folders.watch_error then
 			return nil, folders.watch_error
@@ -730,6 +734,42 @@ describe("library.lua songs removed from rotation", function()
 	end)
 
 	-- Removing a song writes removed.txt in the audio folder, which the watcher reports as a change.
+	it("makes an override folder along with the folders above it, and takes an empty one back", function()
+		local Library, folders = listed_library({})
+		folders.created = {}
+
+		assert_equal(Library.make_folder("boss/chaos_spawn"), "made")
+		assert_deep_equal(folders.created, { ROOT, ROOT .. "/boss", ROOT .. "/boss/chaos_spawn" })
+
+		Library.remove_empty_folder("boss/chaos_spawn")
+		assert_equal(folders.removed, ROOT .. "/boss/chaos_spawn")
+	end)
+
+	it("makes no override folder without a way to reach the disk", function()
+		local Library = FakeEngine.new():load("modules/songs/library")
+
+		assert_equal(Library.make_folder("boss/chaos_spawn"), "failed")
+		Library.remove_empty_folder("boss/chaos_spawn")
+	end)
+
+	it("stays quiet when an empty folder is made, yet knows its name", function()
+		local disk = { boss = {} }
+		local Library, folders, lines = listed_library(disk)
+		Library.update(0.016)
+		local listings = 0
+		Library.on_listed(function() listings = listings + 1 end)
+		local lines_before = #lines
+
+		disk["boss/chaos_spawn"] = {}
+		folders.changes = true
+		Library.update(0.016)
+
+		assert_equal(Library.update(3), false)
+		assert_equal(listings, 0)
+		assert_equal(#lines, lines_before)
+		assert_deep_equal(Library.override_folder_names("boss"), { "chaos_spawn" })
+	end)
+
 	it("stays quiet when the watcher lists the folders again after a song was removed", function()
 		local disk = { hub = { "a.mp3", "b.mp3" } }
 		local removed = {}

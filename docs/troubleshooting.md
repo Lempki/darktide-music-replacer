@@ -225,7 +225,7 @@ Good to know about these files:
 
 The file holds one setting per line as `setting_id = value`, such as `shuffle = false`. These mod options are not in it:
 
-* Everything in Playback Controls and Debug.
+* Everything in Playback Controls and Debug, and the key Make Override Folder.
 * Profile in Effects and Situation in Music per Situation, which only choose what the menu shows.
 
 A setting you change in game is written to the file. Deleting the file resets nothing, since the mod options keep your settings. To change one by hand, edit the file, and press Rescan Audio Folders or restart the game, since that is when the mod applies the file to the mod options.
