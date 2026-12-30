@@ -4520,6 +4520,26 @@ describe("MusicReplacer.lua effects", function()
 		assert_equal(harness:logged("[playback] hub: the song playing now plays with no effects"), true)
 	end)
 
+	it("logs no change of effects during a pause, and resumes the song with the effects of the intensity it has then", function()
+		local harness = in_horde({ horde_effects_high = "profile_1", horde_effects_low = "profile_2" })
+
+		harness.mod.pause_song()
+		harness:state("music_combat", "horde_low")
+		harness:wait(5.1)
+		assert_equal(harness:logged("the song playing now plays with"), false)
+
+		harness.mod.pause_song()
+		assert_equal(harness:playing(), "horde/h.mp3")
+		assert_equal(harness:last_play().opts.effects, "2/echo+reverb")
+	end)
+
+	it("logs no change of effects while a situation is silent", function()
+		local harness = in_hub(nil, { settings = { source_hub = "silence" } })
+
+		harness:set_setting("effects_hub", "profile_2")
+		assert_equal(harness:logged("the song playing now plays with"), false)
+	end)
+
 	it("starts each numbered profile with a sound of its own: a hall, a cave with an echo, and a faster speed", function()
 		local harness = in_hub()
 

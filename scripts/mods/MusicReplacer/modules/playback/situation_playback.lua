@@ -111,8 +111,9 @@ end
 
 -- Plays the song playing now with the effects and speed its situation plays with now, and logs them.
 -- With `seconds`, the song crossfades into the effects and glides to the speed over that long, and otherwise it changes at once.
+-- With no song playing, as during a pause, there is nothing to change, since the next song starts with the effects it needs then.
 local function follow_effects(seconds)
-	if not enabled or not current_context then
+	if not enabled or not current_context or not AudioClient.is_playing() then
 		return
 	end
 
