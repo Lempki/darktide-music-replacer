@@ -1,6 +1,8 @@
 -- Keeps the settings of the songs in settings.txt in the audio folder, beside loudness.txt and removed.txt, so a copied folder has them.
 -- The file holds one setting per line as `setting_id = value`, in the order of the mod options, so a player can edit it by hand.
--- It holds every setting except the keys and Debug, which are the player's own, and the pickers that only choose what the menu shows.
+-- It holds every setting except the keys, Key Fade Length, and Debug, which are the player's own.
+-- The pickers that only choose what the menu shows are not in it either.
+-- docs/troubleshooting.md lists each setting it leaves out.
 -- A line the mod does not know, or a value outside its setting's range or options, is left out and logged, and its setting keeps its value.
 
 local SettingsFile = {}

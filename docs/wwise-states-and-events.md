@@ -496,14 +496,14 @@ The mod reads the bosses in the level 4 times a second. The log gives each boss 
 | `[voice] another player speaks, 4.2s after the last speech` | Another player started speaking in the game's voice chat, with how long the pause before it was. |
 | `[voice] no other player speaks now, after 3.1s of speech` | The other players stopped speaking, with how long they spoke. |
 | `[spectate] spectating started, watching a teammate` | You started spectating, with whom the camera shows. |
-| `[spectate] now watching a bot` | The camera switched to another player while you spectate. |
+| `[spectate] now watching another teammate` | The camera switched to another player while you spectate. |
 | `[spectate] spectating ended, after 25.0s` | You stopped spectating, with how long you spectated. |
 
 * In a `[dialogue]` line, `heard` or `out of earshot` says whether you can hear it, and `lowers the music` or `leaves the music` whether Lower for Dialogue lowers the music for it.
 * A cutscene video's lines have no category and no voice route, so both show as `nil`.
 * After a pause, a line of dialogue that lowers the music also says how long ago the last such line was.
 * The `[voice]` lines leave out your own voice and players you have muted.
-* The `[spectate]` lines name whom the camera shows as `you`, `a teammate`, or `a bot`.
+* The `[spectate]` lines call the character that the camera shows `you` or `a teammate`. When it switches from one teammate to the next, the line says `another teammate`. The game never switches the camera to a bot.
 * A `could not read` line, such as `[voice] could not read the voice chat`, gives the error when the mod cannot read the game. It shows once for each error, with Detailed Logging off too.
 
 You spectate from the moment the camera leaves your body after you die until you control your character again, or the level ends. That covers waiting to be rescued too.

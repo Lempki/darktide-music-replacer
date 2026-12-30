@@ -6,7 +6,7 @@ What changes for players in each release of Music Replacer. The format follows [
 
 ### Features
 
-* Make Override Folder, a new key under Your Songs, makes the override folder for the moment you are in, such as `boss\chaos_spawn\` while a Chaos Spawn is the boss. Press it again while its message shows to get the next name that fits, such as `boss\havoc\`. The key is unbound by default.
+* Make Override Folder, a new key under Your Songs, makes the override folder for the moment you are in, such as `boss\chaos_spawn\` while a Chaos Spawn is the boss. Press it again while its message shows to get the next name that fits, such as `boss\cm_habs\` in Hab Dreyko. The key is unbound by default.
 * `folder-names.txt` lists the names by the folder they go into, so everything a folder such as `event` can hold stands together. The names that work in every folder of a mission come after those.
 * `folder-names.txt` says what the menus, cutscenes, and other moments stand for, such as The Mission Terminal beside `mission_board_view`.
 

@@ -176,7 +176,7 @@ The Meat Grinder runs no events, waves, or score screens, and belongs to no game
 
 ## Missions
 
-A mission's folder is named after its code, which the game uses for it internally. For example, `explore\spillway\` plays while you explore Spillway. It plays in a Havoc run of that mission too.
+A mission's folder is named after its code, which the game uses for it internally. For example, `explore\cm_habs\` plays while you explore Hab Dreyko. It plays in a Havoc run of that mission too.
 
 For all of Havoc, Mortis Trials, or Expeditions, the game mode folders `havoc`, `mortis_trials`, and `expeditions` are simpler.
 

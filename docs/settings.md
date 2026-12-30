@@ -17,7 +17,7 @@ Every setting of Music Replacer, with its default. The settings are in the in-ga
 
 A change in Playback, Volume, Effects, or Music per Situation applies to the song playing now at once. Only [Shuffle](#shuffle) waits for the next song.
 
-Every setting is also kept in `settings.txt` in the `audio` folder, so a copy of the folder brings them along. Only the keys, Debug, and the two pickers that choose what the menu shows, Profile and Situation, are left out. [Files the mod writes](troubleshooting.md#files-the-mod-writes) explains that file.
+The settings that go with your songs are also kept in `settings.txt` in the `audio` folder, so a copy of the folder brings them along. [settings.txt](troubleshooting.md#settingstxt) lists every setting that the file leaves out, such as the keys, and explains how to edit it.
 
 ## Your Songs
 
@@ -49,13 +49,13 @@ The button first applies `settings.txt` to the mod options. Then it lists the au
 
 The key makes the [override folder](override-folders.md) for the moment you are in, so you need not look up its name. Pressed while a Chaos Spawn is the boss, it makes `boss\chaos_spawn\`. The music plays on until you put songs into the folder.
 
-Often several names fit the moment. Press the key again while its message shows to get the next one instead. For example, in a Havoc run on Spillway with a Chaos Spawn as the boss:
+Often several names fit the moment. Press the key again while its message shows to get the next one instead. For example, in Hab Dreyko with Power Supply Interruption and a Chaos Spawn as the boss:
 
 | Press | Message |
 |---|---|
 | First | `Made folder: boss\chaos_spawn (1 of 3)` |
-| Second | `Made folder: boss\spillway (2 of 3)` |
-| Third | `Made folder: boss\havoc (3 of 3)` |
+| Second | `Made folder: boss\cm_habs (2 of 3)` |
+| Third | `Made folder: boss\darkness_01 (3 of 3)` |
 
 The names come in the order of the debug overlay's [Looks for](debug-overlay.md#looks-for) row, and start over after the last one. Moving on to the next name removes the folder that the key just made, unless something is in it.
 
@@ -63,7 +63,7 @@ Good to know about the key:
 
 * While a menu is open, the key makes that menu's folder, such as `menu\crafting_view\` at the Shrine of the Omnissiah. It does so in a mission and in the Meat Grinder too. To make the folder of a boss, close the menu first.
 * When several situations go on at once, the folder is for the one that plays. A boss fight during an event plays Event, so the key makes a folder in `event`.
-* While Boss Near plays Boss's songs, the folder goes into `boss`.
+* While `boss_near` has no songs, the key makes Boss Near's folder in `boss`, where Boss Near looks for its songs then.
 * In a situation set to Vanilla or Silence, or with no name that fits, such as most of the time in the Mourningstar, the key makes no folder, and the message says why.
 * For a folder with [joined names](override-folders.md#combining-names), such as `chaos_spawn+havoc`, rename one that the key made.
 * The message shows with [For Key Presses](#on-screen-messages) on. With it off, a second press counts for as long as the message would show.

@@ -703,7 +703,7 @@ end
 
 -- Keeps the situation the player is in now silent while the pause lasts.
 -- Nothing is picked for it and no resume point is used up, so a situation that passes by unheard leaves its songs as they were.
--- VanillaVolume keeps the game's own music silent, which still plays on in a situation that has it, so the pause ends in the middle of it.
+-- VanillaVolume silences and pauses the game's own music, so it continues where it stopped once the pause ends.
 hold_pause = function()
 	-- Its horde, boss fight, or event is over, or a loading screen came, so the paused song gives way like any other song.
 	if playing_track and ResumePoints.is_over(playing_track.context_name, current_context) then

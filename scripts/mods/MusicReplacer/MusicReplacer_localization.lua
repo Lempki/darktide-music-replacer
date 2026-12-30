@@ -516,7 +516,8 @@ local strings = {
 	},
 	message_seconds_tooltip = {
 		en = "How long a message stays at full opacity before it fades out. An error message stays twice as long.\n\n" ..
-			"With " .. highlight("Message Fade Out") .. ", it also sets how long a second press of " .. highlight("Remove from Rotation") .. " counts, even with " .. highlight("For Key Presses") .. " off.",
+			"With " .. highlight("Message Fade Out") .. ", it also sets how long a second press of " .. highlight("Remove from Rotation") ..
+			" or " .. highlight("Make Override Folder") .. " counts, even with " .. highlight("For Key Presses") .. " off.",
 	},
 	message_fade_out_seconds = {
 		en = "Message Fade Out",
@@ -991,7 +992,7 @@ local strings = {
 		en = "Last Stand",
 	},
 	source_last_stand_tooltip = {
-		en = source_tooltip("while only one player of the team is left alive", nil,
+		en = source_tooltip("while only one character of the team is left alive", nil,
 			"whatever is less urgent, such as Boss or Combat, plays through a last stand"),
 	},
 	source_spectating = {
@@ -1392,7 +1393,7 @@ local strings = {
 	},
 	event_effects_high_tooltip = {
 		en = "The effect profile in the Effects group that Event's songs play through while the game reports the event at high intensity. " ..
-			"Kill, demolition, and carrying objectives start high, and every objective turns high while its progress moves on.\n\n" ..
+			"Kill, demolition, and carrying objectives start high, and most objectives turn high again as they move on.\n\n" ..
 			highlight("Same as Event") .. " plays Event's own " .. highlight("Effects") .. " in Music per Situation.",
 	},
 	event_effects_low = {
@@ -1400,7 +1401,8 @@ local strings = {
 	},
 	event_effects_low_tooltip = {
 		en = "The effect profile in the Effects group that Event's songs play through while the game reports the event at low intensity. " ..
-			"Hacking and collecting objectives start low, and every objective turns low a while after its progress stops, sooner while a decoder is blocked. " ..
+			"Hacking, scanning, and collecting objectives start low, and every objective turns low a while after its intensity last rose, " ..
+			"sooner while a decoder is blocked. " ..
 			"Event keeps the last intensity until it is over.\n\n" ..
 			highlight("Same as Event") .. " plays Event's own " .. highlight("Effects") .. " in Music per Situation.",
 	},
