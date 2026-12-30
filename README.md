@@ -58,12 +58,12 @@ A folder can also hold [override folders](docs/override-folders.md), with music 
 
 ## Good to know
 
-Four defaults are worth knowing before you play. To change one, open Music per Situation in the mod options. The first three are in its Situation dropdown:
+Four things can surprise you at first. You can change each of them in the mod options, under Music per Situation:
 
-* **Boss music starts before the fight,** once a boss is within 80 m. To start it when the boss's HP bar shows, set Boss Near to Skip.
-* **Cutscenes play the game's music,** even with songs in `cutscene`. To hear your songs, set Cutscene to Custom.
-* **Spectating has no music of its own,** even with songs in `spectating`. The music follows the character you watch instead. To hear your songs, set Spectating to Custom.
-* **The Meat Grinder is silent.** Its own setting, [Meat Grinder Music](docs/situations.md#meat-grinder), is above the dropdown. Meat Grinder Folder plays your songs from `meat_grinder`, and One Situation lets you try out the songs of any situation.
+* **Boss music starts before the fight,** as soon as a boss is within 80 m. If you want it to wait for the boss's HP bar, choose Boss Near in the Situation dropdown and set it to Skip.
+* **Cutscenes play the game's music,** even if you add songs to `cutscene`. To hear your songs, choose Cutscene in the dropdown and set it to Custom.
+* **While you spectate, the music follows the player you watch,** even if you add songs to `spectating`. To hear those songs instead, choose Spectating in the dropdown and set it to Custom.
+* **The Meat Grinder is silent.** To change that, use [Meat Grinder Music](docs/situations.md#meat-grinder), above the dropdown. Meat Grinder Folder plays your songs from `meat_grinder`, and One Situation lets you try out the songs of any situation.
 
 ## Common setups
 
@@ -127,7 +127,8 @@ Music Replacer silences the game's music through the game's own music states and
 
 * Running Music Replacer alongside other music mods has not been tested.
 * One player reports [Audio Replacer](https://www.nexusmods.com/warhammer40kdarktide/mods/499), which replaces sound effects, working alongside Music Replacer.
-* One player reports the mod working [on Linux](docs/troubleshooting.md#your-songs-do-not-play-on-linux) through Proton, with MP3 and WAV files but not FLAC. The mod has not been tested on Steam Deck.
+* One player reports the mod working [on Linux](docs/troubleshooting.md#your-songs-do-not-play-on-linux) through Proton, with MP3 and WAV files but not FLAC.
+* Music Replacer has not been tested on Steam Deck.
 
 ## Troubleshooting
 
