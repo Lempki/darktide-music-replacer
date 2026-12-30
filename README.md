@@ -63,7 +63,7 @@ Four things can surprise you at first. You can change each of them in the mod op
 * **Boss music starts before the fight,** as soon as a boss is within 80 m. If you want it to wait for the boss's HP bar, choose Boss Near in the Situation dropdown and set it to Skip.
 * **Cutscenes play the game's music,** even if you add songs to `cutscene`. To hear your songs, choose Cutscene in the dropdown and set it to Custom.
 * **While you spectate, the music follows the player you watch,** even if you add songs to `spectating`. To hear those songs instead, choose Spectating in the dropdown and set it to Custom.
-* **The Meat Grinder is silent.** To change that, use [Meat Grinder Music](docs/situations.md#meat-grinder), above the dropdown. Meat Grinder Folder plays your songs from `meat_grinder`, and One Situation lets you try out the songs of any situation.
+* **The Meat Grinder is silent.** It has a setting of its own, [Meat Grinder Music](docs/situations.md#meat-grinder). Set it to Meat Grinder Folder to hear your songs from `meat_grinder`, or to One Situation to try out the songs of any situation.
 
 ## Common setups
 
