@@ -84,7 +84,7 @@ Four things can surprise you at first. You can change each of them in the mod op
 * Crossfades when the situation changes, and continues a song from where it stopped once its situation comes back.
 * Plays a folder's songs in a random order, each once before any repeats, or in name order.
 * Gives each situation its own volume, shuffle, repeat, and fade length if you like.
-* Has optional keys to skip, restart, or remove a song, pause all music, and change the volume.
+* Has optional keys to skip, restart, or remove a song, pause all music, change the volume, and make a folder for the moment you are in.
 * Shows each new song's name in a corner of the screen.
 * Evens out the loudness of your songs, without changing your files.
 * Can add reverb, an EQ, and an echo to your songs, or play them faster or slower.
@@ -99,10 +99,11 @@ It changes only the music, not sound effects or voice lines, and only for you, n
 
 All your songs live in your `audio` folder, override folders included. To share your setup, zip that folder and send it. A player who puts it in place of their own `audio` folder while the game is closed hears the same songs in the same situations. They should keep a copy of their own folder first, since yours replaces their songs and settings.
 
-Two text files in the folder make the copy play the way yours does:
+Three text files in the folder make the copy play the way yours does:
 
-* `settings.txt` has your mod options, such as which situations you set to Skip or Silence. It leaves out Playback Controls and Debug, so each player keeps their own.
+* `settings.txt` has your mod options, such as which situations you set to Skip or Silence. It leaves out your keys, Key Fade Length, and the Debug settings, so each player keeps their own.
 * `removed.txt` lists the songs you took out with Remove from Rotation, so they stay out.
+* `loudness.txt` holds how loud each of your songs is, so Even Out Loudness does not have to measure them again.
 
 ## How it works
 
