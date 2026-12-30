@@ -330,6 +330,8 @@ mod.on_all_mods_loaded = function()
 	Loudness.set_enabled(mod:get("normalize_loudness"))
 	Library.on_listed(Loudness.set_files)
 	Library.on_listed(forget_changed_songs)
+	-- A replaced file deserves another try, so the folders that gave up count again before the context resolves by them.
+	Library.on_listed(SituationFolders.retry_all)
 	-- Whether a context borrows its fallback's folders, and so its choice, depends on the files, so a new listing resolves again.
 	Library.on_listed(function()
 		Context.refresh(mod)

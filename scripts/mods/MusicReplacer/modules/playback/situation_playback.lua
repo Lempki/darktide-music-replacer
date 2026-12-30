@@ -1269,9 +1269,13 @@ function SituationPlayback.apply_setting(setting_id)
 		-- A change the setting made is the player's own, so it takes over at once, without the waits meant for the game's flickers.
 		-- A change the game made before keeps its wait.
 		-- The commit plays the new situation by its current choice, so the last branch below has nothing left to do.
+		-- When the setting brings back the situation still playing, the commit changes nothing, and the last branch plays it by its new choice.
 		if enabled and has_pending_change and Context.current() ~= previous_context then
+			local playing_context = current_context
 			commit_pending_context()
-			return true
+			if current_context ~= playing_context then
+				return true
+			end
 		end
 	end
 
@@ -1355,9 +1359,6 @@ end
 
 -- Plays by the files as they are now, once the library has listed the folders again.
 function SituationPlayback.files_listed()
-	-- A replaced file deserves another try, so contexts that gave up retry after a rescan.
-	SituationFolders.retry_all()
-
 	-- A context that played the game's music for lack of files starts its new track now, not at its next change.
 	-- A custom track that is playing or paused keeps playing or paused, and the next pick uses the new list.
 	-- A marker's pick lasts until the situation changes, so it stays too.

@@ -1594,6 +1594,39 @@ describe("MusicReplacer.lua the Menu situation", function()
 		assert_equal(harness.overlay.options.snapshot().folder, "menu/crafting_view")
 	end)
 
+	it("plays Menu's songs again after a rescan in the open menu, once they had failed", function()
+		local harness = in_hub(HUB_AND_MENU)
+		harness:state("options", "ingame_menu")
+		harness:settle()
+		harness:finish_song(0, true)
+		harness:settle()
+		assert_equal(harness:playing():find("^hub/") ~= nil, true)
+
+		harness.mod.rescan_audio()
+		harness:tick(0)
+		harness:settle()
+
+		assert_equal(harness:playing(), "menu/m.mp3")
+	end)
+
+	it("follows Menu's new choice when it changes right after Menu's last song failed", function()
+		for source, status in pairs({ silence = "Silence", game = "Vanilla" }) do
+			local harness = in_hub(HUB_AND_MENU)
+			harness:state("options", "ingame_menu")
+			harness:settle()
+			harness:finish_song(0, true)
+			harness:tick(0.1)
+
+			harness:set_setting("source_menu", source)
+			harness:settle()
+
+			local snapshot = harness.overlay.options.snapshot()
+			assert_equal(snapshot.context, "menu")
+			assert_equal(snapshot.status, status)
+			assert_equal(harness:playing(), nil)
+		end
+	end)
+
 	it("makes a vendor's folder with Make Override Folder while the hub's song plays on", function()
 		local harness = in_hub({ hub = TWO_HUB_SONGS.hub })
 		local hub_song = harness:playing()

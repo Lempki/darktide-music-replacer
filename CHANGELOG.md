@@ -12,6 +12,8 @@ What changes for players in each release of Music Replacer. The format follows [
 
 ### Fixes
 
+* Rescan Audio Folders now brings Menu's songs back in the menu you have open, after none of them would play. Before, they stayed silent until you opened another menu.
+* Changing what Menu plays right after its last song failed or was removed now takes effect at once. Before, no music played until the menu closed.
 * An empty folder that you make while the game runs no longer brings up the message that says how many songs the mod found.
 * `folder-names.txt` no longer lists the `hub_location_intro_` cutscenes, since a folder named after one of them never plays.
 * Even Out Loudness no longer measures every song again after you share your `audio` folder as a ZIP file. The measurements in `loudness.txt` now count on the other player's PC too.
