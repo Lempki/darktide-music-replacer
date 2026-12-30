@@ -98,7 +98,11 @@ It changes only the music, not sound effects or voice lines, and only for you, n
 
 All your songs live in your `audio` folder, override folders included. To share your setup, zip that folder and send it. A player who puts it in place of their own `audio` folder hears the same songs in the same situations.
 
-The folder also holds `settings.txt`, the mod options that go with your songs, so the other player's mod plays them as yours does, with your choices such as Skip or Silence for a situation. The settings in Playback Controls and Debug stay each player's own. It holds `removed.txt` too, so songs you took out with Remove from Rotation stay out in the copy, and `loudness.txt`, so Even Out Loudness needs no measuring on the other player's PC.
+Three text files in the folder make the copy play the way yours does:
+
+* `settings.txt` has your mod options, such as which situations you set to Skip or Silence. It leaves out Playback Controls and Debug, so each player keeps their own.
+* `removed.txt` lists the songs you took out with Remove from Rotation, so they stay out.
+* `loudness.txt` has the measured loudness of your songs, so Even Out Loudness does not have to measure them again.
 
 ## How it works
 
