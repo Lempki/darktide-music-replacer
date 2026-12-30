@@ -42,7 +42,7 @@ Good to know when you make one:
 
 A folder is named after what the game reports, so use the names on this page.
 
-`folder-names.txt` in your `audio` folder lists the names too, with the in-game names in your game's language. The mod reads them from the game at every launch, so the file also has the missions, circumstances, live events, and bosses that a game update adds.
+`folder-names.txt` in your `audio` folder lists the names too, by the folder they go into. Beside most of them is the in-game name in your game's language, or a few words in English where the game shows no name. The mod reads them from the game at every launch, so the file also has the missions, circumstances, live events, and bosses that a game update adds.
 
 ### Names for a mission
 
@@ -377,9 +377,9 @@ The `menu` folder plays while a menu or a vendor is open, over whatever situatio
 
 The game calls its screens views, which is why their names end in `_view`. The tables below list the screens by their kind. The situation underneath goes by its folder's name, such as `hub` or `explore`.
 
-When folders for several of them apply, the screen comes first, then the kind, then the situation underneath. Each name works alone or joined with others by `+`. So `menu\ingame_menu+hub\` plays only in the menus of the Esc menu's kind while Hub plays.
+When folders for several of them apply, the screen comes first, then the kind, then the situation underneath. Each name works alone or joined with others by `+`. So `menu\ingame_menu+hub\` plays only in the menus of the Esc Menu's kind while Hub plays.
 
-A screen opened from another, such as the Operative Menu from the Esc menu, leaves the other one open. Both names then apply, and the one on top comes first. The tabs that some vendors open as screens of their own, such as `credits_goods_vendor_view` in the Armoury Exchange, work the same way.
+A screen opened from another, such as the Operative Menu from the Esc Menu, leaves the other one open. Both names then apply, and the one on top comes first. The menus inside some vendors are screens of their own too, such as `credits_goods_vendor_view` for Brunt's Armoury in the Armoury Exchange. So a folder named after the vendor's main screen, such as `credits_vendor_background_view`, plays in all of its menus, and one named after a menu plays in that menu instead.
 
 Good to know about menus:
 
@@ -387,23 +387,24 @@ Good to know about menus:
 * The score screen after a mission and cutscene videos, such as mission debriefings, count as no menu. The score screen keeps the `victory` and `defeat` folders, and a video keeps the `cutscene` folder.
 * With Debug Overlay on, the Looks for row lists the names of the menu open now, and the Underneath row names the situation underneath.
 
-### The Esc menu and its kind: `ingame_menu`
+### The Esc Menu and its kind: `ingame_menu`
 
 | Menu | Folder name |
 |---|---|
-| The Esc menu, which stays open under the menus opened from it | `system_view` |
+| The Esc Menu, which stays open under the menus opened from it | `system_view` |
 | The game's settings | `options_view` |
 | The screen that some settings open, such as brightness | `custom_settings_view` |
-| The news, which also opens on its own at character select | `news_view` |
-| The Operative Menu, your inventory | `inventory_background_view`, `inventory_view` |
-| The cosmetics in the Operative Menu | `inventory_cosmetics_view` |
-| The weapons in the Operative Menu | `inventory_weapons_view` |
+| The News, which also opens on its own at character select | `news_view` |
+| The Operative Menu and its menus | `inventory_background_view` |
+| Your equipment or your cosmetics in the Operative Menu | `inventory_view` |
+| The choice of a cosmetic in the Operative Menu | `inventory_cosmetics_view` |
+| The choice of a weapon or a curio in the Operative Menu | `inventory_weapons_view` |
 | A weapon's marks | `inventory_weapon_marks_view` |
 | A weapon's cosmetics | `inventory_weapon_cosmetics_view` |
 | The inspection of a weapon or a cosmetic, also from a vendor or the Commodore's Vestures | `inventory_weapon_details_view`, `cosmetics_inspect_view` |
-| The weapon masteries | `masteries_overview_view` |
+| The weapon masteries in the Operative Menu | `masteries_overview_view` |
 | The mastery of one weapon | `mastery_view` |
-| The menu for another player in the Mourningstar | `player_character_options_view` |
+| The options for another player in the Mourningstar | `player_character_options_view` |
 | The Social Menu | `social_menu_view` |
 | The Party Finder | `group_finder_view` |
 | The Mission Terminal | `mission_board_view` |
@@ -413,16 +414,18 @@ Good to know about menus:
 
 | Menu | Folder name |
 |---|---|
-| The Shrine of the Omnissiah, through all its tabs | `crafting_view` |
-| The Armoury Exchange, through all its tabs | `credits_vendor_background_view` |
-| The Armoury Exchange's two shops | `credits_vendor_view`, `credits_goods_vendor_view` |
-| Sire Melk's Requisitorium, through all its tabs | `contracts_background_view` |
-| Sire Melk's contracts | `contracts_view` |
-| Sire Melk's two shops | `marks_vendor_view`, `marks_goods_vendor_view` |
-| Sire Melk's live events | `live_events_view` |
-| The Commissary, through all its tabs | `cosmetics_vendor_background_view` |
-| The Commissary's shop | `cosmetics_vendor_view` |
-| The Barber-Chirurgeon | `barber_vendor_background_view` |
+| The Shrine of the Omnissiah and its menus | `crafting_view` |
+| The Armoury Exchange and its menus | `credits_vendor_background_view` |
+| Requisition Weapons and Curios in the Armoury Exchange | `credits_vendor_view` |
+| Brunt's Armoury in the Armoury Exchange | `credits_goods_vendor_view` |
+| Sire Melk's Requisitorium and its menus | `contracts_background_view` |
+| View Contracts in Sire Melk's Requisitorium | `contracts_view` |
+| Limited Time Acquisitions in Sire Melk's Requisitorium | `marks_vendor_view` |
+| Mystery Acquisitions in Sire Melk's Requisitorium | `marks_goods_vendor_view` |
+| Events in Sire Melk's Requisitorium | `live_events_view` |
+| The Commissary and its menus | `cosmetics_vendor_background_view` |
+| Operative Cosmetics and Weapon Cosmetics in the Commissary | `cosmetics_vendor_view` |
+| The Barber-Chirurgeon and its menus | `barber_vendor_background_view` |
 | The Shrine Penitentax | `penance_overview_view` |
 | Dukane's Havoc Terminal | `havoc_background_view` |
 | The Psykhanium | `training_grounds_view` |
@@ -435,4 +438,4 @@ Good to know about menus:
 | The Commodore's Vestures | `credit_store_menu` | `store_view` |
 | One item in the Commodore's Vestures | `credit_store_menu` | `store_item_detail_view` |
 | The purchase of Aquilas | `credit_store_menu` | `premium_currency_purchase_view` |
-| The credits | `credits` | `credits_view` |
+| The Credits | `credits` | `credits_view` |

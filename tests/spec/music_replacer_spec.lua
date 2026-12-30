@@ -6617,7 +6617,7 @@ describe("MusicReplacer.lua folder-names.txt", function()
 		local audio_files = {}
 		in_hub(nil, { audio_files = audio_files, without_audio_folder = true })
 
-		assert_equal(audio_files["folder-names.txt"]:find("\n  expeditions\n  havoc\n  mortis_trials\n", 1, true) ~= nil, true)
+		assert_equal(audio_files["folder-names.txt"]:find("\n  expeditions +Expeditions\n  havoc +Havoc\n") ~= nil, true)
 	end)
 end)
 

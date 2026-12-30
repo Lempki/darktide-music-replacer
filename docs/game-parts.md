@@ -222,27 +222,27 @@ Noticed by says what reports a missing part:
 
 ### The list of folder names
 
-These files feed only `folder-names.txt`. A row marked Log leaves out the sections that read the file, and a row marked Nothing leaves them incomplete.
+These files feed only `folder-names.txt`. A row marked Log leaves out the names that come from the file, and `diagnostic.log` says which, such as Event kinds. A row marked Nothing leaves them incomplete.
 
 | Game file | What the mod uses | Noticed by | When it is gone |
 |---|---|---|---|
-| `managers/localization/localization_manager.lua` | `exists`, `localize` | Log | Every section with the game's names is left out. |
+| `managers/localization/localization_manager.lua` | `exists`, `localize` | Log | Every group with the game's names is left out. |
 | `settings/zones/zones.lua` | The zones by code | Log | Missions is left out. |
 | `settings/zones/zones.lua` | `name` | Nothing | Missions stand under the zone's code. |
 | `settings/mission/templates/` | `zone_id`, `objectives` | Log | Missions, or Event kinds and Mortis Trials, are left out. |
-| `settings/mission/templates/` | `mission_name`, `cinematics`, `wwise_state` | Nothing | Missions have no names, Cutscenes is empty, or the hub's own missions are listed. |
+| `settings/mission/templates/` | `mission_name`, `cinematics`, `wwise_state` | Nothing | Missions have no names, no cutscene is listed, or the hub's own missions are listed. |
 | `settings/circumstance/templates/` | `ui`, `display_name` | Nothing | Circumstances have no names. |
 | `settings/circumstance/templates/havoc_circumstance_template.lua` | Havoc's conditions by code | Log | Havoc conditions is left out. |
 | `settings/havoc_settings.lua` | `circumstances_per_theme` | Log | Havoc conditions is left out. |
 | `settings/live_event/` | `name` | Nothing | Live events have no names. |
 | `settings/breed/breeds.lua` | The breeds by code | Log | Bosses is left out. |
 | `settings/breed/breeds/` | `tags` | Log | Bosses is left out. |
-| `settings/breed/breeds/` | `is_boss`, `display_name` | Nothing | Bosses is empty, or has no names. |
+| `settings/breed/breeds/` | `is_boss`, `display_name` | Nothing | No boss is listed, or the bosses have no names. |
 | `settings/mission_objective/mission_objective_templates.lua` | The objectives by group | Log | Event kinds and Mortis Trials are left out. |
 | `settings/mission_objective/templates/` | `objectives` | Log | Event kinds and Mortis Trials are left out. |
 | `settings/mission_objective/templates/` | `music_wwise_state` | Nothing | Event kinds and Mortis Trials lack the event kinds. |
 | `settings/cinematic_scene/cinematic_scene_templates.lua` | The cutscenes by name | Log | Cutscenes is left out. |
-| `settings/cinematic_scene/templates/` | `music` | Nothing | Cutscenes is empty. |
+| `settings/cinematic_scene/templates/` | `music` | Nothing | No cutscene is listed. |
 
 ### The engine and its sounds
 
@@ -286,6 +286,7 @@ The mod knows what each of these values means, so a new one needs a change to th
 | `settings/circumstance/templates/` | `loc_circumstance_more_hordes_title`, `loc_circumstance_more_monsters_title`, `loc_circumstance_more_specials_title`, `loc_circumstance_more_witches_title` | `UNFINISHED_TEXTS` in `folder_names.lua` | Nothing | `folder-names.txt` shows an unfinished text of the game. |
 | `settings/mission_objective/templates/` | `common` | `SHARED_OBJECTIVES` in `folder_names.lua` | Nothing | `folder-names.txt` lacks `(any mission)` beside the group's event kinds. |
 | `settings/mission_objective/templates/` | `objective_`, then a mission's code | `OBJECTIVE_PREFIX` in `folder_names.lua` | Nothing | `folder-names.txt` names both missions beside an event kind of one of two missions that share their objectives. |
+| `settings/cinematic_scene/templates/` | `hub_location_intro_` | `FIRST_VISIT_PREFIX` in `folder_names.lua` | Nothing | `folder-names.txt` lists cutscenes that never play. |
 | `settings/cinematic_scene/cinematic_scene_settings.lua` | `none` | `cutscene_name` in `context.lua` | Nothing | It counts as a cutscene's name. |
 | `settings/breed/breed_settings.lua` | `witch`, `lord`, `captain`, `cultist_captain`, `monster` | `TAGS` in `boss_kinds.lua`, `OPT_IN_BOSS_SETTINGS` in `context.lua` | Nothing | A boss with only a new tag plays Boss, but never Boss Near. |
 | `settings/breed/breed_settings.lua` | `minion` | `read_enemies_from_game` in `enemies.lua` | Nothing | Enemies without this tag never start Combat. |

@@ -297,6 +297,8 @@ luajit tools\check_folder_names.lua <folder-names.txt> [<game source>]
 
 The script names every folder name the page lacks, and every one on the page that the game no longer has. The names that the page leaves out on purpose are at the top of the script, with the reason for each. The script checks no names under Other circumstances, since the page only points to them.
 
+`folder_words.lua` has the words that stand beside the names the game shows no text for, such as the menus. A new name is listed without words until it has some there, and the script names those that lack them.
+
 The list holds the menus that other mods add too. With a folder of the game's Lua code as the second argument, the script leaves those out, and names them. A menu of the game's own among them means that the code is older than the game.
 
 ## Project structure
@@ -345,6 +347,7 @@ darktide-music-replacer/
 │       │   ├── override_folders.lua     # Ranks a situation's override folders, combined ones included, by the conditions that hold now.
 │       │   ├── situation_folders.lua    # Decides which folders a situation can play from, and leaves out those whose songs would not play.
 │       │   ├── folder_names.lua         # Lists every name an override folder can have in folder-names.txt, from the game's own files.
+│       │   ├── folder_words.lua         # The words beside the names in folder-names.txt that the game shows no text for.
 │       │   ├── removed_songs.lua        # Keeps the songs removed from rotation in removed.txt, which the library leaves out.
 │       │   ├── settings_file.lua        # Keeps every setting but the keys and Debug in settings.txt, and checks what it reads.
 │       │   ├── settings_sync.lua        # Applies settings.txt to the mod options, and writes changed options back to it.

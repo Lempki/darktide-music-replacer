@@ -244,7 +244,7 @@ local strings = {
 		en = "Lower for Menus",
 	},
 	lower_for_menus_tooltip = {
-		en = "Lowers your songs to the " .. highlight("Lowered Volume") .. " while a menu is open, such as the Esc menu, the Operative Menu, the Mission Terminal, or a vendor.\n\n" ..
+		en = "Lowers your songs to the " .. highlight("Lowered Volume") .. " while a menu is open, such as the Esc Menu, the Operative Menu, the Mission Terminal, or a vendor.\n\n" ..
 			"Songs from the Menu situation's own folders play at full volume in menus.",
 	},
 	lower_for_dialogue = {

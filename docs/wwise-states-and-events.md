@@ -62,7 +62,7 @@ Where the player is.
 | `victory`, `defeat` | The end of a mission, with its closing cutscene. |
 | `game_score_win`, `game_score_lose` | The score screen. |
 | `game_score` | Never on its own. The game starts from it on the score screen, and replaces it with `game_score_win`, `game_score_lose`, or `None` before Wwise gets it. |
-| `credits` | The credits, which the Esc menu opens. |
+| `credits` | The credits, which the Esc Menu opens. |
 | `None` | A mission that ended as neither won nor lost, or a cutscene that names no music state. |
 | `loadout_ready`, `mission_loading`, `game_start`, `mission_start`, `mission_outro` | Listed, but never set by the game's Lua code. |
 
@@ -157,7 +157,7 @@ The kind of menu that is open. The game sets the group from the open views, its 
 
 | Value | When the game sets it |
 |---|---|
-| `ingame_menu` | The Esc menu and its settings, the Operative Menu, the weapon mastery screens, the Mission Terminal, the Social Menu, the Party Finder, the Expeditions Menu, and the score screen after a mission. |
+| `ingame_menu` | The Esc Menu and its settings, the Operative Menu, the weapon mastery screens, the Mission Terminal, the Social Menu, the Party Finder, the Expeditions Menu, and the score screen after a mission. |
 | `vendor_menu` | The Shrine of the Omnissiah, the Armoury Exchange, Sire Melk's Requisitorium with its tab for live events, the Commissary, the Barber-Chirurgeon, the Shrine Penitentax, Dukane's Havoc Terminal, and the Psykhanium. |
 | `appearance_menu` | The Barber-Chirurgeon's appearance editor. |
 | `credit_store_menu` | The Commodore's Vestures. |

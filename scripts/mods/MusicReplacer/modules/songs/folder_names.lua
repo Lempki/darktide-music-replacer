@@ -1,10 +1,12 @@
 -- Lists every name an override folder can have in folder-names.txt in the audio folder, for players to look the names up.
 -- The names are read from the game's own files, so a game update's names are listed without a new version.
 -- Each line has the folder name first and the name a player sees second, since folder names line up in every language.
--- Each section reads its own files, so one that a game update has changed leaves out only that section.
+-- A name that the game shows no text for has the mod's own words beside it, from folder_words.lua.
+-- Each group of names reads its own files, so a file that a game update has changed leaves out only those names.
 
 local Contexts = get_mod("MusicReplacer"):io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/contexts")
 local Circumstances = get_mod("MusicReplacer"):io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/situations/circumstances")
+local FolderWords = get_mod("MusicReplacer"):io_dofile("MusicReplacer/scripts/mods/MusicReplacer/modules/songs/folder_words")
 
 local FolderNames = {}
 
@@ -12,13 +14,13 @@ local _io = Mods and Mods.lua and Mods.lua.io
 
 local FILE_NAME = "folder-names.txt"
 local HEADER = [[
-# Every name an override folder can have, as the game has them now. Where the game shows a name for it, that name is beside it.
+# Every name an override folder can have, as the game has them now. Most have what they stand for beside them.
 # This page explains the names: https://github.com/Lempki/darktide-music-replacer/blob/main/docs/override-folders.md
 #
-# Make a folder with one of these names inside a situation's folder, such as explore\spillway.
+# Make a folder with one of these names inside a folder that can hold it, such as boss\chaos_spawn.
 # Join names with + to combine them, such as boss\chaos_spawn+havoc.
 # Music Replacer brings this file up to date at every launch, so changes made here are lost.
-# You can delete it at any time, and the next launch writes it again.]]
+# You can delete this file at any time, and the next launch writes it again.]]
 
 local MISSIONS = "scripts/settings/mission/mission_templates"
 local ZONES = "scripts/settings/zones/zones"
@@ -38,9 +40,13 @@ local ANY_MISSION = "(any mission)"
 -- What an objective's name starts with, before the code of its mission.
 local OBJECTIVE_PREFIX = "objective_"
 
--- The situations of one game mode, whose names stand in that mode's section and not among the other moments.
+-- The situations whose names come from both the mod and the game's files.
+local EVENT_SITUATION = "event"
 local MORTIS_TRIALS_SITUATION = "mortis_trials_wave"
-local EXPEDITIONS_SITUATION = "expedition_combat"
+
+-- What the cutscenes of a first visit to a vendor start with.
+-- The game plays a video there instead, which has no name, so a folder named after one of them never plays.
+local FIRST_VISIT_PREFIX = "hub_location_intro_"
 
 -- The game's texts for these are unfinished, such as "Cirumstance More Hordes header", so they count as missing.
 local UNFINISHED_TEXTS = {
@@ -95,11 +101,12 @@ end
 -- Groups of rows
 -- ###########################################################################
 
--- A section's rows, each { folder, name }, by the heading they stand under. The heading "" stands for none.
-local function add_row(groups, heading, folder, name)
+-- A section's rows, each { folder, words }, by the heading they stand under. The heading "" stands for none.
+-- `words` is what stands beside the folder's name, such as the name a player sees, and is empty when there is nothing to say.
+local function add_row(groups, heading, folder, words)
 	groups[heading] = groups[heading] or {}
 	local rows = groups[heading]
-	rows[#rows + 1] = { folder = folder, name = name or "" }
+	rows[#rows + 1] = { folder = folder, words = words or "" }
 end
 
 local function sorted_keys(set)
@@ -115,7 +122,7 @@ local function sort_by_folder(first, second)
 	if first.folder ~= second.folder then
 		return first.folder < second.folder
 	end
-	return first.name < second.name
+	return first.words < second.words
 end
 
 -- The folders of the situations that no mission name applies in, as a readable list.
@@ -136,7 +143,7 @@ end
 local function mode_groups()
 	local groups = {}
 	for _, mode in ipairs(known.modes) do
-		add_row(groups, "", mode)
+		add_row(groups, "", mode, FolderWords.modes[mode])
 	end
 	return groups
 end
@@ -279,7 +286,7 @@ local function wave_objectives()
 	return names
 end
 
--- Each kind of event with the missions whose objectives have it. Mortis Trials' kinds are its waves, which mortis_trials_groups() lists.
+-- Each kind of event with the missions whose objectives have it. Mortis Trials' kinds are its waves, which wave_groups() lists.
 local function event_groups()
 	local missions = missions_by_objectives()
 	local is_wave = wave_objectives()
@@ -305,18 +312,22 @@ local function event_groups()
 	return groups
 end
 
-local function moment_heading(situation)
-	return "Inside " .. situation
+-- The names the mod knows for the moments of `situation`, as a source of a section.
+local function moment_source(situation)
+	return {
+		label = situation,
+		groups = function()
+			local groups = {}
+			for name in pairs(known.moments[situation]) do
+				add_row(groups, "", name, FolderWords[situation] and FolderWords[situation][name])
+			end
+			return groups
+		end,
+	}
 end
 
--- Adds the names the mod knows for the moments of `situation`, under its heading.
-local function add_moments(groups, situation)
-	for name in pairs(known.moments[situation]) do
-		add_row(groups, moment_heading(situation), name)
-	end
-end
-
-local function mortis_trials_groups()
+-- The kinds of Mortis Trials' waves.
+local function wave_groups()
 	local objectives = require(OBJECTIVES)
 	local kinds = {}
 	for group_name in pairs(wave_objectives()) do
@@ -329,24 +340,7 @@ local function mortis_trials_groups()
 
 	local groups = {}
 	for kind in pairs(kinds) do
-		add_row(groups, moment_heading(MORTIS_TRIALS_SITUATION), kind)
-	end
-	add_moments(groups, MORTIS_TRIALS_SITUATION)
-	return groups
-end
-
-local function expeditions_groups()
-	local groups = {}
-	add_moments(groups, EXPEDITIONS_SITUATION)
-	return groups
-end
-
-local function moment_groups()
-	local groups = {}
-	for situation in pairs(known.moments) do
-		if situation ~= MORTIS_TRIALS_SITUATION and situation ~= EXPEDITIONS_SITUATION then
-			add_moments(groups, situation)
-		end
+		add_row(groups, "", kind, FolderWords[MORTIS_TRIALS_SITUATION][kind])
 	end
 	return groups
 end
@@ -357,7 +351,8 @@ local function cutscene_groups()
 	local names = {}
 	for _, mission in pairs(require(MISSIONS)) do
 		for name in pairs(mission.cinematics or {}) do
-			if cutscenes[name] and known.cutscene_states[cutscenes[name].music] then
+			local is_first_visit = name:sub(1, #FIRST_VISIT_PREFIX) == FIRST_VISIT_PREFIX
+			if cutscenes[name] and known.cutscene_states[cutscenes[name].music] and not is_first_visit then
 				names[name] = true
 			end
 		end
@@ -365,7 +360,7 @@ local function cutscene_groups()
 
 	local groups = {}
 	for name in pairs(names) do
-		add_row(groups, "", name)
+		add_row(groups, "", name, FolderWords.cutscene[name])
 	end
 	return groups
 end
@@ -377,60 +372,102 @@ local function menu_groups()
 	for view_name, view in pairs(require(VIEWS)) do
 		local kind = view.wwise_states and view.wwise_states.options
 		if not is_none(kind) then
-			add_row(groups, kind, view_name)
+			add_row(groups, kind, view_name, FolderWords.menu[view_name])
 		end
 	end
 	return groups
 end
 
--- The sections in order. Each one's `groups` gets the names that the sections before it list, as a set.
-local function sections()
-	local in_missions = "Inside any situation's folder but " .. folders_without_missions() .. "."
-	local in_headed_folder = "Inside the folder each heading names."
+-- The sections with the names that the mod knows for the moments of each situation but event, in the order of contexts.lua.
+local function moment_sections()
+	local moment_folders = {}
+	for _, context in ipairs(Contexts.list) do
+		if known.moments[context.id] and context.id ~= EVENT_SITUATION then
+			local sources = { moment_source(context.id) }
+			if context.id == MORTIS_TRIALS_SITUATION then
+				sources[#sources + 1] = { label = "Mortis Trials", groups = wave_groups }
+			end
+			moment_folders[#moment_folders + 1] = { title = context.id .. "\\", sources = sources }
+		end
+	end
+	return moment_folders
+end
+
+-- The names that only one folder can hold, in a section for each folder.
+local function one_folder_sections()
+	local folders = {
+		{
+			title = "boss\\ and boss_near\\",
+			notes = { "Captains, the Karnak Twins, and Daemonhosts count only with their settings in Boss Music on." },
+			sources = { { label = "Bosses", groups = boss_groups } },
+		},
+		{
+			title = EVENT_SITUATION .. "\\",
+			notes = { "Beside a kind of event are the missions that have one." },
+			sources = { moment_source(EVENT_SITUATION), { label = "Event kinds", groups = event_groups } },
+		},
+	}
+	for _, section in ipairs(moment_sections()) do
+		folders[#folders + 1] = section
+	end
+	folders[#folders + 1] = { title = "cutscene\\", sources = { { label = "Cutscenes", groups = cutscene_groups } } }
+	folders[#folders + 1] = {
+		title = "menu\\",
+		notes = {
+			"The menus of one kind stand below its name. The name of a situation that a menu opens over, such as hub, works too.",
+			"The menus that your other mods add are listed too.",
+		},
+		heading_words = FolderWords.menu,
+		sources = { { label = "Menus", groups = menu_groups } },
+	}
+	return folders
+end
+
+-- The names that every folder playing in a mission can hold, with the longest section last, since few players need its names.
+local function mission_sections()
 	return {
-		{ title = "Game modes", note = in_missions, groups = mode_groups },
-		{ title = "Missions", note = in_missions, groups = mission_groups },
+		{ title = "Game modes", sources = { { label = "Game modes", groups = mode_groups } } },
+		{ title = "Missions", sources = { { label = "Missions", groups = mission_groups } } },
 		{
 			title = "Circumstances",
-			note = "The circumstance is the condition that the Mission Terminal or Dukane's Havoc Terminal shows for a mission.\n"
-				.. "The page above explains which circumstances share a folder.\n"
-				.. in_missions,
-			groups = circumstance_groups,
+			notes = {
+				"The circumstance is the condition that the Mission Terminal or Dukane's Havoc Terminal shows for a mission.",
+				"The page above explains which circumstances share a folder.",
+			},
+			sources = { { label = "Circumstances", groups = circumstance_groups } },
 		},
 		{
 			title = "Live events",
-			note = "Each folder plays in every mission of its event, whatever the circumstance.\n" .. in_missions,
-			groups = live_event_groups,
+			notes = { "Each folder plays in every mission of its event, whatever the circumstance." },
+			sources = { { label = "Live events", groups = live_event_groups } },
 		},
 		{
 			title = "Havoc conditions",
-			note = "A Havoc run has several of these at once. When more than one has a folder, the one that the game lists first plays.\n" .. in_missions,
-			groups = havoc_groups,
-		},
-		{
-			title = "Bosses",
-			note = "Inside boss and boss_near. Captains, the Karnak Twins, and Daemonhosts count only with their settings in Boss Music on.",
-			groups = boss_groups,
-		},
-		{
-			title = "Event kinds",
-			note = "Inside event, with the missions that have an objective of each kind.",
-			groups = event_groups,
-		},
-		{ title = "Mortis Trials", note = in_headed_folder, groups = mortis_trials_groups },
-		{ title = "Expeditions", note = in_headed_folder, groups = expeditions_groups },
-		{ title = "Other moments", note = in_headed_folder, groups = moment_groups },
-		{ title = "Cutscenes", note = "Inside cutscene.", groups = cutscene_groups },
-		{
-			title = "Menus",
-			note = "Inside menu. Each heading is a kind of menu, and a folder name too. So is the name of any situation a menu opens over, such as hub.\n"
-				.. "The menus that your other mods add are listed too.",
-			groups = menu_groups,
+			notes = { "A Havoc run has several of these at once. When more than one has a folder, the one that the game lists first plays." },
+			sources = { { label = "Havoc conditions", groups = havoc_groups } },
 		},
 		{
 			title = "Other circumstances",
-			note = "Each folder plays only with that one circumstance.\n" .. in_missions,
-			groups = other_circumstance_groups,
+			notes = { "Each folder plays only with that one circumstance." },
+			sources = { { label = "Other circumstances", groups = other_circumstance_groups } },
+		},
+	}
+end
+
+-- The parts of the list in order, each with its sections.
+-- A section's names come from one or more sources, so a source that a game update has changed leaves out only its own names.
+-- Each source's `groups` gets the names that the sources before it list, as a set.
+local function parts()
+	return {
+		{
+			title = "NAMES FOR ONE FOLDER",
+			note = "Each heading is a folder, with the names it can hold below it.",
+			sections = one_folder_sections(),
+		},
+		{
+			title = "NAMES FOR ANY FOLDER THAT PLAYS IN A MISSION",
+			note = "These work inside every situation's folder but " .. folders_without_missions() .. ".",
+			sections = mission_sections(),
 		},
 	}
 end
@@ -439,55 +476,101 @@ end
 -- The list as text
 -- ###########################################################################
 
--- The lines of `groups`, with the names in one column all through the section.
-local function section_lines(groups)
-	local width = 0
-	for _, rows in pairs(groups) do
-		for _, row in ipairs(rows) do
-			width = math.max(width, #row.folder)
-		end
-	end
-
+-- The lines of `groups`, each { text, words }: the folder's name with its indent, and what stands beside it.
+-- `heading_words` has the words for the headings that are folder names too, by heading.
+local function group_lines(groups, heading_words)
 	local lines = {}
 	for _, heading in ipairs(sorted_keys(groups)) do
 		local indent = "  "
 		if heading ~= "" then
-			lines[#lines + 1] = indent .. heading
+			lines[#lines + 1] = { text = indent .. heading, words = heading_words[heading] or "" }
 			indent = "    "
 		end
 
 		local rows = groups[heading]
 		table.sort(rows, sort_by_folder)
 		for _, row in ipairs(rows) do
-			local padding = row.name ~= "" and string.rep(" ", width - #row.folder + 2) or ""
-			lines[#lines + 1] = indent .. row.folder .. padding .. row.name
+			lines[#lines + 1] = { text = indent .. row.folder, words = row.words }
 		end
 	end
 	return lines
 end
 
--- The whole list. A section whose files the game no longer has, or has changed, is left out and logged.
-local function list_text()
-	local lines = { HEADER }
-	local listed = {}
-	for _, section in ipairs(sections()) do
-		local ok, groups, section_text = pcall(function()
-			local groups = section.groups(listed)
-			return groups, table.concat(section_lines(groups), "\n")
+-- The lines from all of `section`'s sources, and adds their names to the set `listed`.
+-- A source whose files the game no longer has, or has changed, is left out and logged.
+local function section_lines(section, listed)
+	local lines = {}
+	for _, source in ipairs(section.sources) do
+		local ok, groups, source_lines = pcall(function()
+			local groups = source.groups(listed)
+			return groups, group_lines(groups, section.heading_words or {})
 		end)
 		if ok then
-			local underline = string.rep("=", #section.title)
-			lines[#lines + 1] = table.concat({ "", section.title, underline, section.note, "", section_text }, "\n")
+			for _, line in ipairs(source_lines) do
+				lines[#lines + 1] = line
+			end
 			for _, rows in pairs(groups) do
 				for _, row in ipairs(rows) do
 					listed[row.folder] = true
 				end
 			end
 		else
-			log(string.format("[folder names] left out %s: %s", section.title, tostring(groups)))
+			log(string.format("[folder names] left out %s: %s", source.label, tostring(groups)))
 		end
 	end
-	return table.concat(lines, "\n") .. "\n"
+	return lines
+end
+
+-- The length of the longest name with words beside it in `lines`.
+local function name_width(lines)
+	local width = 0
+	for _, line in ipairs(lines) do
+		if line.words ~= "" then
+			width = math.max(width, #line.text)
+		end
+	end
+	return width
+end
+
+-- A section as text: its title, its notes, and its lines, with the words beside the names set out for names of `width`.
+-- The notes are set in and marked, so they stand out from the titles above them and the names below.
+local function section_text(section, lines, width)
+	local texts = { "", section.title }
+	for _, note in ipairs(section.notes or {}) do
+		texts[#texts + 1] = "  # " .. note
+	end
+	for _, line in ipairs(lines) do
+		local padding = line.words ~= "" and string.rep(" ", width - #line.text + 2) or ""
+		texts[#texts + 1] = line.text .. padding .. line.words
+	end
+	return table.concat(texts, "\n")
+end
+
+-- The whole list, with the words beside the names in one column. A section without any names is left out.
+local function list_text()
+	local list_parts = parts()
+	local listed = {}
+	local lines_by_section = {}
+	local width = 0
+	for _, part in ipairs(list_parts) do
+		for _, section in ipairs(part.sections) do
+			local lines = section_lines(section, listed)
+			lines_by_section[section] = lines
+			width = math.max(width, name_width(lines))
+		end
+	end
+
+	local blocks = { HEADER }
+	for _, part in ipairs(list_parts) do
+		blocks[#blocks + 1] = table.concat({ "", part.title, string.rep("=", #part.title), part.note }, "\n")
+		for _, section in ipairs(part.sections) do
+			local lines = lines_by_section[section]
+			if #lines > 0 then
+				blocks[#blocks + 1] = section_text(section, lines, width)
+			end
+		end
+	end
+	return table.concat(blocks, "\n") .. "\n"
 end
 
 -- What the file holds now, or nil when there is none.

@@ -210,7 +210,7 @@ The other files are in the `audio` folder itself, so a copy of the folder brings
 | `loudness.txt` | What Even Out Loudness measured, so each song is measured only once, and again after its file changes. |
 | `removed.txt` | The songs that Remove from Rotation took out of their folder's rotation, one per line, such as `hub/Song.mp3`. |
 | [`settings.txt`](#settingstxt) | The mod options that go with your songs. |
-| `folder-names.txt` | Every name an [override folder](override-folders.md#folder-names) can have, with the in-game names beside them. |
+| `folder-names.txt` | Every name an [override folder](override-folders.md#folder-names) can have, by the folder it goes into, with what most of them stand for beside them. |
 
 Good to know about these files:
 

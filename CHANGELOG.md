@@ -4,8 +4,14 @@ What changes for players in each release of Music Replacer. The format follows [
 
 ## [Unreleased]
 
+### Features
+
+* `folder-names.txt` lists the names by the folder they go into, so everything a folder such as `event` can hold stands together. The names that work in every folder of a mission come after those.
+* `folder-names.txt` says what the menus, cutscenes, and other moments stand for, such as The Mission Terminal beside `mission_board_view`.
+
 ### Fixes
 
+* `folder-names.txt` no longer lists the `hub_location_intro_` cutscenes, since a folder named after one of them never plays.
 * Even Out Loudness no longer measures every song again after you share your `audio` folder as a ZIP file. The measurements in `loudness.txt` now count on the other player's PC too.
 * `diagnostic.log` no longer says that the song playing now changes its effects or speed while no song plays, such as during a pause.
 

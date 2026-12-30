@@ -170,26 +170,32 @@ local function list(change)
 	return fs.files[FILE], lines
 end
 
--- The rows of the section called `title`, below its underlined heading and its note, or nil when the list has no such section.
+-- The rows of the section called `title`, below its heading and its notes, or nil when the list has no such section.
+-- Two spaces stand between a name and its words here, however wide the list's column is.
 local function section(text, title)
-	local _, title_end = text:find("\n\n" .. title .. "\n" .. string.rep("=", #title) .. "\n", 1, true)
+	local _, title_end = text:find("\n\n" .. title .. "\n", 1, true)
 	if not title_end then
 		return nil
 	end
-	local _, note_end = text:find("\n\n", title_end, true)
-	local section_end = text:find("\n\n", note_end + 1, true)
-	return (text:sub(note_end + 1, section_end and section_end - 1):gsub("\n$", ""))
+	local section_end = text:find("\n\n", title_end, true)
+	local rows = {}
+	for line in text:sub(title_end + 1, section_end):gmatch("[^\n]+") do
+		if line:find("^ +[^ #]") then
+			rows[#rows + 1] = line:gsub("([^ ])  +", "%1  ")
+		end
+	end
+	return table.concat(rows, "\n")
 end
 
 describe("folder_names.lua", function()
 	it("lists each mission under its area, with its folder name first", function()
 		assert_equal(section(list(), "Missions"), table.concat({
 			"  Chasm Terminus",
-			"    cm_habs            Hab Dreyko",
+			"    cm_habs  Hab Dreyko",
 			"  Psykhanium",
-			"    psykhanium         Mortis Trials",
+			"    psykhanium  Mortis Trials",
 			"  The Torrent",
-			"    spillway           Spillway",
+			"    spillway  Spillway",
 			"  training",
 			"    tg_shooting_range  Meat Grinder",
 		}, "\n"))
@@ -212,7 +218,7 @@ describe("folder_names.lua", function()
 	end)
 
 	it("lists Havoc's own conditions and those of its themes", function()
-		assert_equal(section(list(), "Havoc conditions"), "  mutator_havoc_enraged  Enraging Elites\n  toxic_gas_01           Pox Gas")
+		assert_equal(section(list(), "Havoc conditions"), "  mutator_havoc_enraged  Enraging Elites\n  toxic_gas_01  Pox Gas")
 	end)
 
 	it("lists at the end every other circumstance's code, without the Mourningstar's or an unfinished name", function()
@@ -221,7 +227,7 @@ describe("folder_names.lua", function()
 		assert_equal(section(text, "Other circumstances"), table.concat({
 			"  exps_dawn",
 			"  flash_mission_01  Shock Troop Gauntlet",
-			"  live_event_gas    Pox Gas",
+			"  live_event_gas  Pox Gas",
 			"  more_hordes_01",
 			"  rotten_armor_gas  Rotten Armour (Pox Gas)",
 		}, "\n"))
@@ -236,17 +242,19 @@ describe("folder_names.lua", function()
 	end)
 
 	it("lists the bosses, without a lord, whose fight is an event", function()
-		assert_equal(section(list(), "Bosses"), "  chaos_spawn  Chaos Spawn")
+		assert_equal(section(list(), "boss\\ and boss_near\\"), "  chaos_spawn  Chaos Spawn")
 	end)
 
 	it("lists each kind of event with its missions, or (any mission) when the game gives it to every mission, without Mortis Trials' waves", function()
 		local text = list()
 
-		assert_equal(section(text, "Event kinds"), table.concat({
-			"  escape_event   Hab Dreyko, Spillway",
+		assert_equal(section(text, "event\\"), table.concat({
+			"  high_intensity  While the event is intense",
+			"  low_intensity  While the event is calmer",
+			"  escape_event  Hab Dreyko, Spillway",
 			"  hacking_event  Hab Dreyko",
-			"  kill_mission   (any mission)",
-			"  twins_event    (any mission)",
+			"  kill_mission  (any mission)",
+			"  twins_event  (any mission)",
 		}, "\n"))
 	end)
 
@@ -268,11 +276,19 @@ describe("folder_names.lua", function()
 		assert_equal(text:match("\n  fortification_event +([^\n]+)"), "Hab Dreyko, Spillway")
 	end)
 
-	it("lists the names inside Mortis Trials' and Expeditions' own situations in a section for each mode", function()
+	it("lists the names inside Mortis Trials' and Expeditions' own situations", function()
 		local text = list()
 
-		assert_equal(section(text, "Mortis Trials"), "  Inside mortis_trials_wave\n    high_intensity\n    horde_mode_wave\n    low_intensity")
-		assert_equal(section(text, "Expeditions"), "  Inside expedition_combat\n    high_combat\n    low_combat\n    med_combat")
+		assert_equal(section(text, "mortis_trials_wave\\"), table.concat({
+			"  high_intensity  While the wave is intense",
+			"  low_intensity  While the wave is calmer",
+			"  horde_mode_wave  A wave",
+		}, "\n"))
+		assert_equal(section(text, "expedition_combat\\"), table.concat({
+			"  high_combat  The highest fight level",
+			"  low_combat  The lowest fight level",
+			"  med_combat  The middle fight level",
+		}, "\n"))
 	end)
 
 	it("keeps a long list of missions on one line", function()
@@ -282,60 +298,116 @@ describe("folder_names.lua", function()
 			end
 		end)
 
-		assert_equal(section(text, "Event kinds"):match("^[^\n]+"), "  escape_event   Hab Dreyko, Spillway, mission_with_a_code_1, "
+		assert_equal(section(text, "event\\"):match("  escape_event[^\n]+"), "  escape_event  Hab Dreyko, Spillway, mission_with_a_code_1, "
 			.. "mission_with_a_code_2, mission_with_a_code_3, mission_with_a_code_4, mission_with_a_code_5, mission_with_a_code_6, "
 			.. "mission_with_a_code_7, mission_with_a_code_8, mission_with_a_code_9")
 	end)
 
 	it("lists only the cutscenes that a mission uses and that play as cutscenes", function()
-		assert_equal(section(list(), "Cutscenes"), "  path_of_trust_01\n  traitor_captain_intro")
-	end)
-
-	it("lists the menus by their kind, without the game's labels for them", function()
-		assert_equal(section(list(), "Menus"), "  ingame_menu\n    system_view\n  vendor_menu\n    crafting_view")
-	end)
-
-	it("lists the names the mod knows by itself", function()
-		local text = list()
-
-		assert_equal(section(text, "Game modes"), "  expeditions\n  havoc\n  mortis_trials")
-		assert_equal(section(text, "Other moments"), table.concat({
-			"  Inside character_select",
-			"    character_creation",
-			"  Inside defeat",
-			"    game_score_lose",
-			"  Inside event",
-			"    high_intensity",
-			"    low_intensity",
-			"  Inside horde",
-			"    high_intensity",
-			"    low_intensity",
-			"  Inside hub",
-			"    mission_ready",
-			"  Inside victory",
-			"    game_score_win",
+		assert_equal(section(list(), "cutscene\\"), table.concat({
+			"  path_of_trust_01  The Path of Trust",
+			"  traitor_captain_intro  Before the final fight with the Twins",
 		}, "\n"))
 	end)
 
-	it("names the situations that hold no mission's names", function()
-		local note = "Inside any situation's folder but menu, title_screen, character_select, hub, loading, and cutscene."
+	it("leaves out the cutscenes of a first visit to a vendor, which the game plays as videos", function()
+		local text = list(function(files)
+			files[MISSIONS].hub_ship.cinematics.hub_location_intro_barber = {}
+			files[CUTSCENES].hub_location_intro_barber = { music = "cinematic" }
+		end)
 
-		assert_equal(list():find("\n\nMissions\n========\n" .. note .. "\n\n", 1, true) ~= nil, true)
+		assert_equal(text:find("hub_location_intro_barber", 1, true), nil)
+	end)
+
+	it("lists the menus by their kind, each with the mod's words instead of the game's label", function()
+		assert_equal(section(list(), "menu\\"), table.concat({
+			"  ingame_menu  Any menu below",
+			"    system_view  The Esc Menu",
+			"  vendor_menu  Any vendor below",
+			"    crafting_view  The Shrine of the Omnissiah",
+		}, "\n"))
+	end)
+
+	it("lists a menu and a cutscene without words when the mod has none for them", function()
+		local text = list(function(files)
+			files[VIEWS].a_view_that_another_mod_adds = { wwise_states = { options = "ingame_menu" } }
+			files[MISSIONS].cm_habs.cinematics.new_cutscene = {}
+			files[CUTSCENES].new_cutscene = { music = "cinematic" }
+		end)
+
+		assert_equal(text:find("\n    a_view_that_another_mod_adds\n    system_view +The Esc Menu\n") ~= nil, true)
+		assert_equal(text:find("\n  new_cutscene\n", 1, true) ~= nil, true)
+	end)
+
+	it("lists the names the mod knows by itself, with words for each", function()
+		local text = list()
+
+		assert_equal(section(text, "Game modes"), "  expeditions  Expeditions\n  havoc  Havoc\n  mortis_trials  Mortis Trials")
+		assert_equal(section(text, "horde\\"), "  high_intensity  While the horde is intense\n  low_intensity  While the horde is calmer")
+		assert_equal(section(text, "character_select\\"), "  character_creation  While you create a character")
+		assert_equal(section(text, "hub\\"), "  mission_ready  While your party is matchmaking")
+		assert_equal(section(text, "victory\\"), "  game_score_win  The score screen after a win")
+		assert_equal(section(text, "defeat\\"), "  game_score_lose  The score screen after a loss")
+	end)
+
+	it("puts the names for one folder first, and then those for every folder that plays in a mission", function()
+		local titles = {}
+		local previous_line = nil
+		for line in list():gmatch("([^\n]*)\n") do
+			if previous_line == "" and line:find("^[^%s#]") then
+				titles[#titles + 1] = line
+			end
+			previous_line = line
+		end
+
+		assert_deep_equal(titles, {
+			"NAMES FOR ONE FOLDER",
+			"boss\\ and boss_near\\", "event\\", "character_select\\", "hub\\", "horde\\", "victory\\", "defeat\\",
+			"mortis_trials_wave\\", "expedition_combat\\", "cutscene\\", "menu\\",
+			"NAMES FOR ANY FOLDER THAT PLAYS IN A MISSION",
+			"Game modes", "Missions", "Circumstances", "Live events", "Havoc conditions", "Other circumstances",
+		})
+	end)
+
+	it("starts the words in one column all through the list, set by its longest name", function()
+		local text = list(function(files)
+			files[CIRCUMSTANCES].a_circumstance_with_a_very_long_code = { ui = { display_name = "loc_gas" } }
+		end)
+
+		local column = #"  a_circumstance_with_a_very_long_code" + 3
+		for line in text:gmatch("[^\n]+") do
+			local start = line:match("^ +[%w_]+  +()[^ ]")
+			if start then
+				assert_equal(start, column, line)
+			end
+		end
+		assert_equal(text:find("\n  a_circumstance_with_a_very_long_code  Pox Gas\n", 1, true) ~= nil, true)
+	end)
+
+	it("sets a section's notes in under its heading, marked so that none looks like a folder", function()
+		assert_equal(list():find("\n\nevent\\\n  # Beside a kind of event are the missions that have one.\n  high_intensity ", 1, true) ~= nil, true)
+	end)
+
+	it("names the situations that hold no mission's names", function()
+		local title = "NAMES FOR ANY FOLDER THAT PLAYS IN A MISSION"
+		local note = "These work inside every situation's folder but menu, title_screen, character_select, hub, loading, and cutscene."
+
+		assert_equal(list():find("\n" .. title .. "\n" .. string.rep("=", #title) .. "\n" .. note .. "\n\n", 1, true) ~= nil, true)
 	end)
 
 	it("leaves out a section whose file is gone, logs it, and keeps the others", function()
 		local text, lines = list(function(files) files[BREEDS] = nil end)
 
-		assert_equal(section(text, "Bosses"), nil)
-		assert_equal(section(text, "Cutscenes") ~= nil, true)
+		assert_equal(section(text, "boss\\ and boss_near\\"), nil)
+		assert_equal(section(text, "cutscene\\") ~= nil, true)
 		assert_equal(#lines, 2)
 		assert_equal(lines[1]:find("[folder names] left out Bosses: ", 1, true), 1)
 	end)
 
-	it("leaves out a section whose file has changed its shape", function()
+	it("leaves out only the names whose file has changed its shape, and keeps the others for the same folder", function()
 		local text, lines = list(function(files) files[OBJECTIVES].cm_habs = {} end)
 
-		assert_equal(section(text, "Event kinds"), nil)
+		assert_equal(section(text, "event\\"), "  high_intensity  While the event is intense\n  low_intensity  While the event is calmer")
 		assert_equal(section(text, "Missions") ~= nil, true)
 		assert_equal(lines[1]:find("[folder names] left out Event kinds: ", 1, true), 1)
 	end)
@@ -344,7 +416,7 @@ describe("folder_names.lua", function()
 		local text, lines = list(function(files) files[MISSIONS].spillway.zone_id = 7 end)
 
 		assert_equal(section(text, "Missions"), nil)
-		assert_equal(section(text, "Event kinds") ~= nil, true)
+		assert_equal(section(text, "event\\") ~= nil, true)
 		assert_equal(lines[1]:find("[folder names] left out Missions: ", 1, true), 1)
 	end)
 
@@ -362,7 +434,7 @@ describe("folder_names.lua", function()
 		launch(fs, function(files) files[BREEDS].new_boss = { is_boss = true, tags = {} } end)
 
 		assert_equal(fs.writes, 2)
-		assert_equal(section(fs.files[FILE], "Bosses"), "  chaos_spawn  Chaos Spawn\n  new_boss")
+		assert_equal(section(fs.files[FILE], "boss\\ and boss_near\\"), "  chaos_spawn  Chaos Spawn\n  new_boss")
 	end)
 
 	it("writes the file again after a player changed or deleted it", function()

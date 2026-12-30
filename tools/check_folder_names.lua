@@ -3,6 +3,7 @@
 -- Run it from anywhere as `luajit tools/check_folder_names.lua <folder-names.txt> [<game source>]`.
 -- The game source is a folder with the game's Lua code. With it, the menus that other mods add to the list are left out of the check.
 -- It exits non-zero when it finds a difference.
+-- It also names the names that folder_words.lua has no words for yet, which counts as no difference.
 
 local list_path, game_source = arg[1], arg[2]
 if not list_path then
@@ -16,20 +17,37 @@ local CONTEXTS = "scripts/mods/MusicReplacer/modules/situations/contexts.lua"
 -- The game source's files that name its menus: each view, and the music state that several views share, such as credit_store_menu.
 local MENU_SOURCES = { "scripts/ui/views/views.lua", "scripts/settings/wwise_game_sync/wwise_game_sync_settings.lua" }
 
--- The heading on the page that covers each section of the list.
+-- The headings on the page that cover each section of the list.
+local MOMENTS = "### Names for a moment"
 local PAGE_HEADINGS = {
-	["Game modes"] = "### Names for a mission",
-	["Missions"] = "## Missions",
-	["Circumstances"] = "### Shared names",
-	["Live events"] = "### Live events",
-	["Havoc conditions"] = "### Havoc",
-	["Bosses"] = "### Bosses",
-	["Event kinds"] = "## Event kinds",
-	["Mortis Trials"] = "### Names for a moment",
-	["Expeditions"] = "### Names for a moment",
-	["Other moments"] = "### Names for a moment",
-	["Cutscenes"] = "## Cutscenes",
-	["Menus"] = "## Menus",
+	["boss\\ and boss_near\\"] = { "### Bosses" },
+	["event\\"] = { MOMENTS, "## Event kinds" },
+	["character_select\\"] = { MOMENTS },
+	["hub\\"] = { MOMENTS },
+	["horde\\"] = { MOMENTS },
+	["victory\\"] = { MOMENTS },
+	["defeat\\"] = { MOMENTS },
+	["mortis_trials_wave\\"] = { MOMENTS },
+	["expedition_combat\\"] = { MOMENTS },
+	["cutscene\\"] = { "## Cutscenes" },
+	["menu\\"] = { "## Menus" },
+	["Game modes"] = { "### Names for a mission" },
+	["Missions"] = { "## Missions" },
+	["Circumstances"] = { "### Shared names" },
+	["Live events"] = { "### Live events" },
+	["Havoc conditions"] = { "### Havoc" },
+}
+
+-- The section with the menus, whose headings are folder names too.
+local MENUS = "menu\\"
+
+-- The sections whose names get their words from the game, so folder_words.lua has none for them.
+local NAMED_BY_GAME = {
+	["boss\\ and boss_near\\"] = true,
+	["Missions"] = true,
+	["Circumstances"] = true,
+	["Live events"] = true,
+	["Havoc conditions"] = true,
 }
 
 -- The section with too many names for the page, which only points to it.
@@ -40,9 +58,7 @@ local LEFT_OUT = {
 	-- No code of the game picks these, and the game has no finished name for any of them.
 	["Circumstances"] = { "more_hordes_01", "more_monsters_01", "more_specials_01", "more_witches_01", "noir_01" },
 	-- Only objectives that every mission shares have these, and no mission has one of its own.
-	["Event kinds"] = { "kill_mission", "last_stand", "purge_mission" },
-	-- The game plays a video on the first visit instead, which has no name of its own.
-	["Cutscenes"] = { "hub_location_intro_barber", "hub_location_intro_mission_board", "hub_location_intro_training_grounds" },
+	["event\\"] = { "kill_mission", "last_stand", "purge_mission" },
 }
 
 -- Words in backticks on the page that name no folder of a situation or a moment.
@@ -72,19 +88,22 @@ end
 -- The list
 -- ###########################################################################
 
--- The list's sections in order, each { title, names }, with `names` as a set.
--- A section with headings has its rows set in by four spaces, and only the headings under Menus are folder names too.
+-- The list's sections in order, each { title, names, wordless }, with `names` as a set and `wordless` as a list of those with no words.
+-- A section's title stands after an empty line, and so does a part's, which has an underline too.
+-- A section with headings has its rows set in by four spaces, and only the headings under menu\ are folder names too.
 local function read_list(text)
 	local sections = {}
 	local previous_line = nil
-	for line in text:gmatch("[^\n]+") do
+	for line in (text .. "\n"):gmatch("([^\n]*)\n") do
 		local section = sections[#sections]
 		if line:find("^=+$") then
-			sections[#sections + 1] = { title = previous_line, rows = {}, has_headings = false, names = {} }
+			sections[#sections] = nil
+		elseif previous_line == "" and line:find("^[^%s#]") then
+			sections[#sections + 1] = { title = line, rows = {}, has_headings = false, names = {}, wordless = {} }
 		elseif section then
-			local indent, name = line:match("^( +)([%w_]+)")
+			local indent, name, rest = line:match("^( +)([%w_]+)(.*)$")
 			if name then
-				section.rows[#section.rows + 1] = { indent = #indent, name = name }
+				section.rows[#section.rows + 1] = { indent = #indent, name = name, has_words = rest ~= "" }
 				section.has_headings = section.has_headings or #indent == 4
 			end
 		end
@@ -93,9 +112,12 @@ local function read_list(text)
 
 	for _, section in ipairs(sections) do
 		for _, row in ipairs(section.rows) do
-			local is_menu_kind = section.title == "Menus" and row.indent == 2
+			local is_menu_kind = section.title == MENUS and row.indent == 2
 			if row.indent == (section.has_headings and 4 or 2) or is_menu_kind then
 				section.names[row.name] = true
+				if not row.has_words then
+					section.wordless[#section.wordless + 1] = row.name
+				end
 			end
 		end
 	end
@@ -125,6 +147,19 @@ local function page_part(page, heading)
 		end
 		position = start + 1
 	end
+end
+
+-- The text under all of `headings` on the page, and the first of them that the page lacks, or nil when it has them all.
+local function page_parts(page, headings)
+	local parts = {}
+	for _, heading in ipairs(headings) do
+		local part = page_part(page, heading)
+		if not part then
+			return "", heading
+		end
+		parts[#parts + 1] = part
+	end
+	return table.concat(parts, "\n"), nil
 end
 
 -- Calls `found(name)` for each name of a range such as `operation_stage_1` to `operation_stage_4`, its ends included.
@@ -184,6 +219,7 @@ end
 local section_by_title = {}
 local listed = {}
 local other_mods_menus = {}
+local without_words = {}
 for _, section in ipairs(sections) do
 	section_by_title[section.title] = section
 	if not PAGE_HEADINGS[section.title] and section.title ~= SECTION_NOT_ON_PAGE then
@@ -192,6 +228,11 @@ for _, section in ipairs(sections) do
 	for name in pairs(section.names) do
 		listed[name] = true
 	end
+end
+
+-- With the game source, true for a menu that it does not have.
+local function is_other_mods_menu(title, name)
+	return game_menus ~= nil and title == MENUS and not game_menus:find("%f[%w_]" .. name .. "%f[^%w_]")
 end
 
 local function report_missing_section(title)
@@ -204,11 +245,11 @@ end
 
 for _, title in ipairs(sorted_keys(PAGE_HEADINGS)) do
 	local section = section_by_title[title]
-	local part = page_part(page, PAGE_HEADINGS[title])
+	local part, missing_heading = page_parts(page, PAGE_HEADINGS[title])
 	if not section then
 		report_missing_section(title)
-	elseif not part then
-		report("%s: the page has no heading \"%s\"", title, PAGE_HEADINGS[title])
+	elseif missing_heading then
+		report("%s: the page has no heading \"%s\"", title, missing_heading)
 	else
 		local on_page = names_in(part)
 		local is_left_out = {}
@@ -220,11 +261,16 @@ for _, title in ipairs(sorted_keys(PAGE_HEADINGS)) do
 		end
 
 		for _, name in ipairs(sorted_keys(section.names)) do
-			local is_other_mods = game_menus and title == "Menus" and not game_menus:find("%f[%w_]" .. name .. "%f[^%w_]")
-			if is_other_mods then
+			if is_other_mods_menu(title, name) then
 				other_mods_menus[#other_mods_menus + 1] = name
 			elseif not (on_page[name] or is_left_out[name]) then
 				report("%s: the page lacks %s", title, name)
+			end
+		end
+
+		for _, name in ipairs(NAMED_BY_GAME[title] and {} or section.wordless) do
+			if not is_other_mods_menu(title, name) then
+				without_words[#without_words + 1] = name
 			end
 		end
 	end
@@ -243,6 +289,9 @@ end
 -- A menu that is newer than the game source lands here too, so the names are shown.
 if #other_mods_menus > 0 then
 	print("Left out, since the game source has no such menu: " .. table.concat(other_mods_menus, ", "))
+end
+if #without_words > 0 then
+	print("Without words in folder_words.lua: " .. table.concat(without_words, ", "))
 end
 if difference_count == 0 then
 	print(PAGE .. " matches the list.")

@@ -39,7 +39,7 @@ Each folder plays in one situation. The folders most people fill first are in bo
 | `expedition_extraction` | While an Expedition's extraction runs, until the mission is won or lost. |
 | `meat_grinder` | In the Meat Grinder training area, with Meat Grinder Folder chosen, as [its section](#meat-grinder) explains. |
 | `loading` | On every loading screen, wherever it leads: after starting the game, into a mission and out of one, and on the way to the Meat Grinder. |
-| `menu` | While a menu or a vendor is open, such as the Esc menu, the Operative Menu, the Shrine of the Omnissiah, or the Barber-Chirurgeon. [Menus](override-folders.md#menus) lists them all. |
+| `menu` | While a menu or a vendor is open, such as the Esc Menu, the Operative Menu, the Shrine of the Omnissiah, or the Barber-Chirurgeon. [Menus](override-folders.md#menus) lists them all. |
 | `cutscene` | In a cutscene, such as a story mission's cutscene or a scene in the Mourningstar, like those on the Path of Trust. Cutscene is set to Vanilla by default, so set it to Custom to hear your songs. |
 
 ## Which situation is more urgent

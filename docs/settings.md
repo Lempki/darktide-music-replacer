@@ -282,7 +282,7 @@ The short waits keep the music from rising while you move between menus, or in t
 
 ### Lower for Menus
 
-The Menu situation's own songs play at full volume. [Menus](override-folders.md#menus) lists what counts as a menu, such as the Esc menu, the Operative Menu, the Mission Terminal, and the vendors. The score screen after a mission and cutscene videos, such as the debriefings, do not count.
+The Menu situation's own songs play at full volume. [Menus](override-folders.md#menus) lists what counts as a menu, such as the Esc Menu, the Operative Menu, the Mission Terminal, and the vendors. The score screen after a mission and cutscene videos, such as the debriefings, do not count.
 
 ### Lower for Dialogue
 
