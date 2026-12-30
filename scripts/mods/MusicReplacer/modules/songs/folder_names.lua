@@ -14,13 +14,13 @@ local _io = Mods and Mods.lua and Mods.lua.io
 
 local FILE_NAME = "folder-names.txt"
 local HEADER = [[
-# Every name an override folder can have, as the game has them now. Most have what they stand for beside them.
-# This page explains the names: https://github.com/Lempki/darktide-music-replacer/blob/main/docs/override-folders.md
+# Music Replacer's list of every name an override folder can have, as the game has them now. Most have what they stand for beside them.
+# The mod brings this file up to date at every launch, so changes made here are lost.
+# You can delete this file at any time. The next launch writes it again.
 #
-# Make a folder with one of these names inside a folder that can hold it, such as boss\chaos_spawn.
+# To use a name, make a folder with it inside a folder that can hold it, such as boss\chaos_spawn.
 # Join names with + to combine them, such as boss\chaos_spawn+havoc.
-# Music Replacer brings this file up to date at every launch, so changes made here are lost.
-# You can delete this file at any time, and the next launch writes it again.]]
+# This page explains the names: https://github.com/Lempki/darktide-music-replacer/blob/main/docs/override-folders.md]]
 
 local MISSIONS = "scripts/settings/mission/mission_templates"
 local ZONES = "scripts/settings/zones/zones"

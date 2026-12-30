@@ -44,9 +44,9 @@ end
 
 -- Returns a loaded loudness.lua and a test context: `songs` maps a disk path to its length in frames, or to false when it cannot open.
 -- loudness.txt's current header, which every cache below gets unless it brings a first line of its own.
-local CACHE_HEADER = "# Music Replacer's loudness measurements, format 2: file size and write time, LUFS, peak, file.\n"
+local CACHE_HEADER = "# Music Replacer's loudness measurements, format 2: one per line as file size and write time, LUFS, peak, and song.\n"
+	.. "# There is nothing to edit here. The mod writes the whole file again once it measures another song.\n"
 	.. "# You can delete this file at any time. To measure every song again, delete it while the game is closed.\n"
-	.. "# While the game runs, the mod keeps the measurements, and writes the whole file again once it measures another song.\n"
 
 local function load_loudness(songs, cache_text)
 	if cache_text and cache_text:sub(1, 1) ~= "#" then

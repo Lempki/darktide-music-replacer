@@ -31,9 +31,9 @@ local CACHE_FILE_NAME = "loudness.txt"
 -- How the cache starts. The format number goes up whenever measuring changes, which discards older results.
 -- Only this part is compared, so the rest of the header can be reworded without discarding any.
 local CACHE_FORMAT = "# Music Replacer's loudness measurements, format 2:"
-local CACHE_HEADER = CACHE_FORMAT .. " file size and write time, LUFS, peak, file.\n"
+local CACHE_HEADER = CACHE_FORMAT .. " one per line as file size and write time, LUFS, peak, and song.\n"
+	.. "# There is nothing to edit here. The mod writes the whole file again once it measures another song.\n"
 	.. "# You can delete this file at any time. To measure every song again, delete it while the game is closed.\n"
-	.. "# While the game runs, the mod keeps the measurements, and writes the whole file again once it measures another song.\n"
 
 -- How a ZIP file changes a song's write time, so the results of a shared audio folder still count on another PC.
 -- It rounds the time to 2 seconds, up or down by the program that made it, and holds it in local time without the time zone.

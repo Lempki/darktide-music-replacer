@@ -9,9 +9,10 @@ local RemovedSongs = {}
 local _io = Mods and Mods.lua and Mods.lua.io
 
 local FILE_NAME = "removed.txt"
-local HEADER = "# Songs Music Replacer leaves out of their folder's rotation, one per line.\n"
-	.. "# Deleting a line puts that song back, and deleting the whole file puts every song back. You can do either at any time.\n"
-	.. "# Then press Rescan Audio Folders or restart the game. Removing or restoring a song in game before that undoes your edit.\n"
+local HEADER = "# Music Replacer's removed songs, one per line. Deleting a line puts that song back into its folder's rotation.\n"
+	.. "# After an edit, press Rescan Audio Folders or restart the game. "
+	.. "Removing or restoring a song in game before that undoes your edit.\n"
+	.. "# You can delete this file at any time. That puts every song back, after the same rescan or restart.\n"
 
 local log = function() end -- It does nothing unless RemovedSongs.init is given a real logger.
 local file_path_on_disk = nil

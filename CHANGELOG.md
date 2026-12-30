@@ -18,6 +18,7 @@ What changes for players in each release of Music Replacer. The format follows [
 * `folder-names.txt` no longer lists the `hub_location_intro_` cutscenes, since a folder named after one of them never plays.
 * Even Out Loudness no longer measures every song again after you share your `audio` folder as a ZIP file. The measurements in `loudness.txt` now count on the other player's PC too.
 * `diagnostic.log` no longer says that the song playing now changes its effects or speed while no song plays, such as during a pause.
+* The text files in the `audio` folder now all start the same way, with what the file holds, what happens to your edits, and what deleting it does.
 
 ## [1.8.0] - 2026-12-29
 

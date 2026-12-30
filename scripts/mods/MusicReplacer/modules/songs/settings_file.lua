@@ -12,7 +12,7 @@ local _io = Mods and Mods.lua and Mods.lua.io
 local FILE_NAME = "settings.txt"
 local HEADER = "# Music Replacer's settings for the songs in this folder, one per line as setting_id = value.\n"
 	.. "# After an edit, press Rescan Audio Folders or restart the game. Changing a setting in game before that undoes your edit.\n"
-	.. "# You can delete this file at any time. The mod options keep your settings, and the mod writes the file again from them.\n"
+	.. "# You can delete this file at any time. The mod writes it again from the mod options, which keep your settings.\n"
 
 -- Groups whose settings are the player's own, whatever songs they play.
 local PLAYERS_OWN_GROUPS = { playback_controls = true, debug = true }

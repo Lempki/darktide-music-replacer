@@ -5,9 +5,10 @@ local FakeEngine = require("tests.helpers.fake_engine")
 
 local FOLDER = "C:/AppData/Fatshark/Darktide/MusicReplacer"
 local FILE = FOLDER .. "/removed.txt"
-local HEADER = "# Songs Music Replacer leaves out of their folder's rotation, one per line.\n"
-	.. "# Deleting a line puts that song back, and deleting the whole file puts every song back. You can do either at any time.\n"
-	.. "# Then press Rescan Audio Folders or restart the game. Removing or restoring a song in game before that undoes your edit.\n"
+local HEADER = "# Music Replacer's removed songs, one per line. Deleting a line puts that song back into its folder's rotation.\n"
+	.. "# After an edit, press Rescan Audio Folders or restart the game. "
+	.. "Removing or restoring a song in game before that undoes your edit.\n"
+	.. "# You can delete this file at any time. That puts every song back, after the same rescan or restart.\n"
 
 -- A file system that keeps whole files in `files`, by path, and refuses every write while `read_only` is set.
 local function new_file_system(files)
