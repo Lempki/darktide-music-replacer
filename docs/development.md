@@ -213,6 +213,8 @@ The debug overlay shows how many songs of the current batch are measured while s
 
 The results go to `loudness.txt` in the `audio` folder, keyed by each file's size and write time, so a song is measured once and again only after its file changes. The file is written every 10 songs, once measuring is done, and on unload.
 
+A ZIP file rounds write times to 2 seconds and holds them in local time, so an `audio` folder shared as one arrives with other write times. A result from `loudness.txt` therefore also counts for a file at the same path and of the same size, when its write time is within 2 seconds of a whole number of quarter hours away, up to 26 hours. That covers the rounding and every time zone. An edited song of the same size, such as a WAV saved again at another volume, is measured again.
+
 A copy of a measured song takes over its result:
 
 * A song copied into several folders keeps its file name, size, and write time, so it is measured once and every copy takes over the result.

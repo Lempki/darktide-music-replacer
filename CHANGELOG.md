@@ -6,6 +6,7 @@ What changes for players in each release of Music Replacer. The format follows [
 
 ### Fixes
 
+* Even Out Loudness no longer measures every song again after you share your `audio` folder as a ZIP file. The measurements in `loudness.txt` now count on the other player's PC too.
 * `diagnostic.log` no longer says that the song playing now changes its effects or speed while no song plays, such as during a pause.
 
 ## [1.8.0] - 2026-12-29

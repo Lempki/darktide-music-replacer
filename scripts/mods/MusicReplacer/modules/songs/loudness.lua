@@ -1,7 +1,7 @@
 -- Measures every song's loudness in the background, so each can play at the level that brings it to TARGET_LUFS.
 -- Measuring decodes a whole file, so it runs a little at a time, for at most MEASURE_MS per update, and frames stay smooth.
 -- The results are kept in loudness.txt in the audio folder, so a song is measured once and the music files are never changed.
--- A copy of the audio folder brings its measurements along.
+-- A copy of the audio folder brings its measurements along, also as a ZIP file.
 -- A song is measured again once its file changes, which its size and write time show.
 -- A song with no result is first compared byte for byte with the measured songs of its exact size, and a copy takes the original's result.
 -- Reading two files costs far less than decoding one, and only identical files ever share a result.
@@ -35,6 +35,16 @@ local CACHE_HEADER = CACHE_FORMAT .. " file size and write time, LUFS, peak, fil
 	.. "# You can delete this file at any time. To measure every song again, delete it while the game is closed.\n"
 	.. "# While the game runs, the mod keeps the measurements, and writes the whole file again once it measures another song.\n"
 
+-- How a ZIP file changes a song's write time, so the results of a shared audio folder still count on another PC.
+-- It rounds the time to 2 seconds, up or down by the program that made it, and holds it in local time without the time zone.
+-- Time zones lie a whole number of quarter hours apart, and at most 26 hours.
+local ZIP_ROUNDING_SECONDS = 2
+local TIME_ZONE_STEP_SECONDS = 15 * 60
+local MAX_TIME_ZONE_GAP_SECONDS = 26 * 60 * 60
+
+-- Windows counts write times in steps of 100 nanoseconds.
+local WRITE_TIME_STEPS_PER_SECOND = 10000000
+
 local _io = Mods and Mods.lua and Mods.lua.io
 local _os = Mods and Mods.lua and Mods.lua.os
 
@@ -49,7 +59,9 @@ local is_removed = function() return false end -- file_path -> true for a song r
 local cache_path = nil
 
 local enabled = false
-local results = {} -- file_path -> { stamp, loudness, peak }. loudness is false for a song with no measurable loudness.
+-- file_path -> { stamp, loudness, peak, is_from_file }. loudness is false for a song with no measurable loudness.
+-- is_from_file is true for a result that loudness.txt had at launch.
+local results = {}
 local stamps = {} -- file_path -> its stamp at the last listing.
 local failed = {} -- file_path -> the stamp it could not be measured at, so it is tried again only once the file changes.
 -- File name and stamp -> the file_path whose result they came with.
@@ -123,7 +135,7 @@ local function load_cache()
 		local usable = peak and peak >= 0 and peak <= 1
 			and (loudness_text == "silent" or (loudness and loudness >= MIN_LUFS and loudness <= MAX_LUFS and peak > 0))
 		if file_path and usable then
-			results[file_path] = { stamp = stamp, loudness = loudness, peak = peak }
+			results[file_path] = { stamp = stamp, loudness = loudness, peak = peak, is_from_file = true }
 			remember_song(file_path)
 		end
 	end
@@ -204,6 +216,39 @@ end
 
 local function file_size(stamp)
 	return stamp and stamp:match("^(%d+):")
+end
+
+-- The write time in `stamp`, in seconds, or nil for a stamp without one.
+local function write_seconds(stamp)
+	local high, low = stamp:match("^%d+:(%d+):(%d+)$")
+	return high and (tonumber(high) * 4294967296 + tonumber(low)) / WRITE_TIME_STEPS_PER_SECOND
+end
+
+-- True when a file with `stamp` can be the one with `other_stamp` after a ZIP file brought it here.
+local function is_unzipped_copy(stamp, other_stamp)
+	local seconds, other_seconds = write_seconds(stamp), write_seconds(other_stamp)
+	if not seconds or not other_seconds or file_size(stamp) ~= file_size(other_stamp) then
+		return false
+	end
+
+	local gap = math.abs(seconds - other_seconds)
+	local past_step = gap % TIME_ZONE_STEP_SECONDS
+	local off_step = math.min(past_step, TIME_ZONE_STEP_SECONDS - past_step)
+	return gap <= MAX_TIME_ZONE_GAP_SECONDS + ZIP_ROUNDING_SECONDS and off_step <= ZIP_ROUNDING_SECONDS
+end
+
+-- Moves the result that loudness.txt had for `file_path` to `stamp`, when only a ZIP file changed the song's write time.
+-- A result measured since the launch stays as it is, since a file that changed after that is another one.
+local function keep_unzipped_result(file_path, stamp)
+	local result = results[file_path]
+	if not result or not result.is_from_file or result.stamp == stamp or not is_unzipped_copy(stamp, result.stamp) then
+		return
+	end
+
+	result.stamp = stamp
+	remember_song(file_path)
+	unsaved_count = unsaved_count + 1
+	log_detail(string.format("[loudness] %s: the same file with the write time of a ZIP file", file_path))
 end
 
 -- The listed songs with a result for their current file and exactly the size of `file_path`, in path order.
@@ -472,6 +517,7 @@ function Loudness.set_files(entries)
 
 	for _, entry in ipairs(entries) do
 		stamps[entry.file_path] = entry.stamp
+		keep_unzipped_result(entry.file_path, entry.stamp)
 		local result = results[entry.file_path]
 		local measuring = active and active.file_path == entry.file_path and active.stamp == entry.stamp
 		local is_new = not measuring and not (result and result.stamp == entry.stamp) and failed[entry.file_path] ~= entry.stamp

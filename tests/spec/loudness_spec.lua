@@ -565,6 +565,52 @@ describe("loudness.lua cache", function()
 		assert_equal(test.fs.files[CACHE]:find("hub/b.mp3", 1, true), nil)
 	end)
 
+	-- The stamp of a file of `size` bytes, written `seconds` after a fixed time that a ZIP file can hold exactly.
+	local function stamp_at(size, seconds)
+		local ticks = 134088768000000000 + seconds * 10000000
+		local high = math.floor(ticks / 4294967296)
+		return string.format("%d:%.0f:%.0f", size, high, ticks - high * 4294967296)
+	end
+
+	-- Lists hub/a.mp3 with `stamp`, after a launch whose loudness.txt has it at `cached_stamp`, and measures what is left.
+	local function launch_with_copy(cached_stamp, stamp)
+		local cache = cached_stamp .. "  -12.00  0.50000  hub/a.mp3\n"
+		local Loudness, test = load_loudness({ ["audio/hub/a.mp3"] = 16 }, cache)
+		Loudness.set_enabled(true)
+		Loudness.set_files(entries({ { "hub/a.mp3", stamp } }))
+		measure_all(Loudness, "hub")
+		return test
+	end
+
+	it("keeps the results of an audio folder shared as a ZIP, which rounds write times and holds them in local time", function()
+		local hour = 3600
+		for _, seconds in ipairs({ 0, 2, -2 * hour, 5.75 * hour + 2, 26 * hour }) do
+			local stamp = stamp_at(5000, seconds)
+			local test = launch_with_copy(stamp_at(5000, 0.1234567), stamp)
+
+			assert_deep_equal(test.opened, {})
+			assert_equal(test.fs.files[CACHE]:find(stamp .. "  -12.00  0.50000  hub/a.mp3\n", 1, true) ~= nil, true)
+		end
+	end)
+
+	it("measures a song in loudness.txt again when its size differs, or its write time differs in a way no ZIP file causes", function()
+		local cached_stamp = stamp_at(5000, 0.1234567)
+		for _, stamp in ipairs({ stamp_at(5001, 0), stamp_at(5000, 10), stamp_at(5000, 7 * 60), stamp_at(5000, 27 * 3600), "" }) do
+			assert_deep_equal(launch_with_copy(cached_stamp, stamp).opened, { "audio/hub/a.mp3" })
+		end
+	end)
+
+	it("measures a song again when its file changes within 2 seconds of being measured", function()
+		local Loudness, test = load_loudness({ ["audio/hub/a.mp3"] = 16 })
+		Loudness.set_enabled(true)
+		Loudness.set_files(entries({ { "hub/a.mp3", stamp_at(5000, 0) } }))
+		measure_all(Loudness, "hub")
+
+		Loudness.set_files(entries({ { "hub/a.mp3", stamp_at(5000, 1) } }))
+		measure_all(Loudness, "hub")
+		assert_equal(#test.opened, 2)
+	end)
+
 	it("keeps a song removed from rotation in loudness.txt, so it needs no measuring once it is restored", function()
 		local songs = { ["audio/hub/a.mp3"] = 12, ["audio/hub/b.mp3"] = 14, ["audio/hub/c.mp3"] = 16 }
 		local Loudness, test = load_loudness(songs)
