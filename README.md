@@ -26,7 +26,7 @@ Music Replacer is a mod for Warhammer 40,000: Darktide that plays your own music
 
 ## Quickstart
 
-1. Install Music Replacer like any other Darktide mod, by hand or through a mod manager such as Vortex. If you install it by hand, add a line with `MusicReplacer` to `mod_load_order.txt` in the game's `mods` folder.
+1. Install Music Replacer like any other Darktide mod, by hand or through a mod manager such as Vortex. If you install it by hand, open `mod_load_order.txt` in the game's `mods` folder and type `MusicReplacer` on a new line.
 2. Start the game. The mod makes one folder per situation inside the **installed** mod folder: `...\Warhammer 40,000 DARKTIDE\mods\MusicReplacer\audio\`.
 3. Put your songs into the folders you want music for, while the game runs. The mod finds them by itself, and an amber notice in the bottom left corner says how many. Add some to `hub` while you are in the hub, and one starts playing within seconds.
 
@@ -54,7 +54,7 @@ Each folder plays in one situation, and most people start with the folders in bo
 
 Under Music per Situation in the mod options, you choose whether each situation plays your songs, the game's music, or silence. The more urgent mission situations can also be skipped, so the next less urgent one plays instead. [Choosing what plays](docs/situations.md#choosing-what-plays) explains the choices.
 
-A folder can also hold [override folders](docs/override-folders.md), with music for one boss, mission, circumstance, vendor, or live event. For example, songs in `boss\chaos_spawn\` play while a Chaos Spawn is the boss. `folder-names.txt` in your `audio` folder lists every name they can have.
+A folder can also hold [override folders](docs/override-folders.md), with music for one boss, mission, circumstance, vendor, or live event. For example, songs in `boss\chaos_spawn\` play while a Chaos Spawn is the boss. `folder-names.txt` in your `audio` folder lists every name an override folder can have.
 
 ## Good to know
 
