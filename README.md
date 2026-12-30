@@ -71,12 +71,13 @@ Four defaults are worth knowing before you play. To change one, open Music per S
 |---|---|
 | …skip a song, or never hear it again. | Bind Next Song or Remove from Rotation under Playback Controls in the mod options. |
 | …make my songs louder or quieter. | Change Custom Music Volume in the Volume group. |
+| …keep my `explore` music playing through fights. | Set Combat to Skip under Music per Situation. |
+| …hear the game's music now and then among my songs. | Put an empty file named `vanilla` into the folder. |
 | …keep the game's music in one situation. | Leave its folder empty, or set it to Vanilla under Music per Situation. |
 | …have no music at all in one situation. | Set it to Silence under Music per Situation. |
-| …hear boss music only once the fight starts. | Set Boss Near to Skip under Music per Situation. |
-| …give one kind of boss its own music. | Make a folder named after the boss inside `boss`, such as `boss\chaos_spawn\`. |
+| …give one mission its own music. | Make a folder named after the mission's code inside the folders you want, such as `explore\spillway\`. |
 
-[Common setups](docs/common-setups.md) has many more, such as music for one mission, reverb, and your own music in menus.
+[Common setups](docs/common-setups.md) has many more, such as music for one vendor, reverb and other effects, and your own music in menus.
 
 ## What it does
 
@@ -122,9 +123,10 @@ Uninstalling leaves your songs and the mod's logs behind. If you want them gone,
 
 ## Compatibility
 
-The mods to watch for are other music mods. While your songs play, Music Replacer silences the game's music by setting the game's music states and stopping its music events. A mod that uses the same states or events to play or swap the game's music collides with it when one wants silence and the other wants a track. Music Replacer also picks the situation from the states the game sets, so a mod that makes the game set others changes which of your songs play.
+Music Replacer silences the game's music through the game's own music states and events, and reads the same states to tell which situation is on. A mod that plays or swaps the game's music through them collides with it.
 
-* One player reports [Audio Replacer](https://www.nexusmods.com/warhammer40kdarktide/mods/499), which replaces sound effects, working alongside Music Replacer. Running Music Replacer alongside other music mods has not been tested.
+* Running Music Replacer alongside other music mods has not been tested.
+* One player reports [Audio Replacer](https://www.nexusmods.com/warhammer40kdarktide/mods/499), which replaces sound effects, working alongside Music Replacer.
 * One player reports the mod working [on Linux](docs/troubleshooting.md#your-songs-do-not-play-on-linux) through Proton, with MP3 and WAV files but not FLAC. The mod has not been tested on Steam Deck.
 
 ## Troubleshooting

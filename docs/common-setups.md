@@ -39,6 +39,7 @@ The settings named here are in the mod options, under Music Replacer, and [Setti
 | I want to… | Do this |
 |---|---|
 | …hear combat music in more fights, or only in bigger ones. | Change Combat Enemies or Combat Distance in the Combat Music group, 3 enemies within 30 m by default. |
+| …keep my `explore` music playing through fights. | Set Combat to Skip under Music per Situation. Hordes, bosses, and events still play their own music, unless you set those to Skip too. |
 | …hear boss music only once the fight starts. | Set Boss Near to Skip under Music per Situation. Your `boss` songs then start with the boss's HP bar. |
 | …hear boss music sooner or later as a boss comes near. | Change Boss Distance in the Boss Music group, 80 m by default. |
 | …hear no boss music, only what plays around it. | Set Boss and Boss Near to Skip under Music per Situation. Skip works for the other mission situations too, as [Choosing what plays](situations.md#choosing-what-plays) lists. |
