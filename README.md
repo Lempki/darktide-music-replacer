@@ -96,13 +96,12 @@ It changes only the music, not sound effects or voice lines, and only for you, n
 
 ## Share your setup
 
-All your songs live in your `audio` folder, override folders included. To share your setup, zip that folder and send it. A player who puts it in place of their own `audio` folder hears the same songs in the same situations.
+All your songs live in your `audio` folder, override folders included. To share your setup, zip that folder and send it. A player who puts it in place of their own `audio` folder while the game is closed hears the same songs in the same situations. They should keep a copy of their own folder first, since yours replaces their songs and settings.
 
-Three text files in the folder make the copy play the way yours does:
+Two text files in the folder make the copy play the way yours does:
 
 * `settings.txt` has your mod options, such as which situations you set to Skip or Silence. It leaves out Playback Controls and Debug, so each player keeps their own.
 * `removed.txt` lists the songs you took out with Remove from Rotation, so they stay out.
-* `loudness.txt` has the measured loudness of your songs, so Even Out Loudness does not have to measure them again.
 
 ## How it works
 
@@ -122,6 +121,8 @@ Your songs survive updates, even through Vortex. To update by hand, extract the 
 Uninstalling leaves your songs and the mod's logs behind. If you want them gone, delete `mods\MusicReplacer\audio\` in the game folder and `%APPDATA%\Fatshark\Darktide\MusicReplacer\`.
 
 ## Compatibility
+
+The mods to watch for are other music mods. While your songs play, Music Replacer silences the game's music by setting the game's music states and stopping its music events. A mod that uses the same states or events to play or swap the game's music collides with it when one wants silence and the other wants a track. Music Replacer also picks the situation from the states the game sets, so a mod that makes the game set others changes which of your songs play.
 
 * One player reports [Audio Replacer](https://www.nexusmods.com/warhammer40kdarktide/mods/499), which replaces sound effects, working alongside Music Replacer. Running Music Replacer alongside other music mods has not been tested.
 * One player reports the mod working [on Linux](docs/troubleshooting.md#your-songs-do-not-play-on-linux) through Proton, with MP3 and WAV files but not FLAC. The mod has not been tested on Steam Deck.
