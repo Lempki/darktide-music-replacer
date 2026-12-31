@@ -4,6 +4,8 @@ What changes for players in each release of Music Replacer. The format follows [
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-31
+
 ### Features
 
 * Make Override Folder, a new key under Your Songs, makes the override folder for the moment you are in, such as `boss\chaos_spawn\` while a Chaos Spawn is the boss. Press it again while its message shows to get the next name that fits, such as `boss\cm_habs\` in Hab Dreyko. The key is unbound by default.
@@ -291,7 +293,8 @@ What changes for players in each release of Music Replacer. The format follows [
 
 First public release.
 
-[Unreleased]: https://github.com/Lempki/darktide-music-replacer/compare/v1.8.0...HEAD
+[Unreleased]: https://github.com/Lempki/darktide-music-replacer/compare/v1.9.0...HEAD
+[1.9.0]: https://github.com/Lempki/darktide-music-replacer/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/Lempki/darktide-music-replacer/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/Lempki/darktide-music-replacer/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/Lempki/darktide-music-replacer/compare/v1.5.0...v1.6.0
